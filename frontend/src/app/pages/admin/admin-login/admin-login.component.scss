@@ -21,6 +21,15 @@
 
   .form-group {
     margin-bottom: 20px;
+    text-align: left;
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      color: #334155;
+      font-weight: 700;
+    }
+
     input {
       width: 100%;
       padding: 15px;
@@ -44,15 +53,25 @@
     cursor: pointer;
     margin-bottom: 15px;
     transition: background 0.2s;
-    &:hover { background: #2563eb; }
+    &:hover:not(:disabled) { background: #2563eb; }
+    &:disabled { cursor: wait; opacity: 0.65; }
   }
 
   .btn-back {
+    display: inline-block;
     background: transparent;
     border: none;
     color: #94a3b8;
     cursor: pointer;
     text-decoration: underline;
     font-size: 0.9rem;
+  }
+
+  .login-error {
+    margin-bottom: 18px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #fee2e2;
+    color: #991b1b;
   }
 }

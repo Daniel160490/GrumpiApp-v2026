@@ -3,6 +3,7 @@
   justify-content: center;
   align-items: center;
   min-height: 100vh;
+  background-color: #f1f5f9;
   // background: radial-gradient(circle, #fdd5bd 0%, #f1f5f9 100%);
   background-image: url('../../../assets/logo/Splash.png');
   background-size: cover;
@@ -10,6 +11,10 @@
   background-position: center;
   padding: 20px;
   position: relative;
+}
+
+@media (min-width: 768px) {
+  .login-page { background-image: url('../../../assets/logos/Splash_pc.png'); }
 }
 
 .btn-back {
@@ -37,6 +42,16 @@
   box-shadow: 0 12px 24px rgba(0,0,0,0.1);
   text-align: center;
 }
+
+.setup-panel { text-align: left; }
+.setup-intro, .setup-note { color: #334155; line-height: 1.5; }
+.setup-form { display: grid; gap: 12px; }
+.setup-form label { display: grid; gap: 6px; color: #1e293b; font-weight: 700; }
+.setup-form input { width: 100%; padding: 12px; border: 2px solid #cbd5e1; border-radius: 12px; font: inherit; }
+.setup-form input:focus { border-color: #7c3aed; outline: 2px solid #ddd6fe; }
+.setup-note { margin: 0; font-size: .9rem; }
+.setup-submit { width: 100%; }
+.game-btn:disabled { cursor: wait; opacity: .65; }
 
 .logo-gaming {
   max-width: 160px;
@@ -84,6 +99,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
   cursor: pointer;
   
   &:hover .avatar-circle { transform: scale(1.05); }
@@ -94,12 +113,21 @@
     background: #e2e8f0;
     border: 3px solid #222;
     border-radius: 50%;
+    overflow: hidden;
     display: flex;
     justify-content: center;
     align-items: center;
     font-size: 2.5rem;
     box-shadow: 0 4px 0 #222;
     transition: transform 0.2s;
+
+    img {
+      display: block;
+      width: 74%;
+      height: 74%;
+      object-fit: contain;
+      border-radius: 50%;
+    }
   }
 
   .avatar-name { font-weight: bold; margin-top: 10px; color: #334155; font-size: 1.1rem; }
@@ -120,6 +148,21 @@
     background: white;
     &.filled { background: #ff823a; }
   }
+}
+
+.login-message, .login-error { color: #334155; font-weight: bold; }
+.login-error { background: #fee2e2; border-radius: 16px; padding: 16px; }
+.login-error .game-btn { font-size: 1rem; padding: 10px 18px; }
+
+.staff-login-link {
+  margin-top: 24px;
+  border: 0;
+  background: transparent;
+  color: #334155;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .keypad {
@@ -143,6 +186,7 @@
     &:active { transform: translateY(2px); box-shadow: 0 2px 0 #222; }
     &.empty { background: transparent; border: none; box-shadow: none; cursor: default; }
     &.delete-btn { background: #fee2e2; color: #ef4444; }
+    &:disabled { cursor: wait; opacity: 0.6; }
   }
 }
 

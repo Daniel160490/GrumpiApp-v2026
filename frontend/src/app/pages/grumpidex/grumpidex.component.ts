@@ -1,114 +1,99 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, computed, HostListener, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-
-// Interfaces que definen la estructura exacta de tu JSON
-export interface Ataque {
-  nombre: string;
-  efecto: string;
-  tipo?: string;
-}
-
-export interface Grumpi {
-  id: number;
-  trainer_id: number;
-  nombre: string;
-  PS: number;
-  n_grumpidex: string;
-  clase: string;
-  img_general: string;
-  img_conseguir: string;
-  descripcion: string;
-  Ciclo1?: string;
-  Ciclo2?: string;
-  Ciclo3?: string;
-  ataques: Ataque[];
-  tipo: string;
-}
+import { Grumpi } from '../../models/grumpi/grumpi.model';
+import { GrumpiService } from '../../services/grumpi.service';
+import { getGrumpiImagePath } from '../../shared/image-assets';
+import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
 
 @Component({
   selector: 'app-grumpidex',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective],
   templateUrl: './grumpidex.component.html',
   styleUrls: ['./grumpidex.component.scss']
 })
 export class GrumpidexComponent implements OnInit {
-  
-  // Lista maestra con todos los Grumpis
-  grumpisList: Grumpi[] = [];
-  
-  // Lista que se mostrará en pantalla (cambia al buscar)
-  filteredGrumpis: Grumpi[] = [];
-  
-  // Grumpi seleccionado para mostrar en el modal
-  selectedGrumpi: Grumpi | null = null;
+  readonly grumpisList = signal<Grumpi[]>([]);
+  readonly searchTerm = signal('');
+  readonly filteredGrumpis = computed(() => {
+    const term = this.searchTerm().trim().toLowerCase();
+    return this.grumpisList().filter(grumpi =>
+      grumpi.nombre.toLowerCase().includes(term) ||
+      grumpi.n_grumpidex.toLowerCase().includes(term)
+    );
+  });
+  readonly selectedGrumpi = signal<Grumpi | null>(null);
+  readonly isLoading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+
+  constructor(private readonly grumpiService: GrumpiService) {}
 
   ngOnInit(): void {
     this.cargarGrumpis();
   }
 
-  cargarGrumpis() {
-    // AQUÍ PEGAS TU ARRAY JSON COMPLETO (He puesto los 3 primeros de ejemplo)
-    this.grumpisList = [
-      {
-        "id": 1,
-        "trainer_id": 0,
-        "nombre": "Bugi",
-        "PS": 100,
-        "n_grumpidex": "001",
-        "clase": "basico",
-        "img_general": "https://grumpistoreserver.onrender.com/uploads/grumpis/general/001.1.png",
-        "img_conseguir": "https://grumpistoreserver.onrender.com/uploads/grumpis/howToGetGrumpis/_001._1.jpg",
-        "descripcion": "Pequeño gusano con forma de seta, la cual utiliza para pasar inadvertido de sus depredadores.",
-        "Ciclo1": "Realizar un trabajo de algo visto en la asignatura de ciencias de la naturaleza.",
-        "Ciclo2": "Realizar un trabajo de algo visto en la asignatura de ciencias de la naturaleza.",
-        "Ciclo3": "Realizar un trabajo de algo visto en la asignatura de ciencias de la naturaleza.",
-        "ataques": [
-          { "nombre": "Placaje", "efecto": "10", "tipo": "Normal" },
-          { "nombre": "Espora seta", "efecto": "30", "tipo": "Vida" }
-        ],
-        "tipo": "Vida"
+  cargarGrumpis(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+    this.grumpiService.getGrumpis().subscribe({
+      next: grumpis => {
+        this.grumpisList.set(grumpis);
+        this.isLoading.set(false);
       },
-    ];
-
-    // Al iniciar, la lista filtrada es igual a la lista completa
-    this.filteredGrumpis = [...this.grumpisList];
+      error: () => {
+        this.errorMessage.set('No se pudo cargar la Grumpidex. Comprueba la conexión e inténtalo de nuevo.');
+        this.isLoading.set(false);
+      }
+    });
   }
 
-  // Buscador en tiempo real por nombre o número
-  buscarGrumpi(event: Event) {
-    const term = (event.target as HTMLInputElement).value.toLowerCase();
-    this.filteredGrumpis = this.grumpisList.filter(g => 
-      g.nombre.toLowerCase().includes(term) || 
-      g.n_grumpidex.includes(term)
-    );
+  buscarGrumpi(event: Event): void {
+    this.searchTerm.set((event.target as HTMLInputElement).value);
   }
 
-  // Selecciona un Grumpi para abrir su ficha en el modal
-  abrirFicha(grumpi: Grumpi) {
-    this.selectedGrumpi = grumpi;
+  abrirFicha(grumpi: Grumpi): void {
+    this.selectedGrumpi.set(grumpi);
   }
 
-  // Mapea el texto del tipo a una clase CSS de color
+  cerrarFicha(): void {
+    this.selectedGrumpi.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  cerrarFichaConEscape(): void {
+    this.cerrarFicha();
+  }
+
+  getAcquisitionRequirements(grumpi: Grumpi): { cycle: number; text: string }[] {
+    return [
+      { cycle: 1, text: grumpi.Ciclo1 ?? '' },
+      { cycle: 2, text: grumpi.Ciclo2 ?? '' },
+      { cycle: 3, text: grumpi.Ciclo3 ?? '' }
+    ].filter(requirement => requirement.text.trim().length > 0);
+  }
+
+  getCatalogImagePath(nGrumpidex: string): string {
+    return getGrumpiImagePath(nGrumpidex, 'how-to');
+  }
+
   getColorClass(tipo: string): string {
-    const t = tipo.toLowerCase();
-    const mapaColores: { [key: string]: string } = {
-      'vida': 'bg-vida',
-      'agua': 'bg-agua',
-      'fuego': 'bg-fuego',
-      'rayo': 'bg-rayo',
-      'aire': 'bg-aire',
-      'tierra': 'bg-tierra',
-      'luz': 'bg-luz',
-      'oscuridad': 'bg-oscuridad',
-      'normal': 'bg-normal'
+    const mapaColores: Record<string, string> = {
+      vida: 'bg-vida',
+      agua: 'bg-agua',
+      fuego: 'bg-fuego',
+      rayo: 'bg-rayo',
+      aire: 'bg-aire',
+      tierra: 'bg-tierra',
+      luz: 'bg-luz',
+      oscuridad: 'bg-oscuridad',
+      normal: 'bg-normal'
     };
-    return mapaColores[t] || 'bg-normal';
+    return mapaColores[tipo.toLowerCase()] || 'bg-normal';
   }
 
-  disableRightClick(event: MouseEvent) {
+  disableRightClick(event: MouseEvent): void {
     event.preventDefault();
   }
 }

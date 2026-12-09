@@ -2,6 +2,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   standalone: true,
@@ -11,10 +12,13 @@ import { Router, RouterModule } from '@angular/router';
 })
 export class AdminDashboardComponent {
 
-  constructor(private router: Router) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly router: Router
+  ) {}
   
-  logout() {
-    localStorage.removeItem('isAdmin');
-    this.router.navigate(['/menu']); 
+  logout(): void {
+    this.authService.logout();
+    this.router.navigate(['/admin/login']);
   }
 }

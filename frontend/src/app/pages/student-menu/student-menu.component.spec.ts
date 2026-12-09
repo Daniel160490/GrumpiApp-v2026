@@ -1,6 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { StudentMenuComponent } from './student-menu.component';
+import { StudentService } from '../../services/student.service';
+import { AuthService } from '../../services/auth.service';
 
 describe('StudentMenuComponent', () => {
   let component: StudentMenuComponent;
@@ -8,7 +12,20 @@ describe('StudentMenuComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [StudentMenuComponent]
+      imports: [StudentMenuComponent],
+      providers: [
+        {
+          provide: StudentService,
+          useValue: {
+            getStudent: () => of({ nombre: 'Ada', rol_encargado: false })
+          }
+        },
+        {
+          provide: AuthService,
+          useValue: { getStudentId: () => 1, logout: () => undefined }
+        },
+        provideRouter([])
+      ]
     })
     .compileComponents();
 
@@ -20,4 +37,5 @@ describe('StudentMenuComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
 });

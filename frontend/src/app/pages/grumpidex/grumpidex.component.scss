@@ -60,6 +60,8 @@
 
 .grumpi-card {
   background: var(--card-bg);
+  border: 0;
+  font: inherit;
   border-radius: 20px;
   padding: 16px;
   box-shadow: var(--shadow-soft);
@@ -93,6 +95,9 @@
 }
 
 .empty-state { text-align: center; padding: 40px; color: var(--text-muted); font-weight: 700; }
+.status-message, .error-state { text-align: center; padding: 24px; color: var(--text-muted); }
+.error-state { background: #fee2e2; border-radius: 20px; color: #991b1b; }
+.error-state .pill-btn { border: 0; border-radius: 50px; padding: 10px 20px; cursor: pointer; font: inherit; }
 
 /* =========================================
    COLORES DE LOS TIPOS (Etiquetas)
@@ -119,7 +124,11 @@
    ESTILOS DEL MODAL (Ficha Técnica)
    ========================================= */
 .custom-modal {
-  border-radius: var(--radius-xl); border: none; font-family: inherit; overflow: hidden;
+  background: white;
+  border-radius: var(--radius-xl);
+  border: none;
+  font-family: inherit;
+  overflow: hidden;
   
   .modal-header.header-colored {
     border-bottom: none; padding: 20px 24px; color: white;
@@ -128,6 +137,51 @@
 
   .grumpi-details { padding: 24px; }
 }
+
+.detail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, .62);
+}
+
+.detail-dialog {
+  width: min(100%, 820px);
+  max-height: min(90vh, 900px);
+  overflow: auto;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .24);
+}
+
+.detail-close {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: 2px solid rgba(255, 255, 255, .8);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .16);
+  color: white;
+  font: inherit;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.acquisition-section { margin-bottom: 24px; }
+.requirements-list { display: grid; gap: 10px; }
+.requirement-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+
+  strong { color: var(--text-dark); }
+  p { margin: 6px 0 0; color: var(--text-muted); line-height: 1.5; }
+}
+.detail-empty { color: var(--text-muted); font-style: italic; }
 
 .details-top {
   display: flex; gap: 24px; margin-bottom: 24px;

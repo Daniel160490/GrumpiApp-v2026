@@ -22,6 +22,17 @@
       font-size: 1rem;
       &:focus { border-color: #3b82f6; outline: none; }
     }
+
+    .service-unavailable {
+      padding: 20px;
+      border: 1px solid #fed7aa;
+      border-radius: 16px;
+      background: #fff7ed;
+      color: #9a3412;
+      line-height: 1.6;
+    }
+
+    .service-unavailable p { margin: 0; }
   }
 
   .btn-publish {

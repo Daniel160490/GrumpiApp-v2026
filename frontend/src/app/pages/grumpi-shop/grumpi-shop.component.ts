@@ -1,43 +1,148 @@
-import { Component, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { ItemTienda } from '../../models/itemTienda/itemTienda.model';
+import { ShopService } from '../../services/shop.service';
+import { getObjectImagePath } from '../../shared/image-assets';
+import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
+
+type ShopCategory = ItemTienda['category'] | 'todos';
 
 @Component({
   selector: 'app-grumpi-shop',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective],
   templateUrl: './grumpi-shop.component.html',
   styleUrls: ['./grumpi-shop.component.scss']
 })
-export class GrumpiShopComponent {
-  // Estado del alumno (Puntos y Grumpidólares)
-  grumpidolares = signal<number>(1450); 
-  itemsComprados = signal<string[]>([]);
-  categoriaSeleccionada = signal<string>('todos');
+export class GrumpiShopComponent implements OnInit {
+  readonly grumpidolares = signal<number | null>(null);
+  readonly items = signal<ItemTienda[]>([]);
+  readonly categoriaSeleccionada = signal<ShopCategory>('todos');
+  readonly isLoading = signal(false);
+  readonly isPurchasing = signal(false);
+  readonly loadError = signal<string | null>(null);
+  readonly purchaseError = signal<string | null>(null);
+  readonly successMessage = signal<string | null>(null);
+  readonly filteredItems = computed(() => {
+    const category = this.categoriaSeleccionada();
+    return this.items().filter(item => category === 'todos' || item.category === category);
+  });
+  readonly categories = computed(() => [
+    { value: 'todos' as const, label: 'SHOP.ALL' },
+    ...Array.from(new Set(this.items().map(item => item.category))).map(category => ({
+      value: category,
+      label: this.categoryTranslation(category)
+    }))
+  ]);
 
-  // Catálogo de la tienda con la estética limpia
-  items: ItemTienda[] = [
-    { id: '1', name: 'Poción', description: 'Restaura vitalidad de tu Grumpi.', cost: 7, icon: '🧪', category: 'objetos', color: '#e6f2ff' },
-    { id: '2', name: 'Antídoto', description: 'Cura estados alterados.', cost: 5, icon: '💊', category: 'objetos', color: '#fff0e6' },
-    { id: '3', name: 'Despertador', description: '¡No llegues tarde al combate!', cost: 5, icon: '⏰', category: 'objetos', color: '#ffe6f2' },
-    { id: '4', name: 'Gafas de sol', description: 'Estilo y protección contra ataques luz.', cost: 5, icon: '🕶️', category: 'objetos', color: '#e6f9ff' },
-    { id: '5', name: 'Desfibrilador', description: 'Revive a un Grumpi debilitado.', cost: 5, icon: '⚡', category: 'objetos', color: '#f3e6ff' },
-    { id: '6', name: 'Extintor', description: 'Ideal contra ataques de fuego.', cost: 5, icon: '🧯', category: 'objetos', color: '#e2e8f0' },
-  ];
-  cambiarCategoria(cat: string) {
-    this.categoriaSeleccionada.set(cat);
+  constructor(private readonly shopService: ShopService) {}
+
+  ngOnInit(): void {
+    this.loadShop();
   }
 
-  comprarItem(item: ItemTienda) {
-    if (this.grumpidolares() >= item.cost) {
-      // Restar monedas
-      this.grumpidolares.update(saldo => saldo - item.cost);
-      // Añadir al inventario local
-      this.itemsComprados.update(list => [...list, item.id]);
-      alert(`¡Genial! Has conseguido: ${item.name} 🎉`);
-    } else {
-      alert('¡Vaya! No tienes suficientes Grumpidólares. ¡Sigue esforzándote en clase! 💪');
+  loadShop(): void {
+    this.isLoading.set(true);
+    this.grumpidolares.set(null);
+    this.items.set([]);
+    this.loadError.set(null);
+    this.purchaseError.set(null);
+    this.successMessage.set(null);
+    this.shopService.getShop().subscribe({
+      next: shop => {
+        if (!Number.isSafeInteger(shop.grumpidolares) || shop.grumpidolares < 0) {
+          this.loadError.set('SHOP.ERROR.INVALID_BALANCE');
+          this.isLoading.set(false);
+          return;
+        }
+        if (!Array.isArray(shop.items) || !shop.items.every(item =>
+          typeof item.id === 'string'
+          && typeof item.name === 'string'
+          && typeof item.description === 'string'
+          && Number.isSafeInteger(item.cost)
+          && item.cost >= 0
+        )) {
+          this.loadError.set('SHOP.ERROR.INVALID_CATALOG');
+          this.isLoading.set(false);
+          return;
+        }
+        this.grumpidolares.set(shop.grumpidolares);
+        this.items.set(shop.items);
+        this.isLoading.set(false);
+      },
+      error: error => {
+        this.loadError.set(this.getErrorMessage(error, 'SHOP.ERROR.LOAD'));
+        this.isLoading.set(false);
+      }
+    });
+  }
+
+  cambiarCategoria(category: ShopCategory): void {
+    this.categoriaSeleccionada.set(category);
+  }
+
+  getItemImagePath(item: ItemTienda): string | null {
+    return getObjectImagePath({ id: item.id, nombre: item.name });
+  }
+
+  canAfford(item: ItemTienda): boolean {
+    const balance = this.grumpidolares();
+    return balance !== null && balance >= item.cost;
+  }
+
+  private categoryTranslation(category: ItemTienda['category']): string {
+    const labels: Record<ItemTienda['category'], string> = {
+      objetos: 'SHOP.OBJECTS',
+      grumpis: 'SHOP.GRUMPIS',
+      mejoras: 'SHOP.UPGRADES'
+    };
+    return labels[category];
+  }
+
+  comprarItem(item: ItemTienda): void {
+    if (this.isPurchasing() || !this.canAfford(item)) {
+      return;
     }
+
+    this.isPurchasing.set(true);
+    this.purchaseError.set(null);
+    this.successMessage.set(null);
+    this.shopService.purchaseItem(item.id).subscribe({
+      next: response => {
+        if (!Number.isSafeInteger(response.grumpidolares) || response.grumpidolares < 0) {
+          this.grumpidolares.set(null);
+          this.loadError.set('SHOP.ERROR.INVALID_BALANCE');
+          this.isPurchasing.set(false);
+          return;
+        }
+        this.grumpidolares.set(response.grumpidolares);
+        this.successMessage.set('SHOP.SUCCESS');
+        this.isPurchasing.set(false);
+      },
+      error: error => {
+        const message = this.getErrorMessage(error, 'SHOP.ERROR.PURCHASE');
+        this.isPurchasing.set(false);
+        this.loadShop();
+        this.purchaseError.set(message);
+      }
+    });
+  }
+
+  private getErrorMessage(error: unknown, fallback: string): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 400) {
+        return 'SHOP.ERROR.INSUFFICIENT';
+      }
+      if (error.status === 401 || error.status === 403) {
+        return 'SHOP.ERROR.SESSION';
+      }
+      if (error.status === 0) {
+        return 'SHOP.ERROR.CONNECTION';
+      }
+    }
+    return fallback;
   }
 }

@@ -5,6 +5,29 @@
   font-family: 'Comfortaa', cursive;
 }
 
+.shop-state, .shop-error, .shop-success {
+  max-width: 1000px;
+  margin: 16px auto;
+  padding: 16px 20px;
+  border-radius: 18px;
+  text-align: center;
+  background: white;
+  color: #64748b;
+}
+
+.shop-error { background: #fee2e2; color: #991b1b; }
+.shop-success { background: #dcfce7; color: #166534; }
+.shop-error .pill-btn {
+  border: 0;
+  border-radius: 50px;
+  padding: 10px 20px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* Barra Superior Estilo Dashboard */
 .shop-header {
   display: flex;
@@ -37,7 +60,7 @@
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
     border: 1px solid rgba(226, 232, 240, 0.8);
 
-    .wallet-icon { font-size: 2rem; }
+    .wallet-icon { width: 42px; height: 42px; object-fit: contain; }
     .wallet-info {
       display: flex;
       flex-direction: column;
@@ -114,6 +137,8 @@
     font-size: 3rem;
     margin-bottom: 16px;
     box-shadow: 0 6px 12px rgba(0,0,0,0.02);
+
+    img { width: 68px; height: 68px; object-fit: contain; }
   }
 
   .product-details {
@@ -152,6 +177,7 @@
   }
 }
 
+.coin-inline { width: 22px; height: 22px; vertical-align: middle; object-fit: contain; }
 .energy-info-box {
     max-width: 1000px;
     margin: 0 auto 30px auto;
@@ -162,6 +188,7 @@
     color: #166534;
 
     h3 { margin-top: 0; color: #15803d; }
+    .energy-poster { display: block; width: min(100%, 520px); margin: 0 auto 18px; border-radius: 16px; }
     ul { 
         display: grid; 
         grid-template-columns: 1fr 1fr; 
@@ -172,5 +199,12 @@
 }
 
 @media (max-width: 600px) {
+    .shop-page { padding: 16px; }
+    .shop-header { align-items: flex-start; gap: 12px; }
+    .shop-header .wallet-badge { padding: 10px 14px; gap: 10px; }
+    .shop-header .wallet-icon { width: 34px; height: 34px; }
+    .shop-header .wallet-info .wallet-label { font-size: .72rem; }
+    .category-nav { justify-content: flex-start; }
+    .category-nav button { padding: 12px 18px; white-space: nowrap; }
     .energy-info-box ul { grid-template-columns: 1fr; }
 }

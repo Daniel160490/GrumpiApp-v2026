@@ -1,0 +1,1487 @@
+[
+  {
+    "n_grumpidex": "001",
+    "nombre": "BUGI",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/001.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/_001._1.jpg"
+  },
+  {
+    "n_grumpidex": "002",
+    "nombre": "BOLIBUGI",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/002.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/002.png"
+  },
+  {
+    "n_grumpidex": "003",
+    "nombre": "BUGELION",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/003.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/003.png"
+  },
+  {
+    "n_grumpidex": "004",
+    "nombre": "GOTI",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/004.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/004.png"
+  },
+  {
+    "n_grumpidex": "005",
+    "nombre": "CUBI",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/005.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/005.png"
+  },
+  {
+    "n_grumpidex": "006",
+    "nombre": "GOSER",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/006.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/006.1.png"
+  },
+  {
+    "n_grumpidex": "007",
+    "nombre": "ELEKSPOKE",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/007.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/007.1.png"
+  },
+  {
+    "n_grumpidex": "008",
+    "nombre": "ELEKSPIKE",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/008.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/008.1.png"
+  },
+  {
+    "n_grumpidex": "009",
+    "nombre": "THUNDERLORD",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/009.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/009.1.png"
+  },
+  {
+    "n_grumpidex": "010",
+    "nombre": "DRAGUNI",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/010.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/010.1.png"
+  },
+  {
+    "n_grumpidex": "011",
+    "nombre": "DRAGREN",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/011.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/011.1.png"
+  },
+  {
+    "n_grumpidex": "012",
+    "nombre": "DRAGRUM",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/012.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/012.1.png"
+  },
+  {
+    "n_grumpidex": "013",
+    "nombre": "CUACKY",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/013.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/013.1.png"
+  },
+  {
+    "n_grumpidex": "014",
+    "nombre": "DUCKIN",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/014.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/014.1.png"
+  },
+  {
+    "n_grumpidex": "015",
+    "nombre": "DUCKNAKE",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/015.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/015.1.png"
+  },
+  {
+    "n_grumpidex": "016",
+    "nombre": "FULGE",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/016.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/016.1.png"
+  },
+  {
+    "n_grumpidex": "017",
+    "nombre": "CELELGE",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/017.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/017.1.png"
+  },
+  {
+    "n_grumpidex": "018",
+    "nombre": "CELENIOR",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/018.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/018.1.png"
+  },
+  {
+    "n_grumpidex": "019",
+    "nombre": "SHAPEGRU",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/019.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/019.1.png"
+  },
+  {
+    "n_grumpidex": "020",
+    "nombre": "ANGEGRU",
+    "PS": 180,
+    "clase": "basico",
+    "tipo": "Luz",
+    "img_general": "assets/grumpis/general/020.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/020.1.png"
+  },
+  {
+    "n_grumpidex": "021",
+    "nombre": "DEVIGRU",
+    "PS": 180,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/021.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/021.1.png"
+  },
+  {
+    "n_grumpidex": "022",
+    "nombre": "DRACOGRU",
+    "PS": 180,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/022.‎1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/022.1.png"
+  },
+  {
+    "n_grumpidex": "023",
+    "nombre": "SEALLY",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/023.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/023.1.png"
+  },
+  {
+    "n_grumpidex": "024",
+    "nombre": "AXOLOT",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/024.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/024.1.png"
+  },
+  {
+    "n_grumpidex": "025",
+    "nombre": "CHATTY",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/025.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/025.1.png"
+  },
+  {
+    "n_grumpidex": "026",
+    "nombre": "POISONY",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/026.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/026.1.png"
+  },
+  {
+    "n_grumpidex": "027",
+    "nombre": "DRACOISON",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/027.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/027.1.png"
+  },
+  {
+    "n_grumpidex": "028",
+    "nombre": "EGGTELIO",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/028.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/028.1.png"
+  },
+  {
+    "n_grumpidex": "029",
+    "nombre": "AQUABI",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/029.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/029.1.png"
+  },
+  {
+    "n_grumpidex": "030",
+    "nombre": "FLAMEBI",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/030.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/030.1.png"
+  },
+  {
+    "n_grumpidex": "031",
+    "nombre": "LIGHTIBI",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/031.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/031.1.png"
+  },
+  {
+    "n_grumpidex": "032",
+    "nombre": "DINO",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/032.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/032.1.png"
+  },
+  {
+    "n_grumpidex": "033",
+    "nombre": "SUPERDINO",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/033.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/033.1.png"
+  },
+  {
+    "n_grumpidex": "034",
+    "nombre": "TOKIO",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/034.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/034.1.png"
+  },
+  {
+    "n_grumpidex": "035",
+    "nombre": "BABEKTRY",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/035.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/035.1.png"
+  },
+  {
+    "n_grumpidex": "036",
+    "nombre": "ELEKTRY",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/036.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/036.1.png"
+  },
+  {
+    "n_grumpidex": "037",
+    "nombre": "GECKO",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/037.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/037.1.png"
+  },
+  {
+    "n_grumpidex": "038",
+    "nombre": "GORGONA",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/038.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/038.1.png"
+  },
+  {
+    "n_grumpidex": "039",
+    "nombre": "THUNDERBOLT",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/039.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/039.1.png"
+  },
+  {
+    "n_grumpidex": "040",
+    "nombre": "THUNDERFLY",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/040.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/040.1.png"
+  },
+  {
+    "n_grumpidex": "041",
+    "nombre": "FLYBOLT",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/041.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/041.1.png"
+  },
+  {
+    "n_grumpidex": "042",
+    "nombre": "SEED",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/042.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/042.1.png"
+  },
+  {
+    "n_grumpidex": "043",
+    "nombre": "GROUNDBRO",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/043.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/043.1.png"
+  },
+  {
+    "n_grumpidex": "044",
+    "nombre": "BLACKY",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/044.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/044.1.png"
+  },
+  {
+    "n_grumpidex": "045",
+    "nombre": "BICELPH",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/045.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/045.1.png"
+  },
+  {
+    "n_grumpidex": "046",
+    "nombre": "BLIKO",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/046.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/046.1.png"
+  },
+  {
+    "n_grumpidex": "047",
+    "nombre": "BLIKONIX",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/047.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/047.1.png"
+  },
+  {
+    "n_grumpidex": "048",
+    "nombre": "MEGALIX",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/048.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/048.1.png"
+  },
+  {
+    "n_grumpidex": "049",
+    "nombre": "TORTULIO",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/049.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/049.1.png"
+  },
+  {
+    "n_grumpidex": "050",
+    "nombre": "TORTUMAX",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/050.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/050.1.png"
+  },
+  {
+    "n_grumpidex": "051",
+    "nombre": "LEDIBY",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/051.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/051.1.png"
+  },
+  {
+    "n_grumpidex": "052",
+    "nombre": "METALIBY",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/052.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/052.1.png"
+  },
+  {
+    "n_grumpidex": "053",
+    "nombre": "KIGYÓ",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/053.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/053.1.png"
+  },
+  {
+    "n_grumpidex": "054",
+    "nombre": "CRONOS",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/054.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/054.1.png"
+  },
+  {
+    "n_grumpidex": "055",
+    "nombre": "MECACRONOS",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/055.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/055.1.png"
+  },
+  {
+    "n_grumpidex": "056",
+    "nombre": "SQUAGOLD",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/056.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/056.1.png"
+  },
+  {
+    "n_grumpidex": "057",
+    "nombre": "WARHORN",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/057.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/057.1.png"
+  },
+  {
+    "n_grumpidex": "058",
+    "nombre": "WARBEET",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/058.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/058.1.png"
+  },
+  {
+    "n_grumpidex": "059",
+    "nombre": "WARBUG",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/059.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/059.1.png"
+  },
+  {
+    "n_grumpidex": "060",
+    "nombre": "DARKY",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/060.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/060.1.png"
+  },
+  {
+    "n_grumpidex": "061",
+    "nombre": "BIDARK",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/061.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/061.1.png"
+  },
+  {
+    "n_grumpidex": "062",
+    "nombre": "DARKSKULL",
+    "PS": 160,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/062.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/062.1.png"
+  },
+  {
+    "n_grumpidex": "063",
+    "nombre": "FOXIE",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/063.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/063.1.png"
+  },
+  {
+    "n_grumpidex": "064",
+    "nombre": "FOXICE",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/064.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/064.1.png"
+  },
+  {
+    "n_grumpidex": "065",
+    "nombre": "FOXITY",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/065.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/065.1.png"
+  },
+  {
+    "n_grumpidex": "066",
+    "nombre": "FOXFLAME",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/066.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/066.1.png"
+  },
+  {
+    "n_grumpidex": "067",
+    "nombre": "FOXWIND",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/067.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/067.1.png"
+  },
+  {
+    "n_grumpidex": "068",
+    "nombre": "FOXLIVE",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/068.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/068.1.png"
+  },
+  {
+    "n_grumpidex": "069",
+    "nombre": "FOXEARTH",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/069.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/069.1.png"
+  },
+  {
+    "n_grumpidex": "070",
+    "nombre": "FOXLIGHT",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/070.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/070.1.png"
+  },
+  {
+    "n_grumpidex": "071",
+    "nombre": "FOXNIGHT",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/071.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/071.1.png"
+  },
+  {
+    "n_grumpidex": "072",
+    "nombre": "TED",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/072.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/072.1.png"
+  },
+  {
+    "n_grumpidex": "073",
+    "nombre": "CHOYING",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/073.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/073.1.png"
+  },
+  {
+    "n_grumpidex": "074",
+    "nombre": "KAPUA",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/074.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/074.1.png"
+  },
+  {
+    "n_grumpidex": "075",
+    "nombre": "KAPUATORM",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/075.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/075.1.png"
+  },
+  {
+    "n_grumpidex": "076",
+    "nombre": "KAPUAWAI",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/076.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/076.1.png"
+  },
+  {
+    "n_grumpidex": "077",
+    "nombre": "OKO",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/077.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/077.1.png"
+  },
+  {
+    "n_grumpidex": "078",
+    "nombre": "OKOVIL",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/078.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/078.1.png"
+  },
+  {
+    "n_grumpidex": "079",
+    "nombre": "OKORA",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/079.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/079.1.png"
+  },
+  {
+    "n_grumpidex": "080",
+    "nombre": "RAPETTI",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/080.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/080.1.png"
+  },
+  {
+    "n_grumpidex": "081",
+    "nombre": "RAPETT",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Luz",
+    "img_general": "assets/grumpis/general/081.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/081.1.png"
+  },
+  {
+    "n_grumpidex": "082",
+    "nombre": "RAPETTELION",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/082.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/082.1.png"
+  },
+  {
+    "n_grumpidex": "083",
+    "nombre": "KOPERE",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/083.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/083.1.png"
+  },
+  {
+    "n_grumpidex": "084",
+    "nombre": "KOPEKANGA",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Luz",
+    "img_general": "assets/grumpis/general/084.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/084.1.png"
+  },
+  {
+    "n_grumpidex": "085",
+    "nombre": "KOPENGURU",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/085.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/085.1.png"
+  },
+  {
+    "n_grumpidex": "086",
+    "nombre": "TOYBIRD",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/086.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/086.1.png"
+  },
+  {
+    "n_grumpidex": "087",
+    "nombre": "POKEHINA",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/087.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/087.1.png"
+  },
+  {
+    "n_grumpidex": "088",
+    "nombre": "TARAHINA",
+    "PS": 160,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/088.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/088.1.png"
+  },
+  {
+    "n_grumpidex": "089",
+    "nombre": "α-BOT",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/089.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/089.1.png"
+  },
+  {
+    "n_grumpidex": "090",
+    "nombre": "β-BOT",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/090.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/090.1.png"
+  },
+  {
+    "n_grumpidex": "091",
+    "nombre": "γ-BOT",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/091.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/091.1.png"
+  },
+  {
+    "n_grumpidex": "092",
+    "nombre": "PUNCHI",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/092.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/092.1.png"
+  },
+  {
+    "n_grumpidex": "093",
+    "nombre": "DARKNESS",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/093.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/093.1.png"
+  },
+  {
+    "n_grumpidex": "094",
+    "nombre": "PSYKODARK",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/094.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/094.1.png"
+  },
+  {
+    "n_grumpidex": "095",
+    "nombre": "SHADOWSTEEL",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/095.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/095.1.png"
+  },
+  {
+    "n_grumpidex": "096",
+    "nombre": "PHANLEO",
+    "PS": 160,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/096.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/096.1.png"
+  },
+  {
+    "n_grumpidex": "097",
+    "nombre": "EMPEROR",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/097.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/097.1.png"
+  },
+  {
+    "n_grumpidex": "098",
+    "nombre": "TIBU",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/098.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/098.1.png"
+  },
+  {
+    "n_grumpidex": "099",
+    "nombre": "TINTORER",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/099.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/099.1.png"
+  },
+  {
+    "n_grumpidex": "100",
+    "nombre": "MANDIBULA",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/100.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/100.1.png"
+  },
+  {
+    "n_grumpidex": "101",
+    "nombre": "WORMI",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/101.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/101.1.png"
+  },
+  {
+    "n_grumpidex": "102",
+    "nombre": "SHELLDI",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/102.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/102.1.png"
+  },
+  {
+    "n_grumpidex": "103",
+    "nombre": "SHAIL",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/103.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/103.1.png"
+  },
+  {
+    "n_grumpidex": "104",
+    "nombre": "SICOSAUR",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/104.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/104.1.png"
+  },
+  {
+    "n_grumpidex": "105",
+    "nombre": "METALWOLF",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/105.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/105.1.png"
+  },
+  {
+    "n_grumpidex": "106",
+    "nombre": "SQUISHY",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/106.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/106.1.png"
+  },
+  {
+    "n_grumpidex": "107",
+    "nombre": "LUTTY",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/107.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/107.1.png"
+  },
+  {
+    "n_grumpidex": "108",
+    "nombre": "MALCHATT",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/108.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/108.1.png"
+  },
+  {
+    "n_grumpidex": "109",
+    "nombre": "REDDY",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/109.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/109.1.png"
+  },
+  {
+    "n_grumpidex": "110",
+    "nombre": "BUBBLE",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/110.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/110.1.png"
+  },
+  {
+    "n_grumpidex": "111",
+    "nombre": "OCEANT",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/111.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/111.1.png"
+  },
+  {
+    "n_grumpidex": "112",
+    "nombre": "OCEAKIN",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/112.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/112.1.png"
+  },
+  {
+    "n_grumpidex": "113",
+    "nombre": "IRONEYE",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/113.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/113.1.png"
+  },
+  {
+    "n_grumpidex": "114",
+    "nombre": "CAFÚ",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/114.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/114.1.png"
+  },
+  {
+    "n_grumpidex": "115",
+    "nombre": "PHANKITTY",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/115.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/115.1.png"
+  },
+  {
+    "n_grumpidex": "116",
+    "nombre": "SPIRICAT",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/116.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/116.1.png"
+  },
+  {
+    "n_grumpidex": "117",
+    "nombre": "BASTET",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/117.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/117.1.png"
+  },
+  {
+    "n_grumpidex": "118",
+    "nombre": "FALCRON",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/118.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/118.1.png"
+  },
+  {
+    "n_grumpidex": "119",
+    "nombre": "STRONGFIST",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/119.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/119.1.png"
+  },
+  {
+    "n_grumpidex": "120",
+    "nombre": "CAIT",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/120.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/120.1.png"
+  },
+  {
+    "n_grumpidex": "121",
+    "nombre": "SIDHE",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/121.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/121.1.png"
+  },
+  {
+    "n_grumpidex": "122",
+    "nombre": "NEKOMATA",
+    "PS": 160,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/122.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/122.1.png"
+  },
+  {
+    "n_grumpidex": "123",
+    "nombre": "LOVELY",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/123.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/123.1.png"
+  },
+  {
+    "n_grumpidex": "124",
+    "nombre": "LOVELIAN",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/124.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/124.1.png"
+  },
+  {
+    "n_grumpidex": "125",
+    "nombre": "CHIEN",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/125.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/125.1.png"
+  },
+  {
+    "n_grumpidex": "126",
+    "nombre": "HOUNDY",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/126.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/126.1.png"
+  },
+  {
+    "n_grumpidex": "127",
+    "nombre": "FENRIR",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/127.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/127.1.png"
+  },
+  {
+    "n_grumpidex": "128",
+    "nombre": "BAHARÍ",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/128.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/128.1.png"
+  },
+  {
+    "n_grumpidex": "129",
+    "nombre": "STORMSWIFT",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/129.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/129.1.png"
+  },
+  {
+    "n_grumpidex": "130",
+    "nombre": "ITZAMNA",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/130.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/130.1.png"
+  },
+  {
+    "n_grumpidex": "131",
+    "nombre": "NIFÁ",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/131.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/131.1.png"
+  },
+  {
+    "n_grumpidex": "132",
+    "nombre": "NIFÚ",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/132.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/132.1.png"
+  },
+  {
+    "n_grumpidex": "133",
+    "nombre": "HYDREX",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/133.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/133.1.png"
+  },
+  {
+    "n_grumpidex": "134",
+    "nombre": "ANAHERA",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/134.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/134.1.png"
+  },
+  {
+    "n_grumpidex": "135",
+    "nombre": "MIAUKICHU",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/135.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/135.1.png"
+  },
+  {
+    "n_grumpidex": "136",
+    "nombre": "SONROSO",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/136.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/136.1.png"
+  },
+  {
+    "n_grumpidex": "137",
+    "nombre": "HIELY",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/137.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/137.1.png"
+  },
+  {
+    "n_grumpidex": "138",
+    "nombre": "MR. HIELO",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/138.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/138.1.png"
+  },
+  {
+    "n_grumpidex": "139",
+    "nombre": "BLINDY",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/139.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/139.1.png"
+  },
+  {
+    "n_grumpidex": "140",
+    "nombre": "STONEHAND",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/140.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/140.1.png"
+  },
+  {
+    "n_grumpidex": "141",
+    "nombre": "HUGIN",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/141.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/141.1.png"
+  },
+  {
+    "n_grumpidex": "142",
+    "nombre": "KARURA",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/142.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/142.1.png"
+  },
+  {
+    "n_grumpidex": "143",
+    "nombre": "RARÓG",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/143.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/143.1.png"
+  },
+  {
+    "n_grumpidex": "144",
+    "nombre": "ROC",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/144.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/144.1.png"
+  },
+  {
+    "n_grumpidex": "145",
+    "nombre": "SIMUR",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/145.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/145.1.png"
+  },
+  {
+    "n_grumpidex": "146",
+    "nombre": "IZULU",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/146.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/146.1.png"
+  },
+  {
+    "n_grumpidex": "147",
+    "nombre": "ETÓN",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/147.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/147.1.png"
+  },
+  {
+    "n_grumpidex": "148",
+    "nombre": "HANSA",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/148.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/148.1.png"
+  },
+  {
+    "n_grumpidex": "149",
+    "nombre": "MAYURA",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/149.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/149.1.png"
+  },
+  {
+    "n_grumpidex": "150",
+    "nombre": "BENNU",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/150.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/150.1.png"
+  },
+  {
+    "n_grumpidex": "151",
+    "nombre": "CLAW",
+    "PS": 100,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/151.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/151.1.png"
+  },
+  {
+    "n_grumpidex": "152",
+    "nombre": "SINISTERCLAW",
+    "PS": 120,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/152.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/152.1.png"
+  },
+  {
+    "n_grumpidex": "153",
+    "nombre": "PERLA",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/153.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/153.1.png"
+  },
+  {
+    "n_grumpidex": "154",
+    "nombre": "GEA",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/154.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/154.1.png"
+  },
+  {
+    "n_grumpidex": "155",
+    "nombre": "MILO",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/155.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/155.1.png"
+  },
+  {
+    "n_grumpidex": "156",
+    "nombre": "STORMGOD",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/156.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/156.1.png"
+  },
+  {
+    "n_grumpidex": "157",
+    "nombre": "CAOS",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/157.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/157.1.png"
+  },
+  {
+    "n_grumpidex": "158",
+    "nombre": "TITÁN",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Tierra",
+    "img_general": "assets/grumpis/general/158.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/158.1.png"
+  },
+  {
+    "n_grumpidex": "159",
+    "nombre": "LEVIATÁN",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Vida",
+    "img_general": "assets/grumpis/general/159.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/159.1.png"
+  },
+  {
+    "n_grumpidex": "160",
+    "nombre": "AMATERATSU",
+    "PS": 150,
+    "clase": "basico",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/160.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/160.1.png"
+  },
+  {
+    "n_grumpidex": "E1",
+    "nombre": "NIFÚ",
+    "PS": 120,
+    "clase": "evolucion",
+    "tipo": "Oscuridad",
+    "img_general": "assets/grumpis/general/E1.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/E1.1.png"
+  },
+  {
+    "n_grumpidex": "E2",
+    "nombre": "RATTEKING",
+    "PS": 120,
+    "clase": "evolucion",
+    "tipo": "Agua",
+    "img_general": "assets/grumpis/general/E2.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/E2.1.png"
+  },
+  {
+    "n_grumpidex": "E3",
+    "nombre": "FLARE",
+    "PS": 120,
+    "clase": "evolucion",
+    "tipo": "Fuego",
+    "img_general": "assets/grumpis/general/E3.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/E3.1.png"
+  },
+  {
+    "n_grumpidex": "E4",
+    "nombre": "ASHI",
+    "PS": 120,
+    "clase": "evolucion",
+    "tipo": "Rayo",
+    "img_general": "assets/grumpis/general/E4.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/E4.1.png"
+  },
+  {
+    "n_grumpidex": "E5",
+    "nombre": "GIOLLET OJOTÓN",
+    "PS": 120,
+    "clase": "evolucion",
+    "tipo": "Normal",
+    "img_general": "assets/grumpis/general/E5.1.png",
+    "img_conseguir": "assets/grumpis/howToGetGrumpis/E5.1.png"
+  }
+]

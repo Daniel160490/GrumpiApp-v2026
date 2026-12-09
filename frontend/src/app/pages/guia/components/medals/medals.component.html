@@ -16,7 +16,7 @@
 
     <div class="medals-grid">
         <div class="medal-item" *ngFor="let medal of medals" (click)="openMedal(medal)">
-            <img [src]="medal.src" [alt]="medal.name">
+            <img [src]="medal.src" [alt]="medal.name" appImageFallback>
             <span>{{ medal.name }}</span>
         </div>
     </div>
@@ -27,6 +27,6 @@
 <div class="modal-overlay" *ngIf="selectedMedal" (click)="closeMedal()">
   <div class="modal-content" (click)="$event.stopPropagation()">
     <button class="close-btn" (click)="closeMedal()">✕</button>
-    <img [src]="selectedMedal.src" [alt]="selectedMedal.name">
+    <img [src]="selectedMedal.src" [alt]="selectedMedal.name" appImageFallback>
   </div>
 </div>

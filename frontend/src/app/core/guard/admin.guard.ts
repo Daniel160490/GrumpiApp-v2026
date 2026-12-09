@@ -1,14 +1,11 @@
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
 
 export const adminGuard = () => {
+  const authService = inject(AuthService);
   const router = inject(Router);
-  const isAdmin = localStorage.getItem('isAdmin');
-  
-  if (isAdmin === 'true') {
-    return true;
-  } else {
-    router.navigate(['/admin/login']); 
-    return false;
-  }
+  return authService.hasStaffSession()
+    ? true
+    : router.createUrlTree(['/admin/login']);
 };

@@ -1,63 +1,83 @@
 <main class="shop-page">
-  
   <header class="shop-header">
-    <button class="btn-back" routerLink="/menu">◀ Menu</button>
-    
+    <button class="btn-back" routerLink="/menu">◀ {{ 'BACK' | translate }}</button>
+
     <div class="wallet-badge">
-      <span class="wallet-icon">🪙</span>
+      <img class="wallet-icon" src="assets/grumpidolar/MONEDA_GRUMPI_CARA.png" alt="" appImageFallback>
       <div class="wallet-info">
-        <span class="wallet-label">Tus Grumpidólares</span>
-        <span class="wallet-amount">{{ grumpidolares() }} 🪙</span>
+        <span class="wallet-label">{{ 'SHOP.BALANCE' | translate }}</span>
+        <span class="wallet-amount" aria-live="polite">
+          {{ grumpidolares() === null ? '—' : grumpidolares() }}
+        </span>
       </div>
     </div>
   </header>
 
-  <nav class="category-nav">
-    <button [class.active]="categoriaSeleccionada() === 'todos'" (click)="cambiarCategoria('todos')">✨ Todos</button>
-    <button [class.active]="categoriaSeleccionada() === 'objetos'" (click)="cambiarCategoria('objetos')">🎒 Objetos</button>
-    <button [class.active]="categoriaSeleccionada() === 'grumpis'" (click)="cambiarCategoria('grumpis')">👾 Grumpis</button>
-    <button [class.active]="categoriaSeleccionada() === 'mejoras'" (click)="cambiarCategoria('mejoras')">⚡ Mejoras</button>
-  </nav>
+  <p *ngIf="isLoading()" class="shop-state" role="status">{{ 'SHOP.LOADING' | translate }}</p>
+  <div *ngIf="loadError() as error" class="shop-error" role="alert">
+    <p>{{ error | translate }}</p>
+    <button class="pill-btn" type="button" (click)="loadShop()">{{ 'SHOP.RETRY' | translate }}</button>
+  </div>
 
-  <div class="energy-info-box" *ngIf="categoriaSeleccionada() === 'mejoras'">
-    <h3>🔋 ¿Cómo conseguir Energía Grumpi?</h3>
-    <p>La energía se consigue como recompensa por tu trabajo y actitud semanal.</p>
-    <ul>
+  <ng-container *ngIf="!isLoading() && !loadError()">
+    <nav class="category-nav" [attr.aria-label]="'SHOP.CATEGORIES' | translate">
+      <button
+        *ngFor="let category of categories()"
+        [class.active]="categoriaSeleccionada() === category.value"
+        (click)="cambiarCategoria(category.value)">
+        {{ category.label | translate }}
+      </button>
+    </nav>
+
+    <div class="energy-info-box" *ngIf="categoriaSeleccionada() === 'mejoras'">
+      <img class="energy-poster" src="assets/carteleria/comoConseguirEnergia.png" alt="Cómo conseguir energía Grumpi" appImageFallback>
+      <h3>🔋 ¿Cómo conseguir Energía Grumpi?</h3>
+      <p>La energía se consigue como recompensa por tu trabajo y actitud semanal.</p>
+      <ul>
         <li>Apuntar la tarea en la agenda a diario.</li>
         <li>Traer la tarea hecha en todas las áreas.</li>
         <li>Mantener buena convivencia sin conflictos.</li>
         <li>Atención y silencio en explicaciones y trabajo.</li>
         <li>Participar y ayudar a los compañeros.</li>
-    </ul>
-    <small>Se entrega una energía por cada requisito cumplido (máximo 5 semanales).</small>
-</div>
+      </ul>
+      <small>Se entrega una energía por cada requisito cumplido (máximo 5 semanales).</small>
+    </div>
 
-  <section class="products-grid">
-    <ng-container *ngFor="let item of items">
-      <div 
-        *ngIf="categoriaSeleccionada() === 'todos' || item.category === categoriaSeleccionada()"
+    <p *ngIf="purchaseError() as error" class="shop-error" role="alert">{{ error | translate }}</p>
+    <p *ngIf="successMessage() as message" class="shop-success" role="status">{{ message | translate }}</p>
+
+    <section class="products-grid">
+      <article
+        *ngFor="let item of filteredItems()"
         class="product-card"
-        [style.background-color]="item.color"
-      >
+        [style.background-color]="item.color">
         <div class="product-icon-wrapper">
-          <span class="product-icon">{{ item.icon }}</span>
+          <img *ngIf="getItemImagePath(item) as imagePath; else itemIcon" [src]="imagePath" [alt]="item.name" appImageFallback>
+          <ng-template #itemIcon><span class="product-icon">{{ item.icon }}</span></ng-template>
         </div>
-        
+
         <div class="product-details">
           <h3 class="product-name">{{ item.name }}</h3>
           <p class="product-desc">{{ item.description }}</p>
         </div>
 
-        <button 
-          class="btn-buy" 
-          [disabled]="itemsComprados().includes(item.id)"
-          (click)="comprarItem(item)"
-        >
-          <span *ngIf="!itemsComprados().includes(item.id)">{{ item.cost }} 🪙</span>
-          <span *ngIf="itemsComprados().includes(item.id)">¡Tuyo! ✔</span>
+        <button
+          class="btn-buy"
+          type="button"
+          [disabled]="isPurchasing() || !canAfford(item)"
+          [attr.aria-label]="'SHOP.BUY_ITEM' | translate: { name: item.name, cost: item.cost }"
+          (click)="comprarItem(item)">
+          <span *ngIf="isPurchasing()">{{ 'SHOP.PURCHASING' | translate }}</span>
+          <span *ngIf="!isPurchasing() && !canAfford(item)">{{ 'SHOP.INSUFFICIENT_FUNDS' | translate }}</span>
+          <span *ngIf="!isPurchasing() && canAfford(item)">
+            {{ item.cost }} <img class="coin-inline" src="assets/grumpidolar/MONEDA_GRUMPI_CARA.png" alt="" appImageFallback>
+          </span>
         </button>
-      </div>
-    </ng-container>
-  </section>
+      </article>
+    </section>
 
+    <p *ngIf="filteredItems().length === 0" class="shop-state" role="status">
+      {{ 'SHOP.EMPTY' | translate }}
+    </p>
+  </ng-container>
 </main>

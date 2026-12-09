@@ -1,26 +1,61 @@
-import { Component } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { CommonModule } from '@angular/common';
+import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-admin-login',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TranslateModule],
   templateUrl: './admin-login.component.html',
   styleUrls: ['./admin-login.component.scss']
 })
 export class AdminLoginComponent {
+  email = '';
   password = '';
+  readonly isLoading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
 
-  constructor(private router: Router) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly router: Router
+  ) {}
 
-  login() {
-    if (this.password === 'Grumpis2026') { 
-      localStorage.setItem('isAdmin', 'true');
-      this.router.navigate(['/admin/overview']);
-    } else {
-      alert('Contraseña incorrecta, ¿seguro que eres un profe Grumpi? 👾');
+  login(): void {
+    if (this.isLoading()) {
+      return;
     }
+
+    this.errorMessage.set(null);
+    this.isLoading.set(true);
+    this.authService.loginAdmin(this.email.trim(), this.password).subscribe({
+      next: () => this.router.navigate(['/admin/overview']),
+      error: error => {
+        this.errorMessage.set(this.getErrorMessage(error));
+        this.isLoading.set(false);
+      }
+    });
+  }
+
+  goToStudentLogin(): void {
+    this.router.navigate(['/login']);
+  }
+
+  private getErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 401) {
+        return 'ADMIN_LOGIN.ERROR.INVALID_CREDENTIALS';
+      }
+      if (error.status === 429) {
+        return 'ADMIN_LOGIN.ERROR.RATE_LIMIT';
+      }
+      if (error.status === 0) {
+        return 'ADMIN_LOGIN.ERROR.CONNECTION';
+      }
+    }
+    return 'ADMIN_LOGIN.ERROR.GENERIC';
   }
 }

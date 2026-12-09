@@ -1,61 +1,200 @@
 <main class="login-page">
-  
-  <button *ngIf="currentStep() !== 'curso'" class="btn-back" (click)="goBack()">⬅ Volver</button>
+  <button
+    *ngIf="setupHasAdmin() === true && currentStep() !== 'curso'"
+    class="btn-back"
+    type="button"
+    (click)="goBack()">
+    {{ 'LOGIN.BACK' | translate }}
+  </button>
 
   <div class="login-box">
-    
     <header class="login-header">
-      <img class="logo-gaming" src="../../../assets/logo/logoApp.png" alt="Los Grumpis">
-      <p class="subtitle">¡Prepara tu equipaje, Grumpi-Aventurero!</p>
+      <img class="logo-gaming" src="assets/logo/logoApp.png" alt="Los Grumpis" appImageFallback>
+      <p class="subtitle">{{ 'LOGIN.SUBTITLE' | translate }}</p>
     </header>
 
-    <div *ngIf="currentStep() === 'curso'" class="step-container fade-in">
-      <h2 class="step-title">¿En qué clase estás hoy?</h2>
-      <div class="grid-buttons">
-        <button *ngFor="let curso of cursos" class="game-btn btn-purple" (click)="selectCurso(curso.id)">
-          {{ curso.name }}
+    <p *ngIf="setupHasAdmin() === null && !setupErrorMessage()" class="login-message" role="status">
+      {{ 'LOGIN.SETUP.CHECKING' | translate }}
+    </p>
+    <div *ngIf="setupHasAdmin() === null && setupErrorMessage() as error"
+         class="login-error" role="alert">
+      <p>{{ error | translate }}</p>
+      <button class="game-btn btn-purple" type="button" (click)="loadSetupStatus()">
+        {{ 'LOGIN.RETRY' | translate }}
+      </button>
+    </div>
+
+    <section
+      *ngIf="setupHasAdmin() === false && !isCheckingSetup()"
+      class="step-container fade-in setup-panel">
+      <h1 class="step-title">{{ 'LOGIN.SETUP.TITLE' | translate }}</h1>
+      <p class="setup-intro">{{ 'LOGIN.SETUP.INTRO' | translate }}</p>
+
+      <div *ngIf="setupErrorMessage() as error" class="login-error" role="alert">
+        {{ error | translate }}
+      </div>
+
+      <form class="setup-form" (ngSubmit)="submitFirstSetup()">
+        <label>
+          {{ 'LOGIN.SETUP.NAME' | translate }}
+          <input
+            name="setupName"
+            type="text"
+            [(ngModel)]="setupName"
+            required
+            maxlength="100"
+            autocomplete="name"
+            [placeholder]="'LOGIN.SETUP.NAME_PLACEHOLDER' | translate">
+        </label>
+
+        <label>
+          {{ 'LOGIN.SETUP.EMAIL' | translate }}
+          <input
+            name="setupEmail"
+            type="email"
+            [(ngModel)]="setupEmail"
+            required
+            maxlength="254"
+            autocomplete="email"
+            [placeholder]="'LOGIN.SETUP.EMAIL_PLACEHOLDER' | translate">
+        </label>
+
+        <label>
+          {{ 'LOGIN.SETUP.PASSWORD' | translate }}
+          <input
+            name="setupPassword"
+            type="password"
+            [(ngModel)]="setupPassword"
+            required
+            minlength="6"
+            maxlength="1024"
+            autocomplete="new-password"
+            [placeholder]="'LOGIN.SETUP.PASSWORD_PLACEHOLDER' | translate">
+        </label>
+
+        <label>
+          {{ 'LOGIN.SETUP.CONFIRM_PASSWORD' | translate }}
+          <input
+            name="setupPasswordConfirmation"
+            type="password"
+            [(ngModel)]="setupPasswordConfirmation"
+            required
+            maxlength="1024"
+            autocomplete="new-password"
+            [placeholder]="'LOGIN.SETUP.CONFIRM_PASSWORD_PLACEHOLDER' | translate">
+        </label>
+
+        <label>
+          {{ 'LOGIN.SETUP.TOKEN' | translate }}
+          <input
+            name="setupToken"
+            type="password"
+            [(ngModel)]="setupToken"
+            required
+            autocomplete="off"
+            [placeholder]="'LOGIN.SETUP.TOKEN_PLACEHOLDER' | translate">
+        </label>
+        <p class="setup-note">{{ 'LOGIN.SETUP.TOKEN_HELP' | translate }}</p>
+
+        <button class="game-btn btn-purple setup-submit" type="submit" [disabled]="isSubmittingSetup()">
+          {{ (isSubmittingSetup() ? 'LOGIN.SETUP.SUBMITTING' : 'LOGIN.SETUP.SUBMIT') | translate }}
+        </button>
+      </form>
+    </section>
+
+    <ng-container *ngIf="setupHasAdmin() === true">
+      <p *ngIf="isLoading()" class="login-message" role="status">
+        {{ 'LOGIN.LOADING' | translate }}
+      </p>
+      <div *ngIf="errorMessage() as error" class="login-error" role="alert">
+        <p>{{ error | translate }}</p>
+        <button
+          *ngIf="currentStep() === 'curso'"
+          class="game-btn btn-purple"
+          type="button"
+          (click)="cargarAlumnos()">
+          {{ 'LOGIN.RETRY' | translate }}
         </button>
       </div>
-    </div>
 
-    <div *ngIf="currentStep() === 'alumno'" class="step-container fade-in">
-      <h2 class="step-title">¿Quién eres tú?</h2>
-      <div class="grid-avatars">
-        <div *ngFor="let alumno of filteredAlumnos()" class="avatar-card" (click)="selectAlumno(alumno)">
-          <div class="avatar-circle">
-            <span *ngIf="alumno.avatar.length <= 2">{{ alumno.avatar }}</span>
-            <span *ngIf="alumno.avatar.length > 2">👾</span>
-          </div>
-          <span class="avatar-name">{{ alumno.name }}</span>
+      <div *ngIf="currentStep() === 'curso'" class="step-container fade-in">
+        <h2 class="step-title">{{ 'LOGIN.CHOOSE_COURSE' | translate }}</h2>
+        <div class="grid-buttons">
+          <button
+            *ngFor="let curso of cursos"
+            class="game-btn btn-purple"
+            type="button"
+            [disabled]="isLoading() || !!errorMessage()"
+            (click)="selectCurso(curso.id)">
+            {{ 'LOGIN.COURSE' | translate: { course: curso.id } }}
+          </button>
+        </div>
+        <button class="staff-login-link" type="button" (click)="goToAdminLogin()">
+          {{ 'LOGIN.STAFF_LINK' | translate }}
+        </button>
+      </div>
+
+      <div *ngIf="currentStep() === 'alumno'" class="step-container fade-in">
+        <h2 class="step-title">{{ 'LOGIN.CHOOSE_STUDENT' | translate }}</h2>
+        <div class="grid-avatars">
+          <button
+            *ngFor="let alumno of filteredAlumnos()"
+            class="avatar-card"
+            type="button"
+            (click)="selectAlumno(alumno)">
+            <div class="avatar-circle"><img src="assets/avatars/predefinido.png" alt="" appImageFallback></div>
+            <span class="avatar-name">{{ alumno.nombre }}</span>
+          </button>
+        </div>
+        <p *ngIf="filteredAlumnos().length === 0" class="login-message">
+          {{ 'LOGIN.NO_STUDENTS' | translate }}
+        </p>
+      </div>
+
+      <div *ngIf="currentStep() === 'pin'" class="step-container fade-in">
+        <h2 class="step-title">
+          {{ 'LOGIN.PIN_PROMPT' | translate: { name: selectedAlumno()?.nombre } }}
+        </h2>
+
+        <div class="pin-display" aria-hidden="true">
+          <div class="pin-dot" [class.filled]="pinCode().length >= 1"></div>
+          <div class="pin-dot" [class.filled]="pinCode().length >= 2"></div>
+          <div class="pin-dot" [class.filled]="pinCode().length >= 3"></div>
+          <div class="pin-dot" [class.filled]="pinCode().length >= 4"></div>
+        </div>
+
+        <p *ngIf="isAuthenticating()" class="login-message" role="status">
+          {{ 'LOGIN.VERIFYING_PIN' | translate }}
+        </p>
+        <div class="keypad">
+          <button
+            *ngFor="let key of ['1', '2', '3', '4', '5', '6', '7', '8', '9']"
+            class="key-btn"
+            type="button"
+            [disabled]="isAuthenticating() || pinCode().length >= 4"
+            [attr.aria-label]="'LOGIN.DIGIT' | translate: { digit: key }"
+            (click)="pressKey(key)">
+            {{ key }}
+          </button>
+          <span class="key-btn empty" aria-hidden="true"></span>
+          <button
+            class="key-btn"
+            type="button"
+            [disabled]="isAuthenticating() || pinCode().length >= 4"
+            [attr.aria-label]="'LOGIN.DIGIT' | translate: { digit: '0' }"
+            (click)="pressKey('0')">
+            0
+          </button>
+          <button
+            class="key-btn delete-btn"
+            type="button"
+            [disabled]="isAuthenticating() || pinCode().length === 0"
+            [attr.aria-label]="'LOGIN.DELETE_DIGIT' | translate"
+            (click)="deleteKey()">
+            ⌫
+          </button>
         </div>
       </div>
-    </div>
-
-    <div *ngIf="currentStep() === 'pin'" class="step-container fade-in">
-      <h2 class="step-title">Introduce tu código secreto de 4 números</h2>
-      
-      <div class="pin-display">
-        <div class="pin-dot" [class.filled]="pinCode().length >= 1"></div>
-        <div class="pin-dot" [class.filled]="pinCode().length >= 2"></div>
-        <div class="pin-dot" [class.filled]="pinCode().length >= 3"></div>
-        <div class="pin-dot" [class.filled]="pinCode().length >= 4"></div>
-      </div>
-
-      <div class="keypad">
-        <button class="key-btn" (click)="pressKey('1')">1</button>
-        <button class="key-btn" (click)="pressKey('2')">2</button>
-        <button class="key-btn" (click)="pressKey('3')">3</button>
-        <button class="key-btn" (click)="pressKey('4')">4</button>
-        <button class="key-btn" (click)="pressKey('5')">5</button>
-        <button class="key-btn" (click)="pressKey('6')">6</button>
-        <button class="key-btn" (click)="pressKey('7')">7</button>
-        <button class="key-btn" (click)="pressKey('8')">8</button>
-        <button class="key-btn" (click)="pressKey('9')">9</button>
-        <button class="key-btn empty"></button>
-        <button class="key-btn" (click)="pressKey('0')">0</button>
-        <button class="key-btn delete-btn" (click)="deleteKey()">⌫</button>
-      </div>
-    </div>
-
+    </ng-container>
   </div>
 </main>

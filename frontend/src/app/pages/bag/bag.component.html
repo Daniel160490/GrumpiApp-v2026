@@ -1,34 +1,48 @@
 <main class="premium-layout">
-  
   <nav class="top-bar">
     <button class="pill-btn btn-back" routerLink="/profile">◀ {{ "BACK" | translate }}</button>
     <h1 class="page-title">{{ "BAG.TITLE" | translate }}</h1>
     <div class="spacer"></div>
   </nav>
 
-  <!-- EL NUEVO NAV DE CATEGORÍAS -->
-  <nav class="category-nav">
-    <button [class.active]="categoriaSeleccionada() === 'todos'" (click)="cambiarCategoria('todos')">✨ Todos</button>
-    <button [class.active]="categoriaSeleccionada() === 'objetos'" (click)="cambiarCategoria('objetos')">🎒 Objetos</button>
-    <button [class.active]="categoriaSeleccionada() === 'grumpis'" (click)="cambiarCategoria('grumpis')">👾 Grumpis</button>
-    <button [class.active]="categoriaSeleccionada() === 'mejoras'" (click)="cambiarCategoria('mejoras')">⚡ Mejoras</button>
-  </nav>
+  <p *ngIf="isLoading()" class="bag-state" role="status">Cargando tus datos…</p>
+  <div *ngIf="errorMessage() as error" class="bag-error" role="alert">
+    <p>{{ error }}</p>
+    <button class="pill-btn btn-back" type="button" (click)="loadBag()">Reintentar</button>
+  </div>
 
-  <section class="bag-grid">
-    <div class="bag-card" *ngFor="let item of objetosFiltrados">
-      <div class="item-image">
-        <img [src]="item.imagen" [alt]="item.nombre" (contextmenu)="disableRightClick($event)" />
-      </div>
-      <div class="item-info">
-        <h3 class="item-name">{{ item.nombre }}</h3>
-        <p class="item-desc">{{ item.descripcion }}</p>
-        <span class="item-quantity">x{{ item.cantidad }}</span>
-      </div>
-    </div>
-    
-    <div *ngIf="objetosFiltrados.length === 0" class="empty-bag">
-      <p>🎒 Tu mochila está vacía. ¡Juega para conseguir objetos!</p>
-    </div>
+  <section class="collection-card">
+    <h2>🎒 Objetos ({{ inventoryItems().length }})</h2>
+    <p *ngIf="!isLoading() && inventoryItems().length === 0" class="empty-bag">
+      Tu inventario está vacío.
+    </p>
+    <ul *ngIf="inventoryItems().length > 0" class="inventory-list">
+      <li *ngFor="let item of inventoryItems()">
+        <img *ngIf="item.imagePath" [src]="item.imagePath" [alt]="item.label" appImageFallback>
+        <strong>{{ item.label }}</strong>
+        <span>{{ item.value }}</span>
+      </li>
+    </ul>
   </section>
 
+  <section class="collection-card">
+    <h2>👾 Grumpis ({{ studentGrumpis().length }})</h2>
+    <p *ngIf="isLoadingGrumpis()" class="bag-state" role="status">Cargando tu colección…</p>
+    <div *ngIf="grumpisError() as error" class="bag-error" role="alert">
+      <p>{{ error }}</p>
+      <button class="pill-btn btn-back" type="button" (click)="loadStudentGrumpis()">Reintentar</button>
+    </div>
+    <p *ngIf="!isLoadingGrumpis() && !grumpisError() && studentGrumpis().length === 0" class="empty-bag">
+      Aún no tienes Grumpis asignados.
+    </p>
+    <ul *ngIf="studentGrumpis().length > 0" class="owned-grumpis">
+      <li *ngFor="let grumpi of studentGrumpis()">
+        <img [src]="getGrumpiImagePath(grumpi.n_grumpidex)" [alt]="grumpi.nombre" appImageFallback>
+        <div>
+          <strong>{{ grumpi.n_grumpidex }} — {{ grumpi.nombre }}</strong>
+          <span>{{ grumpi.tipo | translate }} · {{ grumpi.clase }} · PS {{ grumpi.PS }}</span>
+        </div>
+      </li>
+    </ul>
+  </section>
 </main>

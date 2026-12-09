@@ -1,34 +1,78 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, computed, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { Encargo } from '../../models/encargado/encargado.model';
-import { Avatar } from '../../models/avatar/avatar.model';
-import { EnergiaIcon } from '../../models/energia/energia.model';
 import { Medalla } from '../../models/medalla/medalla.model';
+import {
+  ENERGY_TYPES,
+  EnergyType,
+  Student,
+  StudentGrumpi
+} from '../../models/student/student.model';
+import { AuthService } from '../../services/auth.service';
+import { StudentService } from '../../services/student.service';
+import { getGrumpiImagePath, getObjectImagePath } from '../../shared/image-assets';
+import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
 
+interface EnergyDisplay {
+  type: EnergyType;
+  imagen: string;
+  nombreKey: string;
+  colorClass: string;
+}
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective],
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.scss']
 })
 export class ProfileComponent implements OnInit {
-  
-  encargoAsignado = signal<Encargo | null>(null);
-  
-  
-  username: string = 'Cargando...';
+  readonly student = signal<Student | null>(null);
+  readonly studentGrumpis = signal<StudentGrumpi[]>([]);
+  readonly isLoading = signal(false);
+  readonly isLoadingGrumpis = signal(false);
+  readonly canRetry = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly grumpisError = signal<string | null>(null);
+  readonly inventoryItems = computed(() => {
+    const inventory = this.student()?.objetos;
+    if (Array.isArray(inventory)) {
+      return inventory.map((value, index) => ({
+        label: String(index + 1),
+        value: this.formatInventoryValue(value),
+        imagePath: getObjectImagePath(value)
+      }));
+    }
+    if (inventory && typeof inventory === 'object') {
+      return Object.entries(inventory).map(([label, value]) => ({
+        label,
+        value: this.formatInventoryValue(value),
+        imagePath: getObjectImagePath(label)
+      }));
+    }
+    return [];
+  });
+  readonly totalEnergias = computed(() => {
+    const inventory = this.student()?.energias;
+    return inventory
+      ? ENERGY_TYPES.reduce((total, type) => total + (inventory[type] ?? 0), 0)
+      : 0;
+  });
+  readonly energiasList = computed(() => {
+    const inventory = this.student()?.energias;
+    return this.energyDisplay.map(energy => ({
+      ...energy,
+      cantidad: inventory?.[energy.type] ?? 0
+    }));
+  });
+  readonly medallasAlumno = computed(() => {
+    const earned = this.student()?.medallas ?? [];
+    return this.medallasDisponibles.filter(medalla => earned.includes(medalla.id));
+  });
 
-  
-  avatarSelect: string = 'assets/logo/logoApp.png';
-  grumpidolar: number = 0;
-  totalEnergias: number = 0;
-  marcasCombate: number[] = [];
-  medallasConseguidas: number[] = [1, 2, 3]; 
-  medallasDisponibles: Medalla[] = [
+  readonly medallasDisponibles: Medalla[] = [
     { id: 1, nombre: 'Agua', archivo: 'Medalla1_Agua.jpg' },
     { id: 2, nombre: 'Tierra', archivo: 'Medalla2_Tierra.jpg' },
     { id: 3, nombre: 'Vida', archivo: 'Medalla3_Vida.jpg' },
@@ -40,70 +84,96 @@ export class ProfileComponent implements OnInit {
     { id: 9, nombre: 'Luz', archivo: 'Medalla9_Luz.png' }
   ];
 
-  // Listados para los modales
-  avatarList: Avatar[] = [];
-  energiasList: EnergiaIcon[] = [];
+  private readonly energyDisplay: EnergyDisplay[] = [
+    { type: 'Agua', imagen: 'assets/iconEnergies/Agua2.0.PNG', nombreKey: 'PROFILE_COMPONENT.ENERGIES.WATER', colorClass: 'bg-blue' },
+    { type: 'Fuego', imagen: 'assets/iconEnergies/Fuego2.0.PNG', nombreKey: 'PROFILE_COMPONENT.ENERGIES.FIRE', colorClass: 'bg-red' },
+    { type: 'Tierra', imagen: 'assets/iconEnergies/Tierra2.0.PNG', nombreKey: 'PROFILE_COMPONENT.ENERGIES.EARTH', colorClass: 'bg-orange' },
+    { type: 'Aire', imagen: 'assets/iconEnergies/Aire2.0.PNG', nombreKey: 'PROFILE_COMPONENT.ENERGIES.WIND', colorClass: 'bg-gray' },
+    { type: 'Rayo', imagen: 'assets/iconEnergies/Rayo2.0.PNG', nombreKey: 'PROFILE_COMPONENT.ENERGIES.LIGHTNING', colorClass: 'bg-orange' },
+    { type: 'Luz', imagen: 'assets/iconEnergies/Luz2.0.PNG', nombreKey: 'PROFILE_COMPONENT.ENERGIES.LIGHT', colorClass: 'bg-yellow' },
+    { type: 'Oscuridad', imagen: 'assets/iconEnergies/Oscuridad2.0.PNG', nombreKey: 'PROFILE_COMPONENT.ENERGIES.DARKNESS', colorClass: 'bg-purple' },
+    { type: 'Vida', imagen: 'assets/iconEnergies/Vida2.0.PNG', nombreKey: 'PROFILE_COMPONENT.ENERGIES.LIFE', colorClass: 'bg-green' },
+    { type: 'Normal', imagen: 'assets/iconEnergies/Normal2.0.PNG', nombreKey: 'PROFILE_COMPONENT.ENERGIES.NORMAL', colorClass: 'bg-gray' }
+  ];
+
+  constructor(
+    private readonly authService: AuthService,
+    private readonly studentService: StudentService,
+    private readonly router: Router
+  ) {}
 
   ngOnInit(): void {
-    this.cargarDatosMock();
-    this.asignarRolMock();
+    this.loadStudent();
   }
 
-  get medallasAlumno(): Medalla[] {
-    return this.medallasDisponibles.filter(m => this.medallasConseguidas.includes(m.id));
+  loadStudent(): void {
+    const id = this.authService.getStudentId();
+    if (id === null) {
+      this.student.set(null);
+      this.studentGrumpis.set([]);
+      this.canRetry.set(false);
+      this.errorMessage.set('No hay un alumno seleccionado. Vuelve al inicio de sesión para elegir tu perfil.');
+      return;
+    }
+
+    this.canRetry.set(true);
+    this.isLoading.set(true);
+    this.student.set(null);
+    this.studentGrumpis.set([]);
+    this.grumpisError.set(null);
+    this.errorMessage.set(null);
+    this.studentService.getStudent(id).subscribe({
+      next: student => {
+        this.student.set(student);
+        this.isLoading.set(false);
+        this.loadStudentGrumpis(student.id);
+      },
+      error: () => {
+        this.errorMessage.set('No se pudo cargar tu perfil. Comprueba la conexión e inténtalo de nuevo.');
+        this.isLoading.set(false);
+      }
+    });
   }
 
-  cargarDatosMock() {
-    this.username = 'Álex García';
-    this.grumpidolar = 340;
-    this.marcasCombate = [1, 2, 3]; 
-    this.medallasConseguidas = [1, 2, 3, 4];
-    this.avatarList = [
-      { id: '1', imagen: '🦖' },
-      { id: '2', imagen: '🦊' },
-      { id: '3', imagen: 'assets/logo/logoApp.png' }
-    ];
-
-    // Array unificado para pintar el modal de energías mucho más limpio
-    this.energiasList = [
-      { imagen: '💧', nombreKey: 'PROFILE_COMPONENT.ENERGIES.WATER', cantidad: 2, colorClass: 'bg-blue' },
-      { imagen: '🔥', nombreKey: 'PROFILE_COMPONENT.ENERGIES.FIRE', cantidad: 1, colorClass: 'bg-red' },
-      { imagen: '💨', nombreKey: 'PROFILE_COMPONENT.ENERGIES.WIND', cantidad: 0, colorClass: 'bg-gray' },
-      { imagen: '✨', nombreKey: 'PROFILE_COMPONENT.ENERGIES.LIGHT', cantidad: 0, colorClass: 'bg-yellow' },
-      { imagen: '⚡', nombreKey: 'PROFILE_COMPONENT.ENERGIES.LIGHTNING', cantidad: 2, colorClass: 'bg-orange' }
-      // Añade el resto según necesites
-    ];
-
-    this.totalEnergias = this.energiasList.reduce((acc, curr) => acc + curr.cantidad, 0);
+  loadStudentGrumpis(studentId = this.student()?.id): void {
+    if (studentId === undefined) {
+      return;
+    }
+    this.isLoadingGrumpis.set(true);
+    this.studentGrumpis.set([]);
+    this.grumpisError.set(null);
+    this.studentService.getStudentProfileGrumpis(studentId).subscribe({
+      next: grumpis => {
+        this.studentGrumpis.set(grumpis);
+        this.isLoadingGrumpis.set(false);
+      },
+      error: () => {
+        this.grumpisError.set('No se pudo cargar tu colección de Grumpis. Inténtalo de nuevo.');
+        this.isLoadingGrumpis.set(false);
+      }
+    });
   }
 
-  seleccionarAvatar(avatar: Avatar) {
-    this.avatarSelect = avatar.imagen;
+  private formatInventoryValue(value: unknown): string {
+    if (typeof value === 'string') {
+      return value;
+    }
+    if (value === null || typeof value !== 'object') {
+      return String(value);
+    }
+    return JSON.stringify(value);
   }
 
-  logOut() {
-    console.log('Cerrando sesión...');
+  getGrumpiImagePath(nGrumpidex: string): string {
+    return getGrumpiImagePath(nGrumpidex, 'general');
   }
 
-  disableRightClick(event: MouseEvent) {
+  logOut(): void {
+    this.authService.logout();
+    this.router.navigate(['/login']);
+  }
+
+  disableRightClick(event: MouseEvent): void {
     event.preventDefault();
-  }
-
-  asignarRolMock() {
-    const nuevoRol: Encargo = {
-      rol: 'Policía Grumpi',
-      icono: '👮',
-      tareas: [
-        'Velar por el silencio en el aula.',
-        'Anotar incidencias en el diario de clase.',
-        'Ayudar a los compañeros a cumplir las normas.'
-      ]
-    };
-    
-    this.encargoAsignado.set(nuevoRol);
-  }
-
-  actualizarRol(nuevoRol: Encargo | null) {
-    this.encargoAsignado.set(nuevoRol);
   }
 }

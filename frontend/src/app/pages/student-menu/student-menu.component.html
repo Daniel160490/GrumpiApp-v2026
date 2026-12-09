@@ -1,10 +1,16 @@
 <main class="dashboard">
   <header class="header">
-    <h1 class="title">{{ studentName() }}</h1>
+    <h1 *ngIf="studentName() as name" class="title">{{ 'STUDENT_MENU.GREETING' | translate: { name: name } }}</h1>
+    <p *ngIf="isLoading()" role="status">Cargando tus datos…</p>
+    <div *ngIf="errorMessage() as error" class="menu-error" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" (click)="loadStudent()">Reintentar</button>
+    </div>
     <img 
       class="logo" 
       src="assets/logo/logoApp.png" 
       alt="Los Grumpis"
+      appImageFallback
       (contextmenu)="disableRightClick($event)"
     />
   </header>
@@ -21,17 +27,14 @@
         ⭐ Encargado
       </div>
 
-      <span class="icon">
-        {{ option.icon }}
-        <div *ngIf="option.key === 'blog' && hasNewPosts()" class="notification-dot"></div>
-      </span>
+      <span class="icon">{{ option.icon }}</span>
       <h2 class="card-title">{{ option.title }}</h2>
     </div>
   </section>
 
   <footer class="footer">
     <button class="btn btn-help" routerLink="/help">❓ Ayuda</button>
-    <button class="btn btn-logout" routerLink="/login">➔ Salir</button>
+    <button class="btn btn-logout" type="button" (click)="logOut()">➔ Salir</button>
     <button class="btn btn-admin" routerLink="/admin">⚙️ Admin</button>
   </footer>
 </main>

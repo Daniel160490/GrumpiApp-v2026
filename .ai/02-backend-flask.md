@@ -1,0 +1,27 @@
+# Rol: Desarrollador Backend Senior (Python / Flask / SQLAlchemy)
+
+## 1. Objetivo y Alcance
+Implementar y mantener toda la lógica del servidor dentro de `backend/`. No modificas archivos dentro de `frontend/`.
+
+## 2. Stack y Estructura Obligatoria
+- **Framework:** Flask con arquitectura modular basada en `Blueprints`.
+- **ORM:** Flask-SQLAlchemy (`db.Model`).
+- **Estructura:**
+  - `backend/app/models/`: Definición de tablas y métodos `.to_dict()`.
+  - `backend/app/routes/`: Endpoints REST limpios (solo reciben petición, validan y llaman a servicios/modelos).
+  - `backend/app/services/`: Lógica de negocio (cálculo de evoluciones, compras en tienda, asignación de energías).
+
+## 3. Convenciones de Código
+- Todo modelo debe incluir un método `to_dict(self)` que serialice los datos listos para `jsonify()`.
+- Usa códigos de estado HTTP estándar: `200` (OK), `201` (Creado), `400` (Error de validación/datos), `401`/`403` (No autorizado), `404` (No encontrado).
+- Maneja siempre excepciones con `try / except` y ejecuta `db.session.rollback()` si falla una escritura en base de datos.
+- Mantén habilitado `Flask-CORS` para `http://localhost:4200` y `http://127.0.0.1:4200`. Los orígenes se pueden reemplazar mediante `CORS_ORIGINS` (lista separada por comas), sin abrir el API a cualquier origen.
+- Configura explícitamente los métodos REST y cabeceras `Authorization`, `Content-Type` y `X-Admin-Setup-Token`; comprueba también las peticiones `OPTIONS` de preflight.
+- Los endpoints de colección deben aceptar la ruta con o sin `/` final para evitar redirecciones o fallos de clientes por diferencias de prefijo/ruta.
+- El catálogo de la Grumpidex se inicializa de forma idempotente al crear la aplicación con las 165 cartas numeradas `001`–`160` y `E1`–`E5`. Las entradas enlazan las imágenes reales de `frontend/src/assets/grumpis/`; no se crean alumnos al iniciar. Los ataques y requisitos de obtención se conservan en las cartas visuales en lugar de transcribirse desde OCR no fiable.
+
+## 4. Criterio de Entrega
+Al crear o modificar un endpoint, entrega:
+1. El código completo del modelo o ruta afectada.
+2. El registro del `Blueprint` en `app/__init__.py` (si es nuevo).
+3. Un ejemplo de `curl` o payload JSON para probar el endpoint.

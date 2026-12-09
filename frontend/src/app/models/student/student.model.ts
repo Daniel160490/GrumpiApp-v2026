@@ -1,0 +1,57 @@
+export const ENERGY_TYPES = [
+  'Agua',
+  'Fuego',
+  'Tierra',
+  'Aire',
+  'Rayo',
+  'Luz',
+  'Oscuridad',
+  'Vida',
+  'Normal'
+] as const;
+
+export type EnergyType = typeof ENERGY_TYPES[number];
+
+export type EnergyInventory = Record<EnergyType, number>;
+
+export interface Student {
+  id: number;
+  nombre: string;
+  name: string;
+  curso: number;
+  grade: number;
+  grumpidolares: number;
+  energias: EnergyInventory;
+  medallas: number[];
+  objetos: unknown[] | Record<string, unknown>;
+  rol_encargado: boolean;
+}
+
+export interface AdminStudentWrite {
+  nombre: string;
+  curso: number;
+  grumpidolares: number;
+  energias: EnergyInventory;
+  medallas: number[];
+  rol_encargado: boolean;
+}
+
+export interface StudentGrumpi {
+  id: number;
+  student_id: number;
+  n_grumpidex: string;
+  nombre: string;
+  tipo: string;
+  PS: number;
+  clase: string;
+  img_general: string | null;
+}
+
+export type StudentUpdate = Partial<
+  Pick<Student, 'curso' | 'grumpidolares' | 'energias' | 'medallas' | 'objetos' | 'rol_encargado'>
+>;
+
+export interface StudentResponse {
+  message: string;
+  student: Student;
+}

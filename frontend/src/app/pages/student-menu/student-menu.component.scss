@@ -26,6 +26,20 @@
   }
 }
 
+.menu-error {
+  color: #991b1b;
+
+  button {
+    border: 0;
+    border-radius: 50px;
+    padding: 8px 16px;
+    background: #fee2e2;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

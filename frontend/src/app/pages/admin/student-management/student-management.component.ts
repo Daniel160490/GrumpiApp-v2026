@@ -1,30 +1,550 @@
-import { Component, signal, computed } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import {
+  AdminStudentWrite,
+  ENERGY_TYPES,
+  EnergyInventory,
+  EnergyType,
+  Student,
+  StudentGrumpi
+} from '../../../models/student/student.model';
+import { Grumpi } from '../../../models/grumpi/grumpi.model';
+import { GrumpiService } from '../../../services/grumpi.service';
+import { StudentService } from '../../../services/student.service';
+import { getGrumpiImagePath } from '../../../shared/image-assets';
+import { ImageFallbackDirective } from '../../../shared/image-fallback.directive';
+
+interface StudentDraft extends Student {
+  originalCurso: number;
+  medallasTexto: string;
+  pinDraft: string;
+  currencyAdjustmentDraft: number;
+  energyAdjustmentDraft: number;
+  energyAdjustmentType: EnergyType;
+  inventoryJsonDraft: string;
+}
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TranslateModule, ImageFallbackDirective],
   templateUrl: './student-management.component.html',
   styleUrls: ['./student-management.component.scss']
 })
-export class StudentManagementComponent {
-  selectedCycle = signal<number>(1);
-  cycles = [1, 2, 3, 4, 5, 6];
-
-  // Simulación de datos: en el futuro vendrán de tu servicio
-  students = signal([
-    { id: 1, name: 'Dani', grade: 1, grumpis: 2, energy: 10, coins: 5 },
-    { id: 2, name: 'Ana', grade: 2, grumpis: 5, energy: 20, coins: 15 }
-  ]);
-
-  // Filtro computado
-  filteredStudents = computed(() => 
-    this.students().filter(s => s.grade === this.selectedCycle())
+export class StudentManagementComponent implements OnInit {
+  readonly selectedCycle = signal(1);
+  readonly cycles = [1, 2, 3, 4, 5, 6];
+  readonly energyTypes: EnergyType[] = [...ENERGY_TYPES];
+  readonly students = signal<StudentDraft[]>([]);
+  readonly filteredStudents = computed(() =>
+    this.students().filter(student => student.originalCurso === this.selectedCycle())
   );
+  readonly isLoading = signal(false);
+  readonly canRetry = signal(false);
+  readonly savingId = signal<number | null>(null);
+  readonly adjustingId = signal<number | null>(null);
+  readonly savingInventoryId = signal<number | null>(null);
+  readonly selectedInventoryStudentId = signal<number | null>(null);
+  readonly deletingId = signal<number | null>(null);
+  readonly removingGrumpiId = signal<number | null>(null);
+  readonly isCreating = signal(false);
+  readonly isCreateFormOpen = signal(false);
+  readonly newStudentName = signal('');
+  readonly newStudentCourse = signal(1);
+  readonly errorMessage = signal<string | null>(null);
+  readonly successMessage = signal<string | null>(null);
+  readonly successStudentName = signal('');
 
-  save(student: any) {
-    console.log('Guardando datos de:', student.name);
-    // Aquí iría la lógica de tu servicio para persistir en Firebase/API
+  readonly catalogGrumpis = signal<Grumpi[]>([]);
+  readonly catalogLoading = signal(false);
+  readonly catalogError = signal<string | null>(null);
+  readonly selectedGrumpisStudentId = signal<number | null>(null);
+  readonly studentGrumpis = signal<StudentGrumpi[]>([]);
+  readonly loadingGrumpis = signal(false);
+  readonly grumpisError = signal<string | null>(null);
+  readonly selectedSpecies = signal('');
+  readonly evolutionTargets = signal<Record<number, string>>({});
+  readonly isAssigningGrumpi = signal(false);
+  readonly evolvingGrumpiId = signal<number | null>(null);
+
+  constructor(
+    private readonly studentService: StudentService,
+    private readonly grumpiService: GrumpiService,
+    private readonly translate: TranslateService
+  ) {}
+
+  ngOnInit(): void {
+    this.loadStudents();
+    this.loadGrumpiCatalog();
+  }
+
+  loadStudents(): void {
+    this.isLoading.set(true);
+    this.canRetry.set(false);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    this.studentService.getAdminStudents().subscribe({
+      next: students => {
+        this.students.set(students.map(student => this.toDraft(student)));
+        this.isLoading.set(false);
+      },
+      error: error => {
+        this.errorMessage.set(this.getErrorMessage(error, 'ADMIN_STUDENTS.ERROR.LOAD'));
+        this.canRetry.set(true);
+        this.isLoading.set(false);
+      }
+    });
+  }
+
+  energyTotal(student: StudentDraft): number {
+    return this.energyTypes.reduce((total, type) => total + (student.energias[type] ?? 0), 0);
+  }
+
+  getGrumpiImagePath(nGrumpidex: string): string {
+    return getGrumpiImagePath(nGrumpidex, 'general');
+  }
+
+  getEnergyIconPath(energy: EnergyType): string {
+    return `assets/iconEnergies/${energy}2.0.PNG`;
+  }
+
+  toggleCreateForm(): void {
+    this.isCreateFormOpen.update(open => !open);
+    this.errorMessage.set(null);
+  }
+
+  createStudent(): void {
+    const nombre = this.newStudentName().trim();
+    const curso = this.newStudentCourse();
+    if (!nombre || nombre.length > 100) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.NAME');
+      return;
+    }
+    if (!Number.isInteger(curso) || curso < 1 || curso > 6) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.COURSE');
+      return;
+    }
+
+    const energias: EnergyInventory = {
+      Agua: 0,
+      Fuego: 0,
+      Tierra: 0,
+      Aire: 0,
+      Rayo: 0,
+      Luz: 0,
+      Oscuridad: 0,
+      Vida: 0,
+      Normal: 0
+    };
+    const student: AdminStudentWrite = {
+      nombre,
+      curso,
+      grumpidolares: 0,
+      energias,
+      medallas: [],
+      rol_encargado: false
+    };
+
+    this.isCreating.set(true);
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
+    this.successMessage.set(null);
+    this.studentService.createAdminStudent(student).subscribe({
+      next: response => {
+        this.students.update(students => [...students, this.toDraft(response.student)]);
+        this.selectedCycle.set(curso);
+        this.newStudentName.set('');
+        this.newStudentCourse.set(curso);
+        this.isCreateFormOpen.set(false);
+        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.CREATED');
+        this.successStudentName.set(response.student.nombre);
+        this.isCreating.set(false);
+      },
+      error: error => {
+        this.errorMessage.set(this.getErrorMessage(error, 'ADMIN_STUDENTS.ERROR.CREATE'));
+        this.isCreating.set(false);
+      }
+    });
+  }
+
+  save(student: StudentDraft): void {
+    const changes = this.createUpdate(student);
+    if (!changes) {
+      return;
+    }
+
+    this.savingId.set(student.id);
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
+    this.successMessage.set(null);
+    this.studentService.updateAdminStudent(student.id, changes).subscribe({
+      next: response => {
+        const updated = this.toDraft(response.student);
+        this.students.update(students =>
+          students.map(current => current.id === updated.id ? updated : current)
+        );
+        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.SAVED');
+        this.successStudentName.set(updated.nombre);
+        this.savingId.set(null);
+      },
+      error: error => {
+        this.errorMessage.set(this.getErrorMessage(error, 'ADMIN_STUDENTS.ERROR.SAVE'));
+        this.savingId.set(null);
+      }
+    });
+  }
+
+  deleteStudent(student: StudentDraft): void {
+    const confirmation = this.translate.instant('ADMIN_STUDENTS.CONFIRM_DELETE', {
+      name: student.nombre
+    });
+    if (this.deletingId() !== null || !window.confirm(confirmation)) {
+      return;
+    }
+
+    this.deletingId.set(student.id);
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
+    this.successMessage.set(null);
+    this.studentService.deleteAdminStudent(student.id).subscribe({
+      next: () => {
+        this.students.update(students => students.filter(current => current.id !== student.id));
+        if (this.selectedGrumpisStudentId() === student.id) {
+          this.selectedGrumpisStudentId.set(null);
+          this.studentGrumpis.set([]);
+        }
+        if (this.selectedInventoryStudentId() === student.id) {
+          this.selectedInventoryStudentId.set(null);
+        }
+        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.DELETED');
+        this.successStudentName.set(student.nombre);
+        this.deletingId.set(null);
+      },
+      error: error => {
+        this.errorMessage.set(this.getErrorMessage(error, 'ADMIN_STUDENTS.ERROR.DELETE'));
+        this.deletingId.set(null);
+      }
+    });
+  }
+
+  savePin(student: StudentDraft): void {
+    if (!/^[0-9]{4}$/.test(student.pinDraft)) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.PIN');
+      return;
+    }
+
+    this.savingId.set(student.id);
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
+    this.successMessage.set(null);
+    this.studentService.setStudentPin(student.id, student.pinDraft).subscribe({
+      next: () => {
+        student.pinDraft = '';
+        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.PIN');
+        this.successStudentName.set(student.nombre);
+        this.savingId.set(null);
+      },
+      error: error => {
+        this.errorMessage.set(this.getErrorMessage(error, 'ADMIN_STUDENTS.ERROR.PIN_SAVE'));
+        this.savingId.set(null);
+      }
+    });
+  }
+
+  adjustBalance(student: StudentDraft, target: 'currency' | 'energy', direction: 1 | -1): void {
+    const amount = target === 'currency'
+      ? student.currencyAdjustmentDraft
+      : student.energyAdjustmentDraft;
+    if (!Number.isInteger(amount) || amount <= 0 || this.adjustingId() !== null) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.ADJUSTMENT_AMOUNT');
+      return;
+    }
+
+    const adjustment = target === 'currency'
+      ? { grumpidolares_delta: amount * direction }
+      : { energias_delta: { [student.energyAdjustmentType]: amount * direction } };
+    this.adjustingId.set(student.id);
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
+    this.successMessage.set(null);
+    this.studentService.adjustAdminStudent(student.id, adjustment).subscribe({
+      next: response => {
+        const updated = this.toDraft(response.student);
+        this.students.update(students =>
+          students.map(current => current.id === updated.id ? updated : current)
+        );
+        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.ADJUSTED');
+        this.successStudentName.set(updated.nombre);
+        this.adjustingId.set(null);
+      },
+      error: error => {
+        this.errorMessage.set(this.getErrorMessage(error, 'ADMIN_STUDENTS.ERROR.ADJUST'));
+        this.adjustingId.set(null);
+      }
+    });
+  }
+
+  toggleInventory(student: StudentDraft): void {
+    if (this.selectedInventoryStudentId() === student.id) {
+      this.selectedInventoryStudentId.set(null);
+      return;
+    }
+    student.inventoryJsonDraft = JSON.stringify(student.objetos, null, 2);
+    this.selectedInventoryStudentId.set(student.id);
+    this.errorMessage.set(null);
+  }
+
+  saveInventory(student: StudentDraft): void {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(student.inventoryJsonDraft);
+    } catch {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.INVALID_OBJECTS');
+      return;
+    }
+    if (!Array.isArray(parsed) && (parsed === null || typeof parsed !== 'object')) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.INVALID_OBJECTS');
+      return;
+    }
+
+    const objetos = Array.isArray(parsed)
+      ? parsed
+      : Object.fromEntries(Object.entries(parsed));
+    this.savingInventoryId.set(student.id);
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
+    this.successMessage.set(null);
+    this.studentService.patchAdminStudent(student.id, { objetos }).subscribe({
+      next: response => {
+        const updated = this.toDraft(response.student);
+        this.students.update(students =>
+          students.map(current => current.id === updated.id ? updated : current)
+        );
+        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.OBJECTS');
+        this.successStudentName.set(updated.nombre);
+        this.savingInventoryId.set(null);
+      },
+      error: error => {
+        this.errorMessage.set(this.getErrorMessage(error, 'ADMIN_STUDENTS.ERROR.SAVE_OBJECTS'));
+        this.savingInventoryId.set(null);
+      }
+    });
+  }
+
+  toggleStudentGrumpis(studentId: number): void {
+    if (this.selectedGrumpisStudentId() === studentId) {
+      this.selectedGrumpisStudentId.set(null);
+      this.studentGrumpis.set([]);
+      return;
+    }
+
+    this.selectedGrumpisStudentId.set(studentId);
+    this.selectedSpecies.set('');
+    this.studentGrumpis.set([]);
+    this.loadStudentGrumpis(studentId);
+  }
+
+  loadStudentGrumpis(studentId: number): void {
+    this.loadingGrumpis.set(true);
+    this.grumpisError.set(null);
+    this.studentService.getStudentGrumpis(studentId).subscribe({
+      next: grumpis => {
+        if (this.selectedGrumpisStudentId() === studentId) {
+          this.studentGrumpis.set(grumpis);
+        }
+        this.loadingGrumpis.set(false);
+      },
+      error: error => {
+        if (this.selectedGrumpisStudentId() === studentId) {
+          this.grumpisError.set(this.getErrorMessage(
+            error,
+            'ADMIN_STUDENTS.ERROR.LOAD_GRUMPIS'
+          ));
+        }
+        this.loadingGrumpis.set(false);
+      }
+    });
+  }
+
+  assignGrumpi(studentId: number): void {
+    const species = this.selectedSpecies();
+    if (!species || this.isAssigningGrumpi()) {
+      return;
+    }
+
+    this.isAssigningGrumpi.set(true);
+    this.grumpisError.set(null);
+    this.studentService.assignStudentGrumpi(studentId, species).subscribe({
+      next: () => {
+        this.selectedSpecies.set('');
+        this.loadStudentGrumpis(studentId);
+        this.isAssigningGrumpi.set(false);
+      },
+      error: error => {
+        this.grumpisError.set(this.getErrorMessage(
+          error,
+          'ADMIN_STUDENTS.ERROR.ASSIGN_GRUMPI'
+        ));
+        this.isAssigningGrumpi.set(false);
+      }
+    });
+  }
+
+  setEvolutionTarget(grumpiId: number, target: string): void {
+    this.evolutionTargets.update(targets => ({ ...targets, [grumpiId]: target }));
+  }
+
+  hasOwnedSpecies(nGrumpidex: string): boolean {
+    return this.studentGrumpis().some(grumpi => grumpi.n_grumpidex === nGrumpidex);
+  }
+
+  evolveGrumpi(studentId: number, grumpi: StudentGrumpi): void {
+    const target = this.evolutionTargets()[grumpi.id];
+    if (!target || this.evolvingGrumpiId() !== null) {
+      return;
+    }
+
+    this.evolvingGrumpiId.set(grumpi.id);
+    this.grumpisError.set(null);
+    this.studentService.evolveStudentGrumpi(studentId, grumpi.id, target).subscribe({
+      next: () => {
+        this.evolutionTargets.update(targets => {
+          const updated = { ...targets };
+          delete updated[grumpi.id];
+          return updated;
+        });
+        this.loadStudentGrumpis(studentId);
+        this.evolvingGrumpiId.set(null);
+      },
+      error: error => {
+        this.grumpisError.set(this.getErrorMessage(
+          error,
+          'ADMIN_STUDENTS.ERROR.EVOLVE_GRUMPI'
+        ));
+        this.evolvingGrumpiId.set(null);
+      }
+    });
+  }
+
+  removeGrumpi(student: StudentDraft, grumpi: StudentGrumpi): void {
+    const confirmation = this.translate.instant('ADMIN_STUDENTS.CONFIRM_REMOVE_GRUMPI', {
+      name: grumpi.nombre,
+      student: student.nombre
+    });
+    if (this.removingGrumpiId() !== null || !window.confirm(confirmation)) {
+      return;
+    }
+
+    this.removingGrumpiId.set(grumpi.id);
+    this.grumpisError.set(null);
+    this.studentService.removeStudentGrumpi(student.id, grumpi.id).subscribe({
+      next: () => {
+        this.studentGrumpis.update(grumpis =>
+          grumpis.filter(current => current.id !== grumpi.id)
+        );
+        this.removingGrumpiId.set(null);
+      },
+      error: error => {
+        this.grumpisError.set(this.getErrorMessage(
+          error,
+          'ADMIN_STUDENTS.ERROR.REMOVE_GRUMPI'
+        ));
+        this.removingGrumpiId.set(null);
+      }
+    });
+  }
+
+  private loadGrumpiCatalog(): void {
+    this.catalogLoading.set(true);
+    this.catalogError.set(null);
+    this.grumpiService.getGrumpis().subscribe({
+      next: grumpis => {
+        this.catalogGrumpis.set(grumpis);
+        this.catalogLoading.set(false);
+      },
+      error: () => {
+        this.catalogError.set('ADMIN_STUDENTS.ERROR.LOAD_CATALOG');
+        this.catalogLoading.set(false);
+      }
+    });
+  }
+
+  private createUpdate(student: StudentDraft): AdminStudentWrite | null {
+    const nombre = student.nombre.trim();
+    if (!nombre || nombre.length > 100) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.NAME');
+      return null;
+    }
+    if (!Number.isInteger(student.curso) || student.curso < 1 || student.curso > 6) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.COURSE');
+      return null;
+    }
+    if (!Number.isInteger(student.grumpidolares) || student.grumpidolares < 0) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.CURRENCY');
+      return null;
+    }
+
+    const energias: EnergyInventory = { ...student.energias };
+    if (this.energyTypes.some(type =>
+      !Number.isInteger(energias[type]) || energias[type] < 0
+    )) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.ENERGY');
+      return null;
+    }
+
+    const medallas = student.medallasTexto.trim()
+      ? student.medallasTexto.split(',').map(value => Number(value.trim()))
+      : [];
+    if (
+      medallas.some(medalla => !Number.isInteger(medalla) || medalla < 1 || medalla > 9) ||
+      new Set(medallas).size !== medallas.length
+    ) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.MEDALS');
+      return null;
+    }
+
+    return {
+      nombre,
+      curso: student.curso,
+      grumpidolares: student.grumpidolares,
+      energias,
+      medallas,
+      rol_encargado: student.rol_encargado
+    };
+  }
+
+  private toDraft(student: Student): StudentDraft {
+    return {
+      ...student,
+      energias: { ...student.energias },
+      medallas: [...student.medallas],
+      originalCurso: student.curso,
+      medallasTexto: student.medallas.join(', '),
+      pinDraft: '',
+      currencyAdjustmentDraft: 1,
+      energyAdjustmentDraft: 1,
+      energyAdjustmentType: this.energyTypes[0],
+      inventoryJsonDraft: JSON.stringify(student.objetos, null, 2)
+    };
+  }
+
+  private getErrorMessage(error: unknown, fallback: string): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 401) {
+        return 'ADMIN_STUDENTS.ERROR.SESSION';
+      }
+      if (error.status === 403) {
+        return 'ADMIN_STUDENTS.ERROR.PERMISSION';
+      }
+      if (error.status === 409) {
+        return 'ADMIN_STUDENTS.ERROR.CONFLICT';
+      }
+      if (error.status === 0) {
+        return 'ADMIN_STUDENTS.ERROR.CONNECTION';
+      }
+    }
+    return fallback;
   }
 }

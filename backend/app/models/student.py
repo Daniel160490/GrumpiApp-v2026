@@ -1,0 +1,61 @@
+from app import db
+
+
+ENERGY_TYPES = (
+    'Agua',
+    'Fuego',
+    'Tierra',
+    'Aire',
+    'Rayo',
+    'Luz',
+    'Oscuridad',
+    'Vida',
+    'Normal',
+)
+
+
+class StudentModel(db.Model):
+    __tablename__ = 'students'
+    __table_args__ = (
+        db.CheckConstraint('curso >= 1 AND curso <= 6', name='check_student_curso'),
+        db.CheckConstraint('grumpidolares >= 0', name='check_student_grumpidolares'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(100), nullable=False)
+    curso = db.Column(db.Integer, nullable=False)
+    grumpidolares = db.Column(db.Integer, nullable=False, default=0)
+    energias = db.Column(
+        db.JSON,
+        nullable=False,
+        default=lambda: {energy_type: 0 for energy_type in ENERGY_TYPES},
+    )
+    medallas = db.Column(db.JSON, nullable=False, default=list)
+    objetos = db.Column(db.JSON, nullable=False, default=list)
+    rol_encargado = db.Column(db.Boolean, nullable=False, default=False)
+    credential = db.relationship(
+        'StudentCredentialModel',
+        back_populates='student',
+        cascade='all, delete-orphan',
+        uselist=False,
+    )
+    grumpis = db.relationship(
+        'StudentGrumpiModel',
+        back_populates='student',
+        cascade='all, delete-orphan',
+        order_by='StudentGrumpiModel.id',
+    )
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'nombre': self.nombre,
+            'name': self.nombre,
+            'curso': self.curso,
+            'grade': self.curso,
+            'grumpidolares': self.grumpidolares,
+            'energias': self.energias,
+            'medallas': self.medallas,
+            'objetos': self.objetos,
+            'rol_encargado': self.rol_encargado,
+        }

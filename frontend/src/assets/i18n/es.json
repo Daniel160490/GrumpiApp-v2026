@@ -1,75 +1,345 @@
 {
-  "BACK": "Atrás",
-  "LOGOUT": "Salir",
+  "APP_NAME": "GRUMPIAPP",
+  "GRUMPI_SHOP": "Tienda Grumpi",
+  "PROFILE": "Perfil Entrenador",
+  "GUIDE": "Guía Grumpi",
   "GRUMPIDEX": "Grumpidex",
-  "BLOG": {
-    "TITLE": "Tablón de anuncios"
+  "GRUMPI_BLOG": "Grumpi Blog",
+  "LOGOUT": "Salir",
+  "CLOSE": "Cerrar",
+  "ACCEPT": "Aceptar",
+  "BACK": "Atrás",
+  "SELECTION": "Seleccionar",
+  "CANCEL": "Cancelar",
+  "CAREFULL": "¡Cuidado!",
+  "MODAL": {
+    "CLOSE_SESSION": "Si continúas vas a salir de la aplicación y se cerrará la sesión.",
+    "RRSS_TITLE": "Redes sociales",
+    "RRSS_INFO": "Aquí podemos encontrar el acceso a las redes sociales de Los Grumpis. Recordad que para tener cuenta o acceder debéis de tener la edad y cumplir las normas que las aplicaciones establecen, usándolas siempre con la ayuda de un adulto."
   },
-  "BAG": {
-    "TITLE": "Mi Mochila"
+
+  "ABOUT_SCREEN": {
+    "TITLE": "¿Quiénes somos?",
+    "NAME": "Nombre: ",
+    "PABLO_NAME": "Pablo M. O.",
+    "DANI_NAME": "Dani G. D.",
+    "JOB": "Profesión: ",
+    "PABLO_JOB": "Maestro de educación primaria.",
+    "DANI_JOB": "Desarrollador de aplicaciones.",
+    "DESCRIPTION": "Descripción: ",
+    "DESCRIPTION_CONTENT_PABLO": "Maestro y friki que le gustan los videojuegos y los quiere llevar a su clase. La idea inicial era la de crear un proyecto de gamificación para la clase sobre papel para que los alumnos se diviertan a la vez que aprenden, pero dicho proyecto ha ido evolucionando hasta la creación del mundo de Los Grumpi, tanto en físico como en esta aplicación.",
+    "DESCRIPTION_CONTENT_DANI": "Pequeño informático, friki y amante de los animales. Uno de los colaboradores en la creación de 'Los Grumpi'. Creador de gran cantidad de las criaturas, diseño gráfico visual, y sobre todo de la aplicación."
   },
+
+  "ABOUT_THE_APP": {
+    "TITLE": "¿Qué son Los Grumpi?",
+    "P1": "La gamificación es una metodología que intenta integrar aspectos vinculados al juego con la educación en el aula.",
+    "P2": "El proyecto de gamificación que presentamos, actúa como elemento complementario al proceso de enseñanza aprendizaje, ya que pretende profundizar y reforzar en diversos aspectos que se han trabajado en el aula. Para ello, se proponen diversas tareas que podrán realizar de manera autónoma o en grupo, vinculadas a las diferentes áreas de conocimiento que propone el currículo educativo, así como de otras vinculadas a la inteligencia emocional. En concreto, este proyecto está basado un sistema de criaturas inventadas, que guarda ciertas similitudes con Pokémon o Temtem. Es decir, un juego que consiste en capturar unas criaturas, superar unos retos e incluso llegar a ser el campeón superando unos retos aún mayores.",
+    "P3": "Tanto para la captura como para superar las diversas pruebas, el alumnado tendrá que ir realizando tareas o actividades, las cuales podremos usar para reforzar o ampliar aquello que hayamos trabajado. Dentro de estas tareas se incluye, también, la lectura de diversos libros, para así poder incluir esta actividad en nuestro plan lector. Siempre, claro está, dándole como recompensa al Grumpi conseguido en miniatura, la medalla que simbolice el reto superado o incluso la copa del vencedor, los cuales irán completando en su ficha de entrenador/a, y así ellos puedan controlar su progreso y el de sus compañeros.",
+    "P4": "Vinculado a todo esto, encontramos los encargados de clase, los cuales persiguen dotar de autonomía y de responsabilidad al alumnado, teniendo como objetivo vigilar la realización de las tareas, el silencio en el aula, que anoten la tarea en la agenda… entre otras. Estos encargados, como no podía ser menos, también están relacionados con el mundo ficticio que presentamos, encontrando así al Team Star, a los profesores, a los entrenadores, los enfermeros y a la policía Grumpi.",
+    "P5": "Además, para progresar en el juego, para evolucionar, para combatir con nuestros Grumpis, necesitaremos energía, la cual servirá como moneda de cambio para dichos cometidos, o para aquellos que no estén tan interesados en el juego planteado, podrán canjearla por otras recompensas, tales como tiempo de juego, subir la nota, no copiar enunciados… Esta energía estará vinculada a los diferentes tipos de Grumpi existentes. Se conseguirá semanalmente al trabajar adecuadamente durante toda la semana, atender en clase, realizar sus tareas, etc.",
+    "P6": "Otra moneda incluída son los Grumpidólares, los cuales se consiguen haciendo tareas voluntarias que surgen en el día a día o en las áreas de educación física y música. Estas las podrán usar para obtener diferentes objetos o energía para poder seguir progresando en el juego o dominar los combates.",
+    "P7": "Como verán, es un proyecto muy ambicioso, que por los cursos llevados al aula, motiva mucho al alumnado y les hace querer participar desde el primer día. Además, al recibir recompensas físicas como miniaturas Grumpi, energía, medallas, etc. les despierta su afán coleccionador e intentar conseguir el máximo número posible, del mismo modo, que al querer competir con sus compañeros por ser el primero que logre superar los retos, les hace implicarse más aún en la consecución de estos. Trabajan a la vez que juegan.",
+    "P8": "Finalmente, indicar que el proyecto se está llevando a cabo en los cursos de 5º y 6º, ya que está planteado para trabajarlo durante dos cursos. Sin embargo, se podría reducir a un solo curso eliminando el límite de retos a realizar a la semana. Del mismo modo, se podría adaptar a los cursos deseados.",
+    "SUGGESTIONS": "Sugerencias",
+    "UPDATE_APP": "Actualizar aplicación"
+  },
+
   "PROFILE_COMPONENT": {
-    "TITLE": "Mis Estadísticas",
-    "TOTAL_ENERGIES": "Energías",
-    "GRUMPIDOLARS": "Grumpidólares",
-    "COMBATS_MARKS": "Marcas de Combate",
-    "SEE_BAG": "Ver Mochila",
-    "GAME": "Ir al Juego",
-    "AVATAR_SELECTION": "Elige tu Avatar",
+    "TITLE": "MI PERFIL",
+    "TOTAL_ENERGIES": "Energías totales: ",
+    "GRUMPIDOLARS": "Grumpidólares: ",
+    "COMBATS_MARKS": "Marcas de combate: ",
+    "SEE_BAG": "Ver mochila",
+    "GAME": "Juego",
+    "AVATAR_SELECTION": "Selección del avatar del entrenador",
+    "ENERGIES_GET": "Energías que has conseguido",
+    "TOTAL_ENERGIES_MINE": "Total de mis energías: ",
     "ENERGIES": {
-      "WATER": "Energía Agua",
-      "FIRE": "Energía Fuego",
-      "WIND": "Energía Aire",
-      "LIGHT": "Energía Luz",
-      "LIGHTNING": "Energía Rayo"
+      "WATER":"Agua: ",
+      "FIRE": "Fuego: ",
+      "WIND": "Aire: ",
+      "LIGHT": "Luz: ",
+      "NORMAL": "Normal: ",
+      "DARKNESS": "Oscuridad: ",
+      "LIGHTNING": "Rayo: ",
+      "EARTH": "Tierra: " ,
+      "LIFE": "Vida: "
     }
   },
-  "GUIDE": {
-    "TITLE": "Guía del Entrenador",
-    "ABOUT_GRUMPIS": "Sobre los Grumpis",
-    "GRUMPIS_CONTENT": "Los Grumpis son criaturas mágicas que evolucionan aprendiendo y realizando trabajos. Cada tipo tiene fortalezas únicas.",
-    "RULES": "Normas de la aplicación",
-    "RULES_CONTENT": "1. Mantén un lenguaje respetuoso. 2. Completa tus tareas para evolucionar. 3. No compartas tu PIN con nadie.",
-    "PRIVACY": "Protección de Datos",
-    "PRIVACY_CONTENT": "Tus datos personales están protegidos. Esta información es confidencial y solo es visible para ti y tu profesor tutor.",
-    "PRIVACY_NOTE": "Cumplimos con la normativa vigente de protección de datos."
+  "LOGIN": {
+    "BACK": "Volver",
+    "SUBTITLE": "Tu aventura de aula empieza aquí",
+    "CHOOSE_COURSE": "Elige tu curso",
+    "COURSE": "{{ course }}º de Primaria",
+    "STAFF_LINK": "Acceso de profesor/a",
+    "CHOOSE_STUDENT": "Elige tu nombre",
+    "NO_STUDENTS": "Todavía no hay alumnos en este curso.",
+    "PIN_PROMPT": "Introduce el PIN de {{ name }}",
+    "VERIFYING_PIN": "Comprobando PIN…",
+    "DIGIT": "Dígito {{ digit }}",
+    "DELETE_DIGIT": "Borrar último dígito",
+    "LOADING": "Cargando…",
+    "RETRY": "Reintentar",
+    "SETUP": {
+      "CHECKING": "Comprobando la configuración inicial…",
+      "TITLE": "Primera configuración",
+      "INTRO": "Crea la cuenta del profesor o profesora para administrar el aula.",
+      "NAME": "Nombre",
+      "NAME_PLACEHOLDER": "Nombre del profesor o profesora",
+      "EMAIL": "Correo electrónico",
+      "EMAIL_PLACEHOLDER": "profesor@centro.es",
+      "PASSWORD": "Contraseña (mínimo 6 caracteres)",
+      "PASSWORD_PLACEHOLDER": "Crea una contraseña",
+      "CONFIRM_PASSWORD": "Repite la contraseña",
+      "CONFIRM_PASSWORD_PLACEHOLDER": "Confirma la contraseña",
+      "TOKEN": "Código de configuración",
+      "TOKEN_PLACEHOLDER": "Código facilitado por el responsable",
+      "TOKEN_HELP": "Este código lo facilita el responsable o administrador del sistema.",
+      "SUBMIT": "Crear cuenta y entrar",
+      "SUBMITTING": "Creando cuenta…",
+      "ERROR": {
+        "ALREADY_CREATED": "Ya existe una cuenta de administrador. Inicia sesión.",
+        "DISABLED": "La configuración inicial no está disponible.",
+        "EMAIL": "Introduce un correo electrónico válido.",
+        "GENERIC": "No se pudo crear la cuenta. Inténtalo de nuevo.",
+        "INVALID_DATA": "Revisa los datos introducidos.",
+        "INVALID_TOKEN": "El código de configuración no es válido.",
+        "NAME": "Introduce un nombre de hasta 100 caracteres.",
+        "PASSWORD_LENGTH": "La contraseña debe tener entre 6 y 1024 caracteres.",
+        "PASSWORD_MISMATCH": "Las contraseñas no coinciden.",
+        "RATE_LIMIT": "Se han realizado demasiados intentos. Espera un momento.",
+        "STATUS": "No se pudo comprobar el estado de configuración.",
+        "TOKEN_REQUIRED": "El código de configuración es obligatorio."
+      }
+    },
+    "ERROR": {
+      "CONNECTION": "No se pudo conectar con el servidor.",
+      "INVALID_PIN": "El PIN no es correcto. Inténtalo de nuevo.",
+      "LOAD_STUDENTS": "No se pudo cargar la lista de alumnos.",
+      "RATE_LIMIT": "Demasiados intentos. Espera un momento antes de volver a probar."
+    }
   },
-  "MODAL": {
-    "CLOSE_SESSION": "¿Seguro que quieres cerrar sesión?"
+  "ADMIN_LOGIN": {
+    "TITLE": "Acceso del profesorado",
+    "SUBTITLE": "Inicia sesión para administrar el aula.",
+    "EMAIL": "Correo electrónico",
+    "EMAIL_PLACEHOLDER": "profesor@centro.es",
+    "PASSWORD": "Contraseña",
+    "PASSWORD_PLACEHOLDER": "Introduce tu contraseña",
+    "SUBMIT": "Iniciar sesión",
+    "SUBMITTING": "Entrando…",
+    "STUDENT_ACCESS": "Volver al acceso de alumnos",
+    "ERROR": {
+      "CONNECTION": "No se pudo conectar con el servidor.",
+      "GENERIC": "No se pudo iniciar sesión. Inténtalo de nuevo.",
+      "INVALID_CREDENTIALS": "El correo o la contraseña no son correctos.",
+      "RATE_LIMIT": "Demasiados intentos. Espera un momento antes de volver a probar."
+    }
+  },
+  "ADMIN_STUDENTS": {
+    "TITLE": "Gestión del alumnado",
+    "CREATE": "Crear alumno",
+    "CANCEL_CREATE": "Cancelar",
+    "FILTER_COURSE": "Filtrar alumnos por curso",
+    "COURSE_TAB": "{{ course }}º",
+    "NEW_TITLE": "Nuevo alumno",
+    "NAME": "Nombre",
+    "NAME_PLACEHOLDER": "Nombre del alumno",
+    "COURSE": "Curso",
+    "CREATING": "Creando…",
+    "LOADING": "Cargando alumnos…",
+    "RETRY": "Reintentar",
+    "EMPTY": "No hay alumnos en {{ course }}º de Primaria.",
+    "CURRENCY": "Grumpidólares",
+    "ENERGIES": "Energías",
+    "MEDALS": "Medallas (números del 1 al 9, separados por comas)",
+    "CARETAKER": "Encargado",
+    "PIN": "PIN",
+    "GRUMPIS": "Grumpis",
+    "ACTIONS": "Acciones",
+    "NAME_FOR": "Nombre de {{ name }}",
+    "ENERGY_TOTAL": "Energía: {{ total }}",
+    "ENERGY_FOR": "Energía de {{ energy }}",
+    "CARETAKER_FOR": "Rol de encargado de {{ name }}",
+    "PIN_PLACEHOLDER": "PIN de 4 dígitos",
+    "PIN_FOR": "PIN de {{ name }}",
+    "SAVE_PIN": "Guardar PIN",
+    "HIDE_GRUMPIS": "Ocultar colección",
+    "MANAGE_GRUMPIS": "Gestionar Grumpis",
+    "ADJUSTMENTS": "Ajustar saldo y energías",
+    "CURRENCY_ADJUSTMENT": "Cantidad de Grumpidólares",
+    "ADD": "Sumar",
+    "SUBTRACT": "Restar",
+    "ENERGY_ADJUSTMENT": "Energía y cantidad",
+    "MANAGE_OBJECTS": "Gestionar objetos",
+    "SAVING": "Guardando…",
+    "SAVE": "Guardar cambios",
+    "DELETING": "Eliminando…",
+    "DELETE": "Eliminar",
+    "COLLECTION_TITLE": "Colección de {{ name }}",
+    "LOADING_GRUMPIS": "Cargando colección…",
+    "ASSIGN_GRUMPI": "Asignar un Grumpi",
+    "CHOOSE_SPECIES": "Elige una especie",
+    "ASSIGNING": "Asignando…",
+    "ASSIGN": "Asignar",
+    "LOADING_CATALOG": "Cargando catálogo…",
+    "NO_GRUMPIS": "Este alumno aún no tiene Grumpis asignados.",
+    "EVOLVE_TO": "Evolución para {{ name }}",
+    "CHOOSE_EVOLUTION": "Elige la especie de destino",
+    "EVOLVING": "Evolucionando…",
+    "EVOLVE": "Evolucionar",
+    "REMOVING_GRUMPI": "Quitando…",
+    "REMOVE_GRUMPI": "Quitar Grumpi",
+    "OBJECTS_TITLE": "Objetos de {{ name }}",
+    "OBJECTS_HELP": "Introduce un objeto JSON o una lista JSON para reemplazar el inventario.",
+    "SAVE_OBJECTS": "Guardar objetos",
+    "CONFIRM_DELETE": "¿Eliminar a {{ name }}? Esta acción no se puede deshacer.",
+    "CONFIRM_REMOVE_GRUMPI": "¿Quitar a {{ name }} de la colección de {{ student }}?",
+    "ERROR": {
+      "ADJUST": "No se pudo ajustar el saldo o la energía.",
+      "ADJUSTMENT_AMOUNT": "Introduce una cantidad entera mayor que cero.",
+      "ASSIGN_GRUMPI": "No se pudo asignar el Grumpi.",
+      "CONFLICT": "Los datos han cambiado. Recarga la página e inténtalo de nuevo.",
+      "CONNECTION": "No se pudo conectar con el servidor.",
+      "COURSE": "El curso debe estar entre 1º y 6º.",
+      "CREATE": "No se pudo crear el alumno.",
+      "CURRENCY": "Los Grumpidólares deben ser un número entero igual o superior a cero.",
+      "DELETE": "No se pudo eliminar el alumno.",
+      "ENERGY": "Cada energía debe ser un número entero igual o superior a cero.",
+      "EVOLVE_GRUMPI": "No se pudo evolucionar el Grumpi.",
+      "INVALID_OBJECTS": "El inventario debe ser un objeto JSON o una lista JSON válida.",
+      "LOAD": "No se pudo cargar el alumnado.",
+      "LOAD_CATALOG": "No se pudo cargar el catálogo de Grumpis.",
+      "LOAD_GRUMPIS": "No se pudo cargar la colección del alumno.",
+      "MEDALS": "Las medallas deben ser números únicos del 1 al 9, separados por comas.",
+      "NAME": "El nombre es obligatorio y no puede superar los 100 caracteres.",
+      "PERMISSION": "No tienes permiso para realizar esta acción.",
+      "PIN": "El PIN debe contener exactamente 4 dígitos.",
+      "PIN_SAVE": "No se pudo guardar el PIN.",
+      "REMOVE_GRUMPI": "No se pudo quitar el Grumpi.",
+      "SAVE": "No se pudieron guardar los cambios.",
+      "SAVE_OBJECTS": "No se pudo guardar el inventario.",
+      "SESSION": "La sesión ha caducado. Inicia sesión de nuevo."
+    },
+    "SUCCESS": {
+      "ADJUSTED": "Se actualizaron los datos de {{ name }}.",
+      "CREATED": "Se creó el alumno {{ name }}.",
+      "DELETED": "Se eliminó el alumno {{ name }}.",
+      "OBJECTS": "Se guardaron los objetos de {{ name }}.",
+      "PIN": "Se guardó el PIN de {{ name }}.",
+      "SAVED": "Se guardaron los cambios de {{ name }}."
+    }
+  },
+  "BAG": {
+    "TITLE": "Mochila"
+  },
+  "SHOP": {
+    "BALANCE": "Tus Grumpidólares",
+    "CATEGORIES": "Categorías de la tienda",
+    "ALL": "✨ Todos",
+    "OBJECTS": "🎒 Objetos",
+    "GRUMPIS": "👾 Grumpis",
+    "UPGRADES": "⚡ Mejoras",
+    "LOADING": "Cargando la tienda…",
+    "RETRY": "Reintentar",
+    "BUY_ITEM": "Comprar {{ name }} por {{ cost }} Grumpidólares",
+    "PURCHASING": "Comprando…",
+    "INSUFFICIENT_FUNDS": "Saldo insuficiente",
+    "EMPTY": "No hay productos disponibles en esta categoría.",
+    "SUCCESS": "¡Compra realizada! Tu saldo se ha actualizado.",
+    "ERROR": {
+      "LOAD": "No se pudo cargar la tienda.",
+      "PURCHASE": "No se pudo completar la compra.",
+      "INSUFFICIENT": "No tienes suficientes Grumpidólares para esta compra.",
+      "SESSION": "Tu sesión no es válida. Vuelve a iniciar sesión.",
+      "CONNECTION": "No se pudo conectar con la tienda.",
+      "INVALID_BALANCE": "El servidor devolvió un saldo no válido. Actualiza la tienda.",
+      "INVALID_CATALOG": "El servidor devolvió un catálogo no válido."
+    }
+  },
+  "STUDENT_MENU": {
+    "GREETING": "¡Hola, {{ name }}!"
+  },
+  "ADMIN_OVERVIEW": {
+    "GREETING": "¡Hola, {{ name }}!",
+    "TEACHER": "profesor/a",
+    "SUBTITLE": "Panel de control de Los Grumpis.",
+    "LOADING": "Cargando datos del aula…",
+    "RETRY": "Reintentar",
+    "STUDENTS": "Alumnos registrados",
+    "ACTIVE_COURSES": "Cursos con alumnos",
+    "DIRECTORY_HINT": "Pulsa para ver la lista",
+    "DIRECTORY": "Listado de alumnos",
+    "EMPTY_COURSE": "No hay alumnos registrados en este curso.",
+    "EMPTY": "Todavía no hay alumnos registrados.",
+    "QUICK_ACTIONS": "Acciones rápidas",
+    "MANAGE_STUDENTS": "Gestionar alumnos",
+    "CREATE_POST": "Publicaciones",
+    "ERROR": {
+      "LOAD": "No se pudieron cargar los datos reales del alumnado."
+    }
+  },
+  "ADMIN_BLOG": {
+    "TITLE": "Publicaciones del aula",
+    "UNAVAILABLE": "La publicación todavía no está conectada al servidor. No se guardará ningún borrador ni se mostrará como publicado."
+  },
+  "GRUMPIDEX_COMPONENT": {
+    "CLASS": "Clase:",
+    "TYPE": "Tipo:",
+    "HEALTH": "PS (Salud):",
+    "HOW_TO_GET": "📜 Cómo conseguirlo",
+    "CYCLE": "Ciclo {{ cycle }}",
+    "NO_REQUIREMENTS": "No hay requisitos de obtención registrados para este Grumpi.",
+    "ATTACKS": "⚔️ Ataques",
+    "NO_ATTACKS": "No hay ataques registrados para este Grumpi.",
+    "CLOSE_DETAIL": "Cerrar detalle"
+  },
+  "BLOG": {
+    "TITLE": "Grumpi Blog",
+    "UNAVAILABLE_TITLE": "El tablón de noticias aún no está disponible",
+    "UNAVAILABLE_BODY": "Las publicaciones del aula todavía no están conectadas al servidor."
+  },
+  "GUIDE": {
+    "TITLE": "Guía Grumpi"
+  },
+  "HELP": {
+    "TITLE": "Ayuda",
+    "INTRO": "Consulta las secciones para conocer las herramientas de tu aventura.",
+    "PROFILE": {
+      "TITLE": "Perfil",
+      "DESC": "Revisa tus Grumpidólares, energías, medallas, objetos y Grumpis."
+    },
+    "DEX": {
+      "TITLE": "Grumpidex",
+      "DESC": "Descubre las especies de Grumpi y consulta sus características."
+    },
+    "BAG": {
+      "TITLE": "Mochila",
+      "DESC": "Consulta los objetos de tu inventario y los Grumpis que tienes."
+    },
+    "BLOG": {
+      "TITLE": "Blog",
+      "DESC": "Aquí aparecerán las noticias y novedades del aula."
+    }
   },
   "SETTINGS": {
     "TITLE": "Ajustes",
     "SOUND": "Sonido",
     "NOTIFICATIONS": "Notificaciones",
-    "DARK_MODE": "Modo Oscuro",
-    "FOOTER_DESC": "Aplicación dedicada a la gamificación en el aula, diseñada para mejorar el aprendizaje y la motivación.",
-    "CREATED_BY": "Creada por",
-    "START_DATE": "Comenzada en",
-    "IDEA_BY": "Idea original"
+    "DARK_MODE": "Modo oscuro",
+    "FOOTER_DESC": "Una aventura educativa para aprender jugando.",
+    "IDEA_BY": "Idea de",
+    "CREATED_BY": "Creado por",
+    "START_DATE": "Fecha de inicio"
   },
-  "HELP": {
-    "TITLE": "Manual del Entrenador",
-    "INTRO": "¡Bienvenido, Entrenador! Esta es tu guía para convertirte en el mejor amigo de los Grumpis.",
-    "PROFILE": {
-      "TITLE": "Tu Perfil",
-      "DESC": "Aquí ves cuántos Grumpis tienes, tus monedas y tus medallas de combate."
-    },
-    "DEX": {
-      "TITLE": "La Grumpidex",
-      "DESC": "¡Es tu enciclopedia! Aquí aparecen todos los Grumpis que existen y cómo conseguirlos."
-    },
-    "BAG": {
-      "TITLE": "Tu Mochila",
-      "DESC": "Guarda aquí todos los objetos, pociones y mejoras que ganes en clase."
-    },
-    "BLOG": {
-      "TITLE": "Blog del Profe",
-      "DESC": "Aquí el profe publicará noticias, retos y novedades. Si ves un punto rojo en el icono, ¡es que hay una publicación nueva que aún no has leído!"
-    }
-  },
-  "MEDALS": {
-    "TITLE": "Obtención de Medallas",
-    "INTRO": "Las medallas Grumpi son retos paralelos a la captura de criaturas. Accede a ellas cumpliendo los requisitos indicados en cada tarjeta.",
-    "LEAGUE_NOTICE": "¡Consigue 8 medallas para acceder a la Liga Grumpi!"
-  }
+  "Agua": "Agua",
+  "Fuego": "Fuego",
+  "Tierra": "Tierra",
+  "Aire": "Aire",
+  "Rayo": "Rayo",
+  "Luz": "Luz",
+  "Oscuridad": "Oscuridad",
+  "Vida": "Vida",
+  "Normal": "Normal"
 }

@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
-import { AdminLoginComponent } from './pages/admin/admin-login/admin-login.component';
-import { AdminDashboardComponent } from './pages/admin/admindasboard/admin-dashboard.component';
 import { adminGuard } from './core/guard/admin.guard';
+import { studentGuard } from './core/guard/student.guard';
 
 export const routes: Routes = [
   {
@@ -10,30 +9,33 @@ export const routes: Routes = [
   },
   {
     path: 'menu',
+    canActivate: [studentGuard],
     loadComponent: () => import('./pages/student-menu/student-menu.component').then(m => m.StudentMenuComponent)
   },
   {
     path: 'grumpidex',
+    canActivate: [studentGuard],
     loadComponent: () => import('./pages/grumpidex/grumpidex.component').then(m => m.GrumpidexComponent)
   },
   {
     path: 'store',
+    canActivate: [studentGuard],
     loadComponent: () => import('./pages/grumpi-shop/grumpi-shop.component').then(m => m.GrumpiShopComponent)
   },
   {
     path: 'profile',
+    canActivate: [studentGuard],
     loadComponent: () => import('./pages/profile/profile.component').then(m => m.ProfileComponent)
   },
   {
-    path: 'grumpidex',
-    loadComponent: () => import('./pages/grumpidex/grumpidex.component').then(m => m.GrumpidexComponent)
-  },
-  {
     path: 'blog',
+    canActivate: [studentGuard],
     loadComponent: () => import('./pages/blog/blog.component').then(m => m.BlogComponent)
   },
   {
     path: 'guia',
+    canActivate: [studentGuard],
+    canActivateChild: [studentGuard],
     children: [
       { path: '', loadComponent: () => import('./pages/guia/guia.component').then(m => m.GuideComponent) },
       { path: 'intro', loadComponent: () => import('./pages/guia/components/intro/intro.component').then(m => m.IntroComponent) },
@@ -47,12 +49,18 @@ export const routes: Routes = [
   {
     path: 'admin',
     children: [
-      { path: 'login', component: AdminLoginComponent },
-      
-      { 
-        path: '', 
-        component: AdminDashboardComponent,
-        canActivate: [adminGuard], 
+      {
+        path: 'login',
+        loadComponent: () => import('./pages/admin/admin-login/admin-login.component')
+          .then(m => m.AdminLoginComponent)
+      },
+
+      {
+        path: '',
+        loadComponent: () => import('./pages/admin/admindasboard/admin-dashboard.component')
+          .then(m => m.AdminDashboardComponent),
+        canActivate: [adminGuard],
+        canActivateChild: [adminGuard],
         children: [
           { path: '', redirectTo: 'overview', pathMatch: 'full' },
           { 
@@ -73,14 +81,17 @@ export const routes: Routes = [
   },
   {
     path: 'profile/bag',
+    canActivate: [studentGuard],
     loadComponent: () => import('./pages/bag/bag.component').then(m => m.BagComponent)
   },
   {
     path: 'settings',
+    canActivate: [studentGuard],
     loadComponent: () => import('./pages/settings/settings.component').then(m => m.SettingsComponent)
   },
   {
     path: 'help',
+    canActivate: [studentGuard],
     loadComponent: () => import('./pages/help/help.component').then(m => m.HelpComponent)
   },
 

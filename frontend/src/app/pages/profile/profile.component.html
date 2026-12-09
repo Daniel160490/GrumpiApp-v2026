@@ -1,5 +1,4 @@
 <main class="premium-layout">
-  
   <nav class="top-bar">
     <button class="pill-btn btn-back" routerLink="/menu">
       ◀ {{ "BACK" | translate }}
@@ -9,104 +8,110 @@
     </button>
   </nav>
 
-  <section class="identity-card">
-    <div class="avatar-ring" data-bs-toggle="modal" data-bs-target="#modalAvatar">
-      <span *ngIf="avatarSelect.length <= 2" class="emoji-avatar">{{ avatarSelect }}</span>
-      <img *ngIf="avatarSelect.length > 2" [src]="avatarSelect" class="image-avatar" (contextmenu)="disableRightClick($event)" />
-      <div class="edit-badge">🔄</div>
-    </div>
-    <h1 class="player-name">{{ username }}</h1>
-    <p class="player-title">Entrenador Grumpi</p>
-  </section>
+  <p *ngIf="isLoading()" class="profile-state" role="status">Cargando tu perfil…</p>
+  <div *ngIf="errorMessage() as error" class="profile-error" role="alert">
+    <p>{{ error }}</p>
+    <button *ngIf="canRetry()" class="pill-btn" type="button" (click)="loadStudent()">Reintentar</button>
+    <button *ngIf="!canRetry()" class="pill-btn" type="button" routerLink="/login">Ir al inicio de sesión</button>
+  </div>
 
-  <section *ngIf="encargoAsignado()" class="encargado-card">
-    <div class="encargado-header">
-      <span class="role-icon">{{ encargoAsignado()?.icono }}</span>
-      <div class="role-info">
-        <h3>{{ encargoAsignado()?.rol }}</h3>
-        <p class="role-label">Tu responsabilidad semanal</p>
+  <ng-container *ngIf="student() as currentStudent">
+    <section class="identity-card">
+      <div class="avatar-ring">
+        <img src="assets/avatars/predefinido.png" class="image-avatar" alt="Avatar Grumpi" appImageFallback />
       </div>
-    </div>
-    
-    <ul class="task-list">
-      <li *ngFor="let tarea of encargoAsignado()?.tareas">
-        <span class="check">✅</span> {{ tarea }}
-      </li>
-    </ul>
-  </section>
+      <h1 class="player-name">{{ currentStudent.nombre }}</h1>
+      <p class="player-title">Entrenador Grumpi · {{ currentStudent.curso }}º de Primaria</p>
+    </section>
 
-  <section *ngIf="!encargoAsignado()" class="no-encargo-card">
-    <p>✨ Actualmente no tienes ninguna tarea de encargado asignada. ¡Sigue así!</p>
-  </section>
-
-
-  <section class="stats-grid">
-    <div class="stat-card energy-card" data-bs-toggle="modal" data-bs-target="#modalEnergias">
-      <div class="stat-icon">⚡</div>
-      <div class="stat-info">
-        <span class="stat-label">{{ "PROFILE_COMPONENT.TOTAL_ENERGIES" | translate }}</span>
-        <span class="stat-value">{{ totalEnergias }}</span>
-      </div>
-      <div class="info-hint">ℹ️</div>
-    </div>
-
-    <div class="stat-card coin-card">
-      <div class="stat-icon">🪙</div>
-      <div class="stat-info">
-        <span class="stat-label">{{ "PROFILE_COMPONENT.GRUMPIDOLARS" | translate }}</span>
-        <span class="stat-value">{{ grumpidolar }}</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="vault-card">
-    <h2 class="vault-title">{{ "PROFILE_COMPONENT.COMBATS_MARKS" | translate }}</h2>
-    <div class="vault-shelf">
-      <span *ngIf="marcasCombate.length === 0" class="empty-msg">¡Aún no hay marcas! Juega para conseguirlas.</span>
-      <img *ngFor="let mark of marcasCombate" src="assets/objects/GrumpiVice.png" class="mark-item" (contextmenu)="disableRightClick($event)" />
-    </div>
-  </section>
-
-  <section class="vault-card">
-    <h2 class="vault-title">🏅 MEDALLAS CONSEGUIDAS ({{ medallasAlumno.length }}/9)</h2>
-    <div class="vault-shelf">
-      <span *ngIf="medallasAlumno.length === 0" class="empty-msg">¡Sigue jugando para ganar tu primera medalla!</span>
-      
-      <div *ngFor="let medalla of medallasAlumno" class="medal-wrapper" [title]="medalla.nombre">
-        <img [src]="'assets/medals/' + medalla.archivo" class="medal-item" />
-      </div>
-    </div>
-  </section>
-
-  <section class="actions-row">
-    <button class="action-btn btn-bag" routerLink="/profile/bag">
-      🎒 {{ "PROFILE_COMPONENT.SEE_BAG" | translate }}
-    </button>
-    <button class="action-btn btn-game" routerLink="/game">
-      🎮 {{ "PROFILE_COMPONENT.GAME" | translate }}
-    </button>
-  </section>
-
-</main>
-
-<div class="modal fade" id="modalAvatar" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content custom-modal">
-      <div class="modal-header">
-        <h5 class="modal-title">{{ "PROFILE_COMPONENT.AVATAR_SELECTION" | translate }}</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body avatar-grid">
-        <div *ngFor="let avatar of avatarList" class="avatar-option" data-bs-dismiss="modal" (click)="seleccionarAvatar(avatar)">
-          <span *ngIf="avatar.imagen.length <= 2" class="emoji-preview">{{ avatar.imagen }}</span>
-          <img *ngIf="avatar.imagen.length > 2" [src]="avatar.imagen" class="image-preview" />
+    <section *ngIf="currentStudent.rol_encargado" class="encargado-card">
+      <div class="encargado-header">
+        <span class="role-icon">⭐</span>
+        <div class="role-info">
+          <h3>Encargado de la semana</h3>
+          <p class="role-label">Tu responsabilidad está activa</p>
         </div>
       </div>
-    </div>
-  </div>
-</div>
+    </section>
 
-<div class="modal fade" id="modalEnergias" tabindex="-1" aria-hidden="true">
+    <section *ngIf="!currentStudent.rol_encargado" class="no-encargo-card">
+      <p>✨ Esta semana no tienes asignado el rol de encargado.</p>
+    </section>
+
+    <section class="stats-grid">
+      <div class="stat-card energy-card" data-bs-toggle="modal" data-bs-target="#modalEnergias">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-info">
+          <span class="stat-label">{{ "PROFILE_COMPONENT.TOTAL_ENERGIES" | translate }}</span>
+          <span class="stat-value">{{ totalEnergias() }}</span>
+        </div>
+        <div class="info-hint">ℹ️</div>
+      </div>
+
+      <div class="stat-card coin-card">
+        <img class="stat-icon currency-icon" src="assets/grumpidolar/MONEDA_GRUMPI_CARA.png" alt="" appImageFallback />
+        <div class="stat-info">
+          <span class="stat-label">{{ "PROFILE_COMPONENT.GRUMPIDOLARS" | translate }}</span>
+          <span class="stat-value">{{ currentStudent.grumpidolares }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="collection-card">
+      <h2 class="collection-title">👾 Mis Grumpis ({{ studentGrumpis().length }})</h2>
+      <p *ngIf="isLoadingGrumpis()" class="profile-state" role="status">Cargando tu colección…</p>
+      <div *ngIf="grumpisError() as error" class="profile-error" role="alert">
+        <p>{{ error }}</p>
+        <button class="pill-btn" type="button" (click)="loadStudentGrumpis(currentStudent.id)">Reintentar</button>
+      </div>
+      <p *ngIf="!isLoadingGrumpis() && !grumpisError() && studentGrumpis().length === 0" class="empty-msg">
+        Aún no tienes Grumpis asignados.
+      </p>
+      <ul *ngIf="studentGrumpis().length > 0" class="owned-grumpis">
+        <li *ngFor="let grumpi of studentGrumpis()">
+          <img [src]="getGrumpiImagePath(grumpi.n_grumpidex)" [alt]="grumpi.nombre" appImageFallback>
+          <div>
+            <strong>{{ grumpi.n_grumpidex }} — {{ grumpi.nombre }}</strong>
+            <span>{{ grumpi.tipo | translate }} · {{ grumpi.clase }} · PS {{ grumpi.PS }}</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="collection-card">
+      <h2 class="collection-title">🎒 Mis objetos ({{ inventoryItems().length }})</h2>
+      <p *ngIf="inventoryItems().length === 0" class="empty-msg">Tu inventario está vacío.</p>
+      <ul *ngIf="inventoryItems().length > 0" class="inventory-list">
+        <li *ngFor="let item of inventoryItems()">
+          <img *ngIf="item.imagePath" [src]="item.imagePath" [alt]="item.label" appImageFallback>
+          <strong>{{ item.label }}</strong>
+          <span>{{ item.value }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="vault-card">
+      <h2 class="vault-title">🏅 MEDALLAS CONSEGUIDAS ({{ medallasAlumno().length }}/9)</h2>
+      <div class="vault-shelf">
+        <span *ngIf="medallasAlumno().length === 0" class="empty-msg">¡Sigue jugando para ganar tu primera medalla!</span>
+        <div *ngFor="let medalla of medallasAlumno()" class="medal-wrapper" [title]="medalla.nombre">
+          <img [src]="'assets/medals/' + medalla.archivo" [alt]="'Medalla de ' + medalla.nombre" class="medal-item" appImageFallback />
+        </div>
+      </div>
+    </section>
+
+    <section class="actions-row">
+      <button class="action-btn btn-bag" routerLink="/profile/bag">
+        🎒 {{ "PROFILE_COMPONENT.SEE_BAG" | translate }}
+      </button>
+      <button class="action-btn btn-game" routerLink="/game">
+        🎮 {{ "PROFILE_COMPONENT.GAME" | translate }}
+      </button>
+    </section>
+  </ng-container>
+</main>
+
+<div *ngIf="student()" class="modal fade" id="modalEnergias" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content custom-modal">
       <div class="modal-header">
@@ -114,8 +119,8 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body energies-list">
-        <div *ngFor="let energia of energiasList" class="energy-row">
-          <div class="energy-icon">{{ energia.imagen }}</div>
+        <div *ngFor="let energia of energiasList()" class="energy-row">
+          <img class="energy-icon" [src]="energia.imagen" [alt]="energia.nombreKey | translate" appImageFallback />
           <div class="energy-name">{{ energia.nombreKey | translate }}</div>
           <div class="energy-count" [ngClass]="energia.colorClass">{{ energia.cantidad }}</div>
         </div>

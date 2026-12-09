@@ -7,6 +7,20 @@
   </nav>
 
   <section class="settings-card">
+    <div class="setting-item language-item">
+      <div class="setting-info">
+        <h3>🌐 {{ selectedLanguage === 'es' ? 'Idioma' : 'Language' }}</h3>
+      </div>
+      <div class="language-options" role="group" aria-label="Idioma">
+        <button type="button" [class.active]="selectedLanguage === 'es'" (click)="changeLanguage('es')" aria-label="Español">
+          <img src="assets/flags/espana.png" alt="" appImageFallback>
+        </button>
+        <button type="button" [class.active]="selectedLanguage === 'en'" (click)="changeLanguage('en')" aria-label="English">
+          <img src="assets/flags/reino-unido.png" alt="" appImageFallback>
+        </button>
+      </div>
+    </div>
+
     <div class="setting-item">
       <div class="setting-info">
         <h3>🔊 {{ "SETTINGS.SOUND" | translate }}</h3>

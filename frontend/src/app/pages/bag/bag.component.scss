@@ -13,66 +13,42 @@
   padding: 24px 20px;
   max-width: 800px;
   margin: 0 auto;
+  font-family: 'Comfortaa', cursive, sans-serif;
 }
 
-.bag-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 20px;
-}
-
-.bag-card {
+.collection-card {
+  margin-bottom: 20px;
+  padding: 24px;
+  border-radius: 24px;
   background: var(--card-bg);
-  border-radius: 20px;
-  padding: 20px;
   box-shadow: var(--shadow-soft);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-
-  .item-image {
-    width: 80px; height: 80px; margin-bottom: 15px;
-    img { width: 100%; height: 100%; object-fit: contain; }
-  }
-
-  .item-name { font-size: 1.1rem; font-weight: 700; color: var(--text-dark); margin: 0; }
-  .item-desc { font-size: 0.85rem; color: var(--text-muted); margin: 5px 0; }
-  .item-quantity { font-weight: 700; color: #3b82f6; font-size: 1.2rem; }
 }
 
-.category-nav {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 30px;
-  flex-wrap: wrap;
-
-  button {
-    background: white;
-    border: 1px solid #e2e8f0;
-    padding: 10px 20px;
-    border-radius: 50px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s;
-    color: #64748b;
-
-    &.active {
-      background: #3b82f6;
-      color: white;
-      border-color: #3b82f6;
-      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
-    }
-    &:hover:not(.active) { background: #f1f5f9; }
-  }
+.collection-card h2 {
+  margin: 0 0 16px;
+  color: var(--text-dark);
+  font-size: 1rem;
+  font-weight: 700;
 }
+
+.inventory-list, .owned-grumpis { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.inventory-list li, .owned-grumpis li { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--bg-color); }
+.inventory-list li { justify-content: space-between; }
+.inventory-list img { width: 42px; height: 42px; object-fit: contain; }
+.inventory-list span, .owned-grumpis span { color: var(--text-muted); overflow-wrap: anywhere; }
+.owned-grumpis img { width: 52px; height: 52px; object-fit: contain; }
+.owned-grumpis li div { display: grid; gap: 4px; }
+.empty-bag, .bag-state, .bag-error { padding: 16px; border-radius: 16px; text-align: center; }
+.empty-bag { margin: 0; color: var(--text-muted); font-style: italic; }
+.bag-state { background: #f1f5f9; color: var(--text-muted); }
+.bag-error { background: #fee2e2; color: #991b1b; }
+.bag-error .pill-btn { border: 0; padding: 10px 20px; border-radius: 50px; font: inherit; cursor: pointer; }
 
 .top-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 80px;
+  margin-bottom: 24px;
 
   .pill-btn {
     font-family: inherit;

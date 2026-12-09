@@ -1,0 +1,215 @@
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { TranslateService } from '@ngx-translate/core';
+import { GrumpiService } from '../../../services/grumpi.service';
+import { StudentService } from '../../../services/student.service';
+import { Student } from '../../../models/student/student.model';
+import { StudentManagementComponent } from './student-management.component';
+
+describe('StudentManagementComponent', () => {
+  let component: StudentManagementComponent;
+  let studentService: jasmine.SpyObj<StudentService>;
+
+  const savedStudent: Student = {
+    id: 15,
+    nombre: 'Noa',
+    name: 'Noa',
+    curso: 3,
+    grade: 3,
+    grumpidolares: 0,
+    energias: {
+      Agua: 0,
+      Fuego: 0,
+      Tierra: 0,
+      Aire: 0,
+      Rayo: 0,
+      Luz: 0,
+      Oscuridad: 0,
+      Vida: 0,
+      Normal: 0
+    },
+    medallas: [],
+    objetos: [],
+    rol_encargado: false
+  };
+
+  beforeEach(() => {
+    studentService = jasmine.createSpyObj<StudentService>('StudentService', [
+      'getAdminStudents',
+      'createAdminStudent',
+      'updateAdminStudent',
+      'deleteAdminStudent',
+      'setStudentPin',
+      'getStudentGrumpis',
+      'adjustAdminStudent',
+      'patchAdminStudent',
+      'removeStudentGrumpi',
+      'assignStudentGrumpi',
+      'evolveStudentGrumpi'
+    ]);
+    studentService.getAdminStudents.and.returnValue(of([]));
+    studentService.createAdminStudent.and.returnValue(of({ student: savedStudent }));
+    studentService.updateAdminStudent.and.returnValue(of({ student: savedStudent }));
+    studentService.deleteAdminStudent.and.returnValue(of(undefined));
+    studentService.setStudentPin.and.returnValue(of(undefined));
+    studentService.getStudentGrumpis.and.returnValue(of([]));
+    studentService.adjustAdminStudent.and.returnValue(of({ student: savedStudent }));
+    studentService.patchAdminStudent.and.returnValue(of({ student: savedStudent }));
+    studentService.removeStudentGrumpi.and.returnValue(of(undefined));
+    studentService.assignStudentGrumpi.and.returnValue(of({
+      id: 1,
+      student_id: 15,
+      n_grumpidex: '001',
+      nombre: 'Bugi',
+      tipo: 'Vida',
+      PS: 100,
+      clase: 'basico',
+      img_general: null
+    }));
+    studentService.evolveStudentGrumpi.and.returnValue(of({
+      id: 1,
+      student_id: 15,
+      n_grumpidex: 'E1',
+      nombre: 'Bugi Evolucionado',
+      tipo: 'Vida',
+      PS: 150,
+      clase: 'evolucion',
+      img_general: null
+    }));
+
+    TestBed.configureTestingModule({
+      imports: [StudentManagementComponent],
+      providers: [
+        { provide: StudentService, useValue: studentService },
+        { provide: GrumpiService, useValue: { getGrumpis: () => of([]) } },
+        { provide: TranslateService, useValue: { instant: (key: string) => key } }
+      ]
+    });
+    component = TestBed.createComponent(StudentManagementComponent).componentInstance;
+  });
+
+  it('creates students with the API contract defaults', () => {
+    component.newStudentName.set(' Noa ');
+    component.newStudentCourse.set(3);
+    component.createStudent();
+
+    expect(studentService.createAdminStudent).toHaveBeenCalledWith({
+      nombre: 'Noa',
+      curso: 3,
+      grumpidolares: 0,
+      energias: {
+        Agua: 0,
+        Fuego: 0,
+        Tierra: 0,
+        Aire: 0,
+        Rayo: 0,
+        Luz: 0,
+        Oscuridad: 0,
+        Vida: 0,
+        Normal: 0
+      },
+      medallas: [],
+      rol_encargado: false
+    });
+    expect(component.selectedCycle()).toBe(3);
+  });
+
+  it('rejects invalid medals and sends the full validated student update', () => {
+    component.students.set([{
+      ...savedStudent,
+      originalCurso: 3,
+      medallasTexto: '2, 2',
+      pinDraft: '',
+      currencyAdjustmentDraft: 1,
+      energyAdjustmentDraft: 1,
+      energyAdjustmentType: 'Agua',
+      inventoryJsonDraft: '[]'
+    }]);
+
+    component.save(component.students()[0]);
+    expect(studentService.updateAdminStudent).not.toHaveBeenCalled();
+
+    const draft = component.students()[0];
+    draft.medallasTexto = '2, 4';
+    component.save(draft);
+    expect(studentService.updateAdminStudent).toHaveBeenCalledWith(15, {
+      nombre: 'Noa',
+      curso: 3,
+      grumpidolares: 0,
+      energias: savedStudent.energias,
+      medallas: [2, 4],
+      rol_encargado: false
+    });
+  });
+
+  it('sends balance deltas and patches only the object inventory', () => {
+    const draft = {
+      ...savedStudent,
+      originalCurso: 3,
+      medallasTexto: '',
+      pinDraft: '',
+      currencyAdjustmentDraft: 4,
+      energyAdjustmentDraft: 2,
+      energyAdjustmentType: 'Agua' as const,
+      inventoryJsonDraft: '[{"id":"sombrero","cantidad":1}]'
+    };
+    component.students.set([draft]);
+
+    component.adjustBalance(draft, 'currency', -1);
+    expect(studentService.adjustAdminStudent).toHaveBeenCalledWith(15, {
+      grumpidolares_delta: -4
+    });
+
+    component.saveInventory(draft);
+    expect(studentService.patchAdminStudent).toHaveBeenCalledWith(15, {
+      objetos: [{ id: 'sombrero', cantidad: 1 }]
+    });
+  });
+
+  it('rejects malformed inventory JSON without calling the API', () => {
+    const draft = {
+      ...savedStudent,
+      originalCurso: 3,
+      medallasTexto: '',
+      pinDraft: '',
+      currencyAdjustmentDraft: 1,
+      energyAdjustmentDraft: 1,
+      energyAdjustmentType: 'Agua' as const,
+      inventoryJsonDraft: '{invalid'
+    };
+    component.saveInventory(draft);
+
+    expect(studentService.patchAdminStudent).not.toHaveBeenCalled();
+    expect(component.errorMessage()).toBe('ADMIN_STUDENTS.ERROR.INVALID_OBJECTS');
+  });
+
+  it('removes a Grumpi only after confirming and updates the owned collection', () => {
+    const draft = {
+      ...savedStudent,
+      originalCurso: 3,
+      medallasTexto: '',
+      pinDraft: '',
+      currencyAdjustmentDraft: 1,
+      energyAdjustmentDraft: 1,
+      energyAdjustmentType: 'Agua' as const,
+      inventoryJsonDraft: '[]'
+    };
+    const grumpi = {
+      id: 8,
+      student_id: draft.id,
+      n_grumpidex: '001',
+      nombre: 'Bugi',
+      tipo: 'Vida',
+      PS: 100,
+      clase: 'basico',
+      img_general: null
+    };
+    spyOn(window, 'confirm').and.returnValue(true);
+    component.studentGrumpis.set([grumpi]);
+
+    component.removeGrumpi(draft, grumpi);
+
+    expect(studentService.removeStudentGrumpi).toHaveBeenCalledWith(draft.id, grumpi.id);
+    expect(component.studentGrumpis()).toEqual([]);
+  });
+});

@@ -23,6 +23,29 @@
   margin: 0 auto;
 }
 
+.profile-state, .profile-error {
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.profile-state { background: #f1f5f9; color: var(--text-muted); }
+.profile-error { background: #fee2e2; color: #991b1b; }
+.profile-error .pill-btn { border: 0; border-radius: var(--radius-pill); padding: 10px 20px; cursor: pointer; font: inherit; }
+.no-encargo-card { margin-bottom: 24px; padding: 20px; border-radius: 20px; background: var(--card-bg); color: var(--text-muted); box-shadow: var(--shadow-soft); }
+.collection-card { margin-bottom: 24px; padding: 24px; border-radius: 24px; background: var(--card-bg); box-shadow: var(--shadow-soft); }
+.collection-title { margin: 0 0 16px; color: var(--text-dark); font-size: 1rem; font-weight: 700; }
+.empty-msg { margin: 0; color: var(--text-muted); font-size: .9rem; font-style: italic; }
+.owned-grumpis, .inventory-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.owned-grumpis li, .inventory-list li { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--bg-color); }
+.owned-grumpis img { width: 52px; height: 52px; object-fit: contain; }
+.owned-grumpis li div, .inventory-list li { min-width: 0; }
+.owned-grumpis li div { display: grid; gap: 4px; }
+.owned-grumpis span, .inventory-list span { color: var(--text-muted); overflow-wrap: anywhere; }
+.inventory-list li { justify-content: space-between; }
+.inventory-list img { width: 42px; height: 42px; object-fit: contain; }
+
 /* =========================================
    TARJETA DE IDENTIDAD CENTRAL
    ========================================= */
@@ -48,11 +71,12 @@
     display: flex;
     justify-content: center;
     align-items: center;
+    overflow: hidden;
     cursor: pointer;
     box-shadow: 0 8px 16px rgba(0,0,0,0.06);
 
     .emoji-avatar { font-size: 5rem; line-height: 1; margin-top: 10px; }
-    .image-avatar { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .image-avatar { width: 78%; height: 78%; object-fit: contain; border-radius: 50%; }
     
     .edit-badge {
       position: absolute;
@@ -101,6 +125,7 @@
     overflow: hidden;
 
     .stat-icon { font-size: 2.2rem; flex-shrink: 0; }
+    .currency-icon { width: 42px; height: 42px; object-fit: contain; }
     
     .stat-info {
       display: flex;
@@ -265,7 +290,7 @@
     padding: 12px 16px;
     border-radius: 16px;
 
-    .energy-icon { font-size: 1.5rem; margin-right: 16px; }
+    .energy-icon { width: 32px; height: 32px; object-fit: contain; margin-right: 16px; }
     .energy-name { flex-grow: 1; font-weight: 700; color: var(--text-dark); }
     .energy-count {
       padding: 6px 16px;

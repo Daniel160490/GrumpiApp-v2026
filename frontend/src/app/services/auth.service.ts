@@ -1,0 +1,241 @@
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { Injectable, signal } from '@angular/core';
+import { map, Observable, tap } from 'rxjs';
+import { API_BASE_URL } from './api-config';
+
+export type AuthRole = 'profesor' | 'admin' | 'student';
+
+export interface AdminUser {
+  id: number;
+  nombre: string;
+  email: string;
+  rol: 'profesor' | 'admin';
+}
+
+export interface LoginStudent {
+  id: number;
+  nombre: string;
+  curso: number;
+}
+
+export interface SetupStatus {
+  has_admin: boolean;
+}
+
+interface StudentPrincipal extends LoginStudent {
+  rol_encargado: boolean;
+}
+
+interface AuthResponse<T> {
+  access_token: string;
+  token_type: 'Bearer';
+  expires_in: number;
+  user?: T;
+  student?: T;
+}
+
+interface AuthSession {
+  accessToken: string;
+  expiresAt: number;
+  role: AuthRole;
+  principal: AdminUser | StudentPrincipal;
+}
+
+const SESSION_STORAGE_KEY = 'grumpisAuthSession';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly currentSession = signal<AuthSession | null>(this.restoreSession());
+  private readonly endpoint = `${API_BASE_URL}/auth`;
+
+  constructor(private readonly http: HttpClient) {}
+
+  loginAdmin(email: string, password: string): Observable<void> {
+    return this.http.post<AuthResponse<AdminUser>>(`${this.endpoint}/login`, {
+      email,
+      password
+    }).pipe(
+      tap(response => {
+        if (!response.user) {
+          throw new Error('La respuesta de autenticación no contiene el usuario.');
+        }
+        this.saveSession(response, response.user.rol, response.user);
+      }),
+      map(() => undefined)
+    );
+  }
+
+  getSetupStatus(): Observable<SetupStatus> {
+    return this.http.get<SetupStatus>(`${this.endpoint}/setup-status`);
+  }
+
+  setupFirstAdmin(
+    nombre: string,
+    email: string,
+    password: string,
+    setupToken: string
+  ): Observable<void> {
+    const headers = new HttpHeaders({
+      'X-Admin-Setup-Token': setupToken
+    });
+    return this.http.post<AuthResponse<AdminUser>>(
+      `${this.endpoint}/setup-admin`,
+      { nombre, email, password, rol: 'admin' },
+      { headers }
+    ).pipe(
+      tap(response => {
+        if (!response.user) {
+          throw new Error('La respuesta de configuración no contiene el usuario.');
+        }
+        this.saveSession(response, response.user.rol, response.user);
+      }),
+      map(() => undefined)
+    );
+  }
+
+  getLoginStudents(curso?: number): Observable<LoginStudent[]> {
+    let params = new HttpParams();
+    if (curso !== undefined) {
+      params = params.set('curso', curso);
+    }
+
+    return this.http.get<{ students: LoginStudent[] }>(
+      `${this.endpoint}/students`,
+      { params }
+    ).pipe(map(response => response.students));
+  }
+
+  quickLogin(studentId: number, pin: string): Observable<void> {
+    return this.http.post<AuthResponse<StudentPrincipal>>(
+      `${this.endpoint}/students/quick-login`,
+      { student_id: studentId, pin }
+    ).pipe(
+      tap(response => {
+        if (!response.student) {
+          throw new Error('La respuesta de autenticación no contiene el alumno.');
+        }
+        this.saveSession(response, 'student', response.student);
+      }),
+      map(() => undefined)
+    );
+  }
+
+  getAccessToken(): string | null {
+    return this.getValidSession()?.accessToken ?? null;
+  }
+
+  getStudentId(): number | null {
+    const session = this.getValidSession();
+    return session?.role === 'student' ? session.principal.id : null;
+  }
+
+  hasStaffSession(): boolean {
+    const role = this.getValidSession()?.role;
+    return role === 'profesor' || role === 'admin';
+  }
+
+  hasStudentSession(): boolean {
+    return this.getValidSession()?.role === 'student';
+  }
+
+  getStaffName(): string | null {
+    const session = this.getValidSession();
+    if (
+      !session
+      || (session.role !== 'profesor' && session.role !== 'admin')
+      || !('email' in session.principal)
+    ) {
+      return null;
+    }
+    return session.principal.nombre;
+  }
+
+  logout(): void {
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    localStorage.removeItem('studentId');
+    localStorage.removeItem('isAdmin');
+    this.currentSession.set(null);
+  }
+
+  private saveSession<T extends AdminUser | StudentPrincipal>(
+    response: AuthResponse<T>,
+    role: AuthRole,
+    principal: T
+  ): void {
+    if (
+      typeof response.access_token !== 'string'
+      || !response.access_token
+      || !Number.isInteger(response.expires_in)
+      || response.expires_in <= 0
+      || response.token_type !== 'Bearer'
+    ) {
+      throw new Error('La respuesta de autenticación no es válida.');
+    }
+
+    const session: AuthSession = {
+      accessToken: response.access_token,
+      expiresAt: Date.now() + response.expires_in * 1000,
+      role,
+      principal
+    };
+    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    this.currentSession.set(session);
+  }
+
+  private getValidSession(): AuthSession | null {
+    const session = this.currentSession();
+    if (session && session.expiresAt > Date.now()) {
+      return session;
+    }
+    if (session) {
+      this.logout();
+    }
+    return null;
+  }
+
+  private restoreSession(): AuthSession | null {
+    const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!stored) {
+      return null;
+    }
+
+    try {
+      const session: unknown = JSON.parse(stored);
+      if (isAuthSession(session) && session.expiresAt > Date.now()) {
+        return session;
+      }
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) {
+        throw error;
+      }
+    }
+
+    function isAuthSession(value: unknown): value is AuthSession {
+      if (!value || typeof value !== 'object') {
+        return false;
+      }
+      const session = value as Record<string, unknown>;
+      const principal = session['principal'];
+      if (!principal || typeof principal !== 'object') {
+        return false;
+      }
+      const principalId = (principal as Record<string, unknown>)['id'];
+      const accessToken = session['accessToken'];
+      const expiresAt = session['expiresAt'];
+      const role = session['role'];
+      return (
+        typeof accessToken === 'string'
+        && accessToken.length > 0
+        && typeof expiresAt === 'number'
+        && Number.isFinite(expiresAt)
+        && (role === 'profesor' || role === 'admin' || role === 'student')
+        && typeof principalId === 'number'
+        && Number.isInteger(principalId)
+        && principalId > 0
+      );
+    }
+
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    return null;
+  }
+}
