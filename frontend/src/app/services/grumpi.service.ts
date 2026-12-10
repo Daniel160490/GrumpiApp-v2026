@@ -6,7 +6,7 @@ import { API_BASE_URL } from './api-config';
 
 @Injectable({ providedIn: 'root' })
 export class GrumpiService {
-  private readonly endpoint = `${API_BASE_URL}/grumpis/`;
+  private readonly endpoint = `${API_BASE_URL}/grumpis`;
 
   constructor(private readonly http: HttpClient) {}
 

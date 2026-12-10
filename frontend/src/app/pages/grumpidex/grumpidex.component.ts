@@ -74,8 +74,8 @@ export class GrumpidexComponent implements OnInit {
     ].filter(requirement => requirement.text.trim().length > 0);
   }
 
-  getCatalogImagePath(nGrumpidex: string): string {
-    return getGrumpiImagePath(nGrumpidex, 'how-to');
+  getCatalogImagePath(grumpi: Grumpi): string {
+    return grumpi.img_conseguir || getGrumpiImagePath(grumpi.n_grumpidex, 'how-to');
   }
 
   getColorClass(tipo: string): string {

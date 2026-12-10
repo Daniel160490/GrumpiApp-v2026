@@ -32,7 +32,7 @@
     >
       <div class="card-number">#{{ grumpi.n_grumpidex }}</div>
       <div class="card-image-wrapper">
-        <img [src]="getCatalogImagePath(grumpi.n_grumpidex)" [alt]="grumpi.nombre" appImageFallback (contextmenu)="disableRightClick($event)" />
+        <img [src]="getCatalogImagePath(grumpi)" [alt]="grumpi.nombre" appImageFallback (contextmenu)="disableRightClick($event)" />
       </div>
       <div class="card-info">
         <h3 class="grumpi-name">{{ grumpi.nombre }}</h3>
@@ -73,7 +73,7 @@
     <div class="grumpi-details">
       <div class="details-top">
         <div class="details-image">
-          <img [src]="getCatalogImagePath(grumpi.n_grumpidex)" [alt]="grumpi.nombre" appImageFallback />
+          <img [src]="getCatalogImagePath(grumpi)" [alt]="grumpi.nombre" appImageFallback />
         </div>
         <div class="details-stats">
           <div class="stat-row">
