@@ -1,5 +1,6 @@
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from app import create_app, db
 from app.models.grumpi import GrumpiModel
@@ -283,6 +284,34 @@ class StudentShopAndCatalogTest(unittest.TestCase):
                 GrumpiModel.query.filter(GrumpiModel.trainer_id != 0).count(),
                 0,
             )
+
+    def test_catalog_bootstrap_does_not_overwrite_existing_catalog(self):
+        with TemporaryDirectory() as temp_directory:
+            database_uri = 'sqlite:///{}'.format(
+                (Path(temp_directory) / 'catalog.db').as_posix()
+            )
+            app_config = {
+                'TESTING': True,
+                'SECRET_KEY': SECRET_KEY,
+                'SQLALCHEMY_DATABASE_URI': database_uri,
+                'RATELIMIT_STORAGE_URI': 'memory://',
+                'BOOTSTRAP_ADMIN_EMAIL': ADMIN_EMAIL,
+                'BOOTSTRAP_ADMIN_PASSWORD': ADMIN_PASSWORD,
+            }
+            first_app = create_app(app_config)
+            with first_app.app_context():
+                grumpi = GrumpiModel.query.filter_by(n_grumpidex='001').one()
+                grumpi.nombre = 'Catálogo personalizado'
+                db.session.commit()
+                db.session.remove()
+                db.engine.dispose()
+
+            restarted_app = create_app(app_config)
+            with restarted_app.app_context():
+                preserved = GrumpiModel.query.filter_by(n_grumpidex='001').one()
+                self.assertEqual(preserved.nombre, 'Catálogo personalizado')
+                db.session.remove()
+                db.engine.dispose()
 
     def test_collection_endpoints_accept_optional_trailing_slash(self):
         for path in ('/api/students', '/api/students/'):

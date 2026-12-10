@@ -11,8 +11,11 @@ CATALOG_PATH = Path(__file__).resolve().parents[1] / 'data' / 'grumpis_catalog.j
 LEGACY_SEED_DESCRIPTION = 'Grumpi de ejemplo creado por backend/seed.py.'
 
 
-def seed_grumpi_catalog():
-    """Insert the bundled, image-backed catalog without overwriting custom records."""
+def seed_grumpi_catalog(force=False):
+    """Insert the bundled catalog only when the table is empty."""
+    if not force and GrumpiModel.query.count() > 0:
+        return GrumpiModel.query.count()
+
     with CATALOG_PATH.open(encoding='utf-8') as catalog_file:
         catalog = json.load(catalog_file)
 

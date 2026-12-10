@@ -44,7 +44,7 @@ SEED_STUDENTS = (
 
 def seed_data():
     """Create missing sample records while preserving existing user data."""
-    seed_grumpi_catalog()
+    seed_grumpi_catalog(force=True)
 
     admin = AdminUserModel.query.filter_by(email=TEST_ADMIN_EMAIL).first()
     if admin is None:
