@@ -35,20 +35,24 @@ def create_app(config_overrides=None):
 
     from app.models.admin_user import AdminUserModel
     from app.models.admin_setup_guard import AdminSetupGuardModel
+    from app.models.center import CenterModel
     from app.models.grumpi import GrumpiModel
     from app.models.student import StudentModel
     from app.models.student_credential import StudentCredentialModel
     from app.models.student_grumpi import StudentGrumpiModel
     from app.services.grumpi_catalog_service import seed_grumpi_catalog
+    from app.services.center_service import ensure_center_relations, seed_public_centers
 
     from app.routes.admin_routes import admin_bp
     from app.routes.auth_routes import auth_bp
+    from app.routes.center_routes import center_bp
     from app.routes.student_routes import student_bp
     from app.routes.grumpi_routes import grumpi_bp
     from app.routes.shop_routes import shop_bp
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(admin_bp, url_prefix='/api/admin')
+    app.register_blueprint(center_bp, url_prefix='/api/centers')
     app.register_blueprint(student_bp, url_prefix='/api/students')
     app.register_blueprint(grumpi_bp, url_prefix='/api/grumpis')
     app.register_blueprint(shop_bp, url_prefix='/api/shop')
@@ -72,6 +76,7 @@ def create_app(config_overrides=None):
 
     with app.app_context():
         db.create_all()
+        ensure_center_relations()
         if db.session.get(AdminSetupGuardModel, 1) is None:
             db.session.add(AdminSetupGuardModel(id=1, lock_version=0))
             try:
@@ -83,6 +88,7 @@ def create_app(config_overrides=None):
                     raise
         bootstrap_admin(app)
         seed_grumpi_catalog()
+        seed_public_centers()
 
     @app.cli.command('create-first-admin')
     def create_first_admin_command():

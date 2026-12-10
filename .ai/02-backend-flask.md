@@ -20,6 +20,7 @@ Implementar y mantener toda la lógica del servidor dentro de `backend/`. No mod
 - Los endpoints de colección deben aceptar la ruta con o sin `/` final para evitar redirecciones o fallos de clientes por diferencias de prefijo/ruta.
 - El catálogo de la Grumpidex se inicializa de forma idempotente al crear la aplicación con las 165 cartas numeradas `001`–`160` y `E1`–`E5`. Las entradas enlazan las imágenes reales de `frontend/src/assets/grumpis/`; no se crean alumnos al iniciar. Los ataques y requisitos de obtención se conservan en las cartas visuales en lugar de transcribirse desde OCR no fiable.
 - En producción, `DATABASE_URL` admite URLs `postgres://` y `postgresql://`; el esquema heredado `postgres://` se convierte automáticamente. SQLite permanece como fallback local. `CORS_ORIGINS` acepta una lista separada por comas. El arranque crea las tablas, registra todos los modelos y carga el catálogo únicamente si `grumpis` está vacío, sin borrar datos ni crear alumnos.
+- Los centros públicos de la Comunidad de Madrid se cargan de forma idempotente desde `backend/data/centros_publicos_madrid.json`, filtrando el dataset oficial CC BY 4.0 (https://datos.comunidad.madrid/dataset/centros_educativos) por titularidad pública y situación alta. `GET /api/centers?q=...` busca sin distinguir mayúsculas ni tildes por código, nombre y municipio, limita el resultado a 30 y devuelve `{ "centers": [...] }`.
 
 ## 4. Criterio de Entrega
 Al crear o modificar un endpoint, entrega:

@@ -66,6 +66,9 @@
   <p *ngIf="successMessage() as message" class="success-state" role="status">
     {{ message | translate: { name: successStudentName() } }}
   </p>
+  <p *ngIf="personalLinkMessage() as message" class="success-state" role="status">
+    {{ message | translate: { name: successStudentName() } }}
+  </p>
 
   <p
     *ngIf="!isLoading() && !errorMessage() && filteredStudents().length === 0"
@@ -241,6 +244,12 @@
                   </button>
                 </div>
               </details>
+              <button
+                class="btn-secondary"
+                type="button"
+                (click)="copyPersonalLink(student)">
+                {{ 'ADMIN_STUDENTS.PERSONAL_LINK' | translate }}
+              </button>
               <button
                 class="btn-secondary"
                 type="button"

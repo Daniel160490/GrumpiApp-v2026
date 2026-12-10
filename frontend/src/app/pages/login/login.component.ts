@@ -1,11 +1,15 @@
-import { Component, computed, OnInit, signal } from '@angular/core';
+import { Component, computed, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { AuthService, LoginStudent } from '../../services/auth.service';
+import { Center } from '../../models/center/center.model';
+import { CenterService } from '../../services/center.service';
 import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
+import { Subject, Subscription, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 
 interface Curso {
   id: number;
@@ -19,7 +23,7 @@ interface Curso {
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss']
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements OnInit, OnDestroy {
   readonly currentStep = signal<'curso' | 'alumno' | 'pin'>('curso');
   readonly selectedCurso = signal<number | null>(null);
   readonly selectedAlumno = signal<LoginStudent | null>(null);
@@ -31,28 +35,67 @@ export class LoginComponent implements OnInit {
   readonly isCheckingSetup = signal(false);
   readonly isSubmittingSetup = signal(false);
   readonly setupErrorMessage = signal<string | null>(null);
+  readonly centerResults = signal<Center[]>([]);
+  readonly selectedCenter = signal<Center | null>(null);
+  readonly isSearchingCenters = signal(false);
+  readonly centerSearchError = signal<string | null>(null);
+  readonly centerId = signal<number | null>(null);
+  readonly personalStudentId = signal<number | null>(null);
   readonly errorMessage = signal<string | null>(null);
   setupName = '';
   setupEmail = '';
   setupPassword = '';
   setupPasswordConfirmation = '';
   setupToken = '';
+  centerQuery = '';
+  private readonly centerSearch = new Subject<string>();
+  private centerSearchSubscription?: Subscription;
+  private routeSubscription?: Subscription;
   readonly cursos: Curso[] = Array.from({ length: 6 }, (_, index) => {
     const curso = index + 1;
     return { id: curso, name: `${curso}º de Primaria` };
   });
   readonly filteredAlumnos = computed(() => {
     const curso = this.selectedCurso();
-    return curso === null ? [] : this.students().filter(student => student.curso === curso);
+    const centerId = this.centerId();
+    return curso === null
+      ? []
+      : this.students().filter(student =>
+        student.curso === curso
+        && (
+          centerId === null
+          || student.center_id === undefined
+          || student.center_id === null
+          || student.center_id === centerId
+        )
+      );
   });
 
   constructor(
     private readonly router: Router,
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
+    private readonly centerService: CenterService,
+    private readonly route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
+    this.initializeCenterSearch();
+    this.routeSubscription = this.route.queryParamMap.subscribe(params => {
+      const centerId = Number(params.get('center_id'));
+      const studentId = Number(params.get('student_id'));
+      this.centerId.set(
+        Number.isInteger(centerId) && centerId > 0 ? centerId : null
+      );
+      this.personalStudentId.set(
+        Number.isInteger(studentId) && studentId > 0 ? studentId : null
+      );
+    });
     this.loadSetupStatus();
+  }
+
+  ngOnDestroy(): void {
+    this.centerSearchSubscription?.unsubscribe();
+    this.routeSubscription?.unsubscribe();
   }
 
   loadSetupStatus(): void {
@@ -93,10 +136,23 @@ export class LoginComponent implements OnInit {
 
     this.isLoading.set(true);
     this.errorMessage.set(null);
-    this.authService.getLoginStudents().subscribe({
+    this.authService.getLoginStudents(undefined, this.centerId() ?? undefined).subscribe({
       next: students => {
         this.students.set(students);
         this.isLoading.set(false);
+        const personalStudentId = this.personalStudentId();
+        if (personalStudentId !== null) {
+          const student = students.find(item => item.id === personalStudentId);
+          if (student && (
+            student.center_id === undefined
+            || student.center_id === null
+            || student.center_id === this.centerId()
+          )) {
+            this.selectAlumno(student);
+          } else {
+            this.errorMessage.set('LOGIN.ERROR.PERSONAL_LINK');
+          }
+        }
       },
       error: error => {
         this.errorMessage.set(this.getErrorMessage(
@@ -106,6 +162,19 @@ export class LoginComponent implements OnInit {
         this.isLoading.set(false);
       }
     });
+  }
+
+  onCenterSearch(value: string): void {
+    this.centerQuery = value;
+    this.selectedCenter.set(null);
+    this.centerSearchError.set(null);
+    this.centerSearch.next(value.trim());
+  }
+
+  selectCenter(center: Center): void {
+    this.selectedCenter.set(center);
+    this.centerQuery = `${center.name} — ${center.municipality} (${center.official_code})`;
+    this.centerResults.set([]);
   }
 
   selectCurso(cursoId: number): void {
@@ -203,6 +272,11 @@ export class LoginComponent implements OnInit {
       this.setupErrorMessage.set('LOGIN.SETUP.ERROR.TOKEN_REQUIRED');
       return;
     }
+    const center = this.selectedCenter();
+    if (!center) {
+      this.setupErrorMessage.set('LOGIN.SETUP.ERROR.CENTER_REQUIRED');
+      return;
+    }
     if (this.isSubmittingSetup()) {
       return;
     }
@@ -213,7 +287,8 @@ export class LoginComponent implements OnInit {
       nombre,
       email,
       this.setupPassword,
-      this.setupToken.trim()
+      this.setupToken.trim(),
+      center.id
     ).subscribe({
       next: () => {
         this.setupToken = '';
@@ -255,6 +330,33 @@ export class LoginComponent implements OnInit {
       }
     }
     return 'LOGIN.SETUP.ERROR.GENERIC';
+  }
+
+  private initializeCenterSearch(): void {
+    this.centerSearchSubscription = this.centerSearch.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap(query => {
+        if (query.length < 2) {
+          this.centerResults.set([]);
+          this.isSearchingCenters.set(false);
+          return [];
+        }
+        this.isSearchingCenters.set(true);
+        this.centerSearchError.set(null);
+        return this.centerService.search(query);
+      })
+    ).subscribe({
+      next: centers => {
+        this.centerResults.set(centers);
+        this.isSearchingCenters.set(false);
+      },
+      error: () => {
+        this.centerResults.set([]);
+        this.centerSearchError.set('LOGIN.SETUP.ERROR.CENTER_SEARCH');
+        this.isSearchingCenters.set(false);
+      }
+    });
   }
 
   private getErrorMessage(error: unknown, fallback: string): string {

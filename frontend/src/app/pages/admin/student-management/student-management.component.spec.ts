@@ -3,12 +3,14 @@ import { of } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { GrumpiService } from '../../../services/grumpi.service';
 import { StudentService } from '../../../services/student.service';
+import { AuthService } from '../../../services/auth.service';
 import { Student } from '../../../models/student/student.model';
 import { StudentManagementComponent } from './student-management.component';
 
 describe('StudentManagementComponent', () => {
   let component: StudentManagementComponent;
   let studentService: jasmine.SpyObj<StudentService>;
+  let authService: jasmine.SpyObj<AuthService>;
 
   const savedStudent: Student = {
     id: 15,
@@ -30,7 +32,8 @@ describe('StudentManagementComponent', () => {
     },
     medallas: [],
     objetos: [],
-    rol_encargado: false
+    rol_encargado: false,
+    center_id: 7
   };
 
   beforeEach(() => {
@@ -47,6 +50,10 @@ describe('StudentManagementComponent', () => {
       'assignStudentGrumpi',
       'evolveStudentGrumpi'
     ]);
+    authService = jasmine.createSpyObj<AuthService>('AuthService', [
+      'getStaffCenterId'
+    ]);
+    authService.getStaffCenterId.and.returnValue(7);
     studentService.getAdminStudents.and.returnValue(of([]));
     studentService.createAdminStudent.and.returnValue(of({ student: savedStudent }));
     studentService.updateAdminStudent.and.returnValue(of({ student: savedStudent }));
@@ -81,6 +88,7 @@ describe('StudentManagementComponent', () => {
       imports: [StudentManagementComponent],
       providers: [
         { provide: StudentService, useValue: studentService },
+        { provide: AuthService, useValue: authService },
         { provide: GrumpiService, useValue: { getGrumpis: () => of([]) } },
         { provide: TranslateService, useValue: { instant: (key: string) => key } }
       ]
@@ -109,7 +117,8 @@ describe('StudentManagementComponent', () => {
         Normal: 0
       },
       medallas: [],
-      rol_encargado: false
+      rol_encargado: false,
+      center_id: 7
     });
     expect(component.selectedCycle()).toBe(3);
   });
@@ -138,7 +147,8 @@ describe('StudentManagementComponent', () => {
       grumpidolares: 0,
       energias: savedStudent.energias,
       medallas: [2, 4],
-      rol_encargado: false
+      rol_encargado: false,
+      center_id: 7
     });
   });
 

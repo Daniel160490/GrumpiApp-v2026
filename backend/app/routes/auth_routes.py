@@ -90,12 +90,12 @@ def setup_admin():
         )
 
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or set(data) != {
-        'nombre',
-        'email',
-        'password',
-        'rol',
-    }:
+    required_fields = {'nombre', 'email', 'password', 'rol'}
+    if (
+        not isinstance(data, dict)
+        or not required_fields <= set(data)
+        or set(data) - required_fields - {'center_id'}
+    ):
         raise APIError(
             400,
             'VALIDATION_ERROR',
@@ -106,6 +106,7 @@ def setup_admin():
     email = data['email']
     password = data['password']
     role = data['rol']
+    center_id = data.get('center_id')
     if (
         not isinstance(nombre, str)
         or not nombre.strip()
@@ -116,6 +117,10 @@ def setup_admin():
         or not isinstance(password, str)
         or not 6 <= len(password) <= 1024
         or role not in ('profesor', 'admin')
+        or (
+            center_id is not None
+            and (type(center_id) is not int or center_id < 1)
+        )
     ):
         raise APIError(
             400,
@@ -129,6 +134,7 @@ def setup_admin():
             email=email,
             password=password,
             role=role,
+            center_id=center_id,
         )
     except ValueError as error:
         raise APIError(

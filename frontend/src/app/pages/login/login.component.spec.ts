@@ -1,16 +1,20 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
-import { of } from 'rxjs';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
+import { convertToParamMap } from '@angular/router';
 import { provideTranslateService, TranslateLoader, TranslateService } from '@ngx-translate/core';
 
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../services/auth.service';
+import { CenterService } from '../../services/center.service';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;
   let fixture: ComponentFixture<LoginComponent>;
   let authService: jasmine.SpyObj<AuthService>;
   let router: jasmine.SpyObj<Router>;
+  let centerService: jasmine.SpyObj<CenterService>;
+  let queryParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   beforeEach(async () => {
     authService = jasmine.createSpyObj<AuthService>('AuthService', [
@@ -23,6 +27,9 @@ describe('LoginComponent', () => {
     authService.setupFirstAdmin.and.returnValue(of(undefined));
     authService.getLoginStudents.and.returnValue(of([]));
     authService.quickLogin.and.returnValue(of(undefined));
+    centerService = jasmine.createSpyObj<CenterService>('CenterService', ['search']);
+    centerService.search.and.returnValue(of([]));
+    queryParams = new BehaviorSubject(convertToParamMap({}));
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     router.navigate.and.returnValue(Promise.resolve(true));
     await TestBed.configureTestingModule({
@@ -35,6 +42,14 @@ describe('LoginComponent', () => {
         {
           provide: Router,
           useValue: router
+        },
+        {
+          provide: CenterService,
+          useValue: centerService
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParamMap: queryParams.asObservable() }
         },
         provideTranslateService({
           loader: {
@@ -126,22 +141,61 @@ describe('LoginComponent', () => {
     component.setupPasswordConfirmation = 'Abc123';
     component.submitFirstSetup();
 
+    expect(authService.setupFirstAdmin).not.toHaveBeenCalled();
+    expect(component.setupErrorMessage()).toBe('LOGIN.SETUP.ERROR.CENTER_REQUIRED');
+
+    component.selectCenter({
+      id: 7,
+      official_code: '28000029',
+      name: 'SAN BLAS',
+      municipality: 'Ajalvir',
+      district: null,
+      center_type: 'COLEGIO'
+    });
+    component.submitFirstSetup();
+
     expect(authService.setupFirstAdmin).toHaveBeenCalledOnceWith(
       'Admin inicial',
       'admin@example.test',
       'Abc123',
-      'setup-secret'
+      'setup-secret',
+      7
     );
     expect(router.navigate).toHaveBeenCalledWith(['/admin/overview']);
   });
 
   it('sends the selected student and four-digit PIN to quick login', () => {
     component.selectCurso(2);
-    component.selectAlumno({ id: 8, nombre: 'Ada', curso: 2 });
+    component.selectAlumno({ id: 8, nombre: 'Ada', curso: 2, center_id: 7 });
     for (const digit of ['0', '4', '2', '1']) {
       component.pressKey(digit);
     }
 
     expect(authService.quickLogin).toHaveBeenCalledOnceWith(8, '0421');
   });
+
+  it('opens a personal student link directly at its PIN step', () => {
+    authService.getLoginStudents.and.returnValue(of([
+      { id: 8, nombre: 'Ada', curso: 2, center_id: 7 }
+    ]));
+    queryParams.next(convertToParamMap({
+      center_id: '7',
+      student_id: '8'
+    }));
+
+    component.loadSetupStatus();
+
+    expect(authService.getLoginStudents).toHaveBeenCalledWith(undefined, 7);
+    expect(component.selectedAlumno()?.id).toBe(8);
+    expect(component.currentStep()).toBe('pin');
+  });
+
+  it('debounces center searches before calling the API', fakeAsync(() => {
+    component.onCenterSearch('Alc');
+    tick(299);
+    expect(centerService.search).not.toHaveBeenCalled();
+
+    tick(1);
+    expect(centerService.search).toHaveBeenCalledOnceWith('Alc');
+  }));
 });

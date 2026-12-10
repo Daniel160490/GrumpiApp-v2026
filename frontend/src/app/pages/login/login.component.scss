@@ -50,6 +50,11 @@
 .setup-form input { width: 100%; padding: 12px; border: 2px solid #cbd5e1; border-radius: 12px; font: inherit; }
 .setup-form input:focus { border-color: #7c3aed; outline: 2px solid #ddd6fe; }
 .setup-note { margin: 0; font-size: .9rem; }
+.center-results { display: grid; gap: 8px; max-height: 240px; overflow-y: auto; }
+.center-results button { display: grid; gap: 3px; padding: 12px; border: 2px solid #cbd5e1; border-radius: 12px; background: white; color: #1e293b; text-align: left; font: inherit; cursor: pointer; }
+.center-results button:hover, .center-results button:focus-visible { border-color: #7c3aed; background: #f5f3ff; }
+.center-results span, .selected-center { color: #475569; font-size: .9rem; }
+.selected-center { margin: 0; padding: 10px 12px; border-radius: 12px; background: #dcfce7; color: #166534; }
 .setup-submit { width: 100%; }
 .game-btn:disabled { cursor: wait; opacity: .65; }
 

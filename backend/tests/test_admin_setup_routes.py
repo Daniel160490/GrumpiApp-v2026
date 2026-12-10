@@ -2,6 +2,7 @@ import unittest
 
 from app import create_app, db
 from app.models.admin_user import AdminUserModel
+from app.models.center import CenterModel
 from app.services.auth_service import verify_password
 
 
@@ -151,6 +152,35 @@ class FirstAdminSetupRoutesTest(unittest.TestCase):
         with self.app.app_context():
             admin = AdminUserModel.query.filter_by(email=ADMIN_EMAIL).one()
             self.assertTrue(verify_password(admin.password_hash, 'abc123'))
+
+    def test_setup_links_a_public_center_when_provided(self):
+        with self.app.app_context():
+            center = CenterModel.query.filter_by(official_code='28000029').one()
+            center_id = center.id
+
+        payload = self.setup_payload()
+        payload['center_id'] = center_id
+        created = self.client.post(
+            '/api/auth/setup-admin',
+            json=payload,
+            headers=self.setup_headers(),
+        )
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.get_json()['user']['center_id'], center_id)
+
+        with self.app.app_context():
+            admin = AdminUserModel.query.filter_by(email=ADMIN_EMAIL).one()
+            self.assertEqual(admin.center_id, center_id)
+
+    def test_setup_rejects_unknown_center(self):
+        payload = self.setup_payload()
+        payload['center_id'] = 999999
+        response = self.client.post(
+            '/api/auth/setup-admin',
+            json=payload,
+            headers=self.setup_headers(),
+        )
+        self.assertEqual(response.status_code, 400)
 
 
 if __name__ == '__main__':

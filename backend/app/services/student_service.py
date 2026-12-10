@@ -3,6 +3,7 @@ import re
 from werkzeug.security import generate_password_hash
 
 from app import db
+from app.models.center import CenterModel
 from app.models.grumpi import GrumpiModel
 from app.models.student import ENERGY_TYPES, StudentModel
 from app.models.student_grumpi import StudentGrumpiModel
@@ -17,8 +18,9 @@ _STUDENT_FIELDS = {
     'medallas',
     'objetos',
     'rol_encargado',
+    'center_id',
 }
-_REPLACE_REQUIRED_FIELDS = _STUDENT_FIELDS - {'objetos'}
+_REPLACE_REQUIRED_FIELDS = _STUDENT_FIELDS - {'objetos', 'center_id'}
 _PIN_PATTERN = re.compile(r'^[0-9]{4}$')
 
 
@@ -149,6 +151,28 @@ def normalize_student_payload(data, mode):
             {'rol_encargado': 'Valor no válido.'},
         )
 
+    center_id = data.get('center_id')
+    if (
+        'center_id' in data
+        and (
+            center_id is not None
+            and (type(center_id) is not int or center_id < 1)
+        )
+    ):
+        raise APIError(
+            400,
+            'VALIDATION_ERROR',
+            'center_id debe ser un entero positivo o null.',
+            {'center_id': 'Valor no válido.'},
+        )
+    if center_id is not None and db.session.get(CenterModel, center_id) is None:
+        raise APIError(
+            400,
+            'VALIDATION_ERROR',
+            'center_id no corresponde a un centro existente.',
+            {'center_id': 'Centro no encontrado.'},
+        )
+
     objetos = data.get('objetos', [])
     if not isinstance(objetos, (list, dict)):
         raise APIError(
@@ -196,6 +220,8 @@ def normalize_student_payload(data, mode):
         normalized['nombre'] = nombre.strip()
     if 'curso' in data:
         normalized['curso'] = curso
+    if 'center_id' in data:
+        normalized['center_id'] = center_id
     return normalized
 
 

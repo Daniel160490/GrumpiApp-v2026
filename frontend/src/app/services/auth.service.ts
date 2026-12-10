@@ -10,12 +10,14 @@ export interface AdminUser {
   nombre: string;
   email: string;
   rol: 'profesor' | 'admin';
+  center_id: number | null;
 }
 
 export interface LoginStudent {
   id: number;
   nombre: string;
   curso: number;
+  center_id?: number | null;
 }
 
 export interface SetupStatus {
@@ -73,14 +75,15 @@ export class AuthService {
     nombre: string,
     email: string,
     password: string,
-    setupToken: string
+    setupToken: string,
+    centerId: number
   ): Observable<void> {
     const headers = new HttpHeaders({
       'X-Admin-Setup-Token': setupToken
     });
     return this.http.post<AuthResponse<AdminUser>>(
       `${this.endpoint}/setup-admin`,
-      { nombre, email, password, rol: 'admin' },
+      { nombre, email, password, rol: 'admin', center_id: centerId },
       { headers }
     ).pipe(
       tap(response => {
@@ -93,10 +96,13 @@ export class AuthService {
     );
   }
 
-  getLoginStudents(curso?: number): Observable<LoginStudent[]> {
+  getLoginStudents(curso?: number, centerId?: number): Observable<LoginStudent[]> {
     let params = new HttpParams();
     if (curso !== undefined) {
       params = params.set('curso', curso);
+    }
+    if (centerId !== undefined) {
+      params = params.set('center_id', centerId);
     }
 
     return this.http.get<{ students: LoginStudent[] }>(
@@ -127,6 +133,23 @@ export class AuthService {
   getStudentId(): number | null {
     const session = this.getValidSession();
     return session?.role === 'student' ? session.principal.id : null;
+  }
+
+  getStaffCenterId(): number | null {
+    const session = this.getValidSession();
+    if (
+      !session
+      || (session.role !== 'profesor' && session.role !== 'admin')
+      || !('email' in session.principal)
+    ) {
+      return null;
+    }
+    const centerId = session.principal.center_id;
+    return Number.isInteger(centerId)
+      && centerId !== null
+      && centerId > 0
+      ? centerId
+      : null;
   }
 
   hasStaffSession(): boolean {

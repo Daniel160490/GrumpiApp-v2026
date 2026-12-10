@@ -41,7 +41,8 @@ describe('AuthService', () => {
         id: 8,
         nombre: 'Docente',
         email: 'teacher@example.test',
-        rol: 'profesor'
+        rol: 'profesor',
+        center_id: 7
       }
     });
 
@@ -60,7 +61,8 @@ describe('AuthService', () => {
       'Admin inicial',
       'first@example.test',
       'AFirstSetupPassword123!',
-      'setup-secret'
+      'setup-secret',
+      7
     ).subscribe();
     const setupRequest = http.expectOne('http://localhost:5000/api/auth/setup-admin');
     expect(setupRequest.request.method).toBe('POST');
@@ -69,7 +71,8 @@ describe('AuthService', () => {
       nombre: 'Admin inicial',
       email: 'first@example.test',
       password: 'AFirstSetupPassword123!',
-      rol: 'admin'
+      rol: 'admin',
+      center_id: 7
     });
     setupRequest.flush({
       access_token: 'setup-admin-token',
@@ -79,7 +82,8 @@ describe('AuthService', () => {
         id: 1,
         nombre: 'Admin inicial',
         email: 'first@example.test',
-        rol: 'admin'
+        rol: 'admin',
+        center_id: 7
       }
     });
 
@@ -88,15 +92,16 @@ describe('AuthService', () => {
   });
 
   it('loads the public student roster and creates a student session with the PIN', () => {
-    service.getLoginStudents(2).subscribe(students => {
-      expect(students).toEqual([{ id: 4, nombre: 'Ada', curso: 2 }]);
+    service.getLoginStudents(2, 7).subscribe(students => {
+      expect(students).toEqual([{ id: 4, nombre: 'Ada', curso: 2, center_id: 7 }]);
     });
     const rosterRequest = http.expectOne(request =>
       request.url === 'http://localhost:5000/api/auth/students'
       && request.params.get('curso') === '2'
+      && request.params.get('center_id') === '7'
     );
     expect(rosterRequest.request.method).toBe('GET');
-    rosterRequest.flush({ students: [{ id: 4, nombre: 'Ada', curso: 2 }] });
+    rosterRequest.flush({ students: [{ id: 4, nombre: 'Ada', curso: 2, center_id: 7 }] });
 
     service.quickLogin(4, '0421').subscribe();
     const loginRequest = http.expectOne(
@@ -111,7 +116,8 @@ describe('AuthService', () => {
         id: 4,
         nombre: 'Ada',
         curso: 2,
-        rol_encargado: false
+        rol_encargado: false,
+        center_id: 7
       }
     });
 

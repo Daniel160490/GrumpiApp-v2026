@@ -58,7 +58,8 @@ describe('StudentService', () => {
         Normal: 0
       },
       medallas: [],
-      rol_encargado: false
+      rol_encargado: false,
+      center_id: 7
     };
 
     service.createAdminStudent(write).subscribe();

@@ -13,6 +13,13 @@ class AdminUserModel(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     rol = db.Column(db.String(20), nullable=False, default='profesor')
     activo = db.Column(db.Boolean, nullable=False, default=True)
+    center_id = db.Column(
+        db.Integer,
+        db.ForeignKey('centers.id', ondelete='RESTRICT'),
+        nullable=True,
+        index=True,
+    )
+    center = db.relationship('CenterModel', back_populates='admins')
 
     def to_dict(self):
         return {
@@ -20,4 +27,5 @@ class AdminUserModel(db.Model):
             'nombre': self.nombre,
             'email': self.email,
             'rol': self.rol,
+            'center_id': self.center_id,
         }

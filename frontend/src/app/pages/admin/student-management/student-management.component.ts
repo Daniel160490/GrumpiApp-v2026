@@ -13,6 +13,7 @@ import {
 } from '../../../models/student/student.model';
 import { Grumpi } from '../../../models/grumpi/grumpi.model';
 import { GrumpiService } from '../../../services/grumpi.service';
+import { AuthService } from '../../../services/auth.service';
 import { StudentService } from '../../../services/student.service';
 import { getGrumpiImagePath } from '../../../shared/image-assets';
 import { ImageFallbackDirective } from '../../../shared/image-fallback.directive';
@@ -56,6 +57,7 @@ export class StudentManagementComponent implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
   readonly successStudentName = signal('');
+  readonly personalLinkMessage = signal<string | null>(null);
 
   readonly catalogGrumpis = signal<Grumpi[]>([]);
   readonly catalogLoading = signal(false);
@@ -72,6 +74,7 @@ export class StudentManagementComponent implements OnInit {
   constructor(
     private readonly studentService: StudentService,
     private readonly grumpiService: GrumpiService,
+    private readonly authService: AuthService,
     private readonly translate: TranslateService
   ) {}
 
@@ -126,6 +129,11 @@ export class StudentManagementComponent implements OnInit {
       this.errorMessage.set('ADMIN_STUDENTS.ERROR.COURSE');
       return;
     }
+    const centerId = this.authService.getStaffCenterId();
+    if (!Number.isInteger(centerId) || centerId === null) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.CENTER');
+      return;
+    }
 
     const energias: EnergyInventory = {
       Agua: 0,
@@ -144,7 +152,8 @@ export class StudentManagementComponent implements OnInit {
       grumpidolares: 0,
       energias,
       medallas: [],
-      rol_encargado: false
+      rol_encargado: false,
+      center_id: centerId
     };
 
     this.isCreating.set(true);
@@ -456,6 +465,27 @@ export class StudentManagementComponent implements OnInit {
     });
   }
 
+  copyPersonalLink(student: StudentDraft): void {
+    const centerId = student.center_id ?? this.authService.getStaffCenterId();
+    if (!Number.isInteger(centerId) || centerId === null) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.CENTER');
+      return;
+    }
+
+    const url = new URL('/login', window.location.origin);
+    url.searchParams.set('center_id', String(centerId));
+    url.searchParams.set('student_id', String(student.id));
+    void navigator.clipboard.writeText(url.toString()).then(
+      () => {
+        this.personalLinkMessage.set('ADMIN_STUDENTS.SUCCESS.PERSONAL_LINK');
+        this.successStudentName.set(student.nombre);
+      },
+      () => {
+        this.errorMessage.set('ADMIN_STUDENTS.ERROR.PERSONAL_LINK');
+      }
+    );
+  }
+
   private loadGrumpiCatalog(): void {
     this.catalogLoading.set(true);
     this.catalogError.set(null);
@@ -505,13 +535,20 @@ export class StudentManagementComponent implements OnInit {
       return null;
     }
 
+    const centerId = student.center_id ?? this.authService.getStaffCenterId();
+    if (!Number.isInteger(centerId) || centerId === null) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.CENTER');
+      return null;
+    }
+
     return {
       nombre,
       curso: student.curso,
       grumpidolares: student.grumpidolares,
       energias,
       medallas,
-      rol_encargado: student.rol_encargado
+      rol_encargado: student.rol_encargado,
+      center_id: centerId
     };
   }
 

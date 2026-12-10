@@ -25,6 +25,7 @@ export interface Student {
   medallas: number[];
   objetos: unknown[] | Record<string, unknown>;
   rol_encargado: boolean;
+  center_id: number | null;
 }
 
 export interface AdminStudentWrite {
@@ -34,6 +35,7 @@ export interface AdminStudentWrite {
   energias: EnergyInventory;
   medallas: number[];
   rol_encargado: boolean;
+  center_id: number;
 }
 
 export interface StudentGrumpi {
@@ -48,7 +50,7 @@ export interface StudentGrumpi {
 }
 
 export type StudentUpdate = Partial<
-  Pick<Student, 'curso' | 'grumpidolares' | 'energias' | 'medallas' | 'objetos' | 'rol_encargado'>
+  Pick<Student, 'curso' | 'grumpidolares' | 'energias' | 'medallas' | 'objetos' | 'rol_encargado' | 'center_id'>
 >;
 
 export interface StudentResponse {

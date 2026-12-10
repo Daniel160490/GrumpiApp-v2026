@@ -33,6 +33,13 @@ class StudentModel(db.Model):
     medallas = db.Column(db.JSON, nullable=False, default=list)
     objetos = db.Column(db.JSON, nullable=False, default=list)
     rol_encargado = db.Column(db.Boolean, nullable=False, default=False)
+    center_id = db.Column(
+        db.Integer,
+        db.ForeignKey('centers.id', ondelete='RESTRICT'),
+        nullable=True,
+        index=True,
+    )
+    center = db.relationship('CenterModel', back_populates='students')
     credential = db.relationship(
         'StudentCredentialModel',
         back_populates='student',
@@ -58,4 +65,5 @@ class StudentModel(db.Model):
             'medallas': self.medallas,
             'objetos': self.objetos,
             'rol_encargado': self.rol_encargado,
+            'center_id': self.center_id,
         }

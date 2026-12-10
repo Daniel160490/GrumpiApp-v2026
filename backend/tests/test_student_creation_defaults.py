@@ -1,6 +1,7 @@
 import unittest
 
 from app import create_app, db
+from app.models.center import CenterModel
 from app.models.student import ENERGY_TYPES, StudentModel
 
 
@@ -116,6 +117,23 @@ class StudentCreationDefaultsTest(unittest.TestCase):
         }, headers=self.headers)
         self.assertEqual(remove_objects.status_code, 200)
         self.assertEqual(remove_objects.get_json()['student']['objetos'], [])
+
+    def test_student_creation_can_link_a_public_center(self):
+        with self.app.app_context():
+            center_id = CenterModel.query.filter_by(
+                official_code='28000029'
+            ).one().id
+
+        response = self.client.post('/api/admin/students', json={
+            'nombre': 'Alumno con centro',
+            'curso': 3,
+            'center_id': center_id,
+        }, headers=self.headers)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(
+            response.get_json()['student']['center_id'],
+            center_id,
+        )
 
 
 if __name__ == '__main__':

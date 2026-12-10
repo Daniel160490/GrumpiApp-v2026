@@ -10,6 +10,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from app import db
 from app.models.admin_user import AdminUserModel
 from app.models.admin_setup_guard import AdminSetupGuardModel
+from app.models.center import CenterModel
 from app.models.student import StudentModel
 
 
@@ -129,7 +130,7 @@ def bootstrap_admin(app):
         )
 
 
-def create_first_admin(nombre, email, password, role='admin'):
+def create_first_admin(nombre, email, password, role='admin', center_id=None):
     nombre = nombre.strip() if isinstance(nombre, str) else ''
     email = email.strip().lower() if isinstance(email, str) else ''
     if (
@@ -144,6 +145,12 @@ def create_first_admin(nombre, email, password, role='admin'):
         raise ValueError(
             'Nombre, correo, rol o contraseña no cumplen los requisitos de alta.'
         )
+
+    if center_id is not None:
+        if type(center_id) is not int or center_id < 1:
+            raise ValueError('center_id debe ser un entero positivo.')
+        if db.session.get(CenterModel, center_id) is None:
+            raise ValueError('center_id no corresponde a un centro existente.')
 
     try:
         lock_result = db.session.execute(
@@ -165,6 +172,7 @@ def create_first_admin(nombre, email, password, role='admin'):
             password_hash=generate_password_hash(password, method='scrypt'),
             rol=role,
             activo=True,
+            center_id=center_id,
         )
         db.session.add(user)
         db.session.commit()

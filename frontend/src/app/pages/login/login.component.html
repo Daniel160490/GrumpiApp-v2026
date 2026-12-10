@@ -59,6 +59,39 @@
             [placeholder]="'LOGIN.SETUP.EMAIL_PLACEHOLDER' | translate">
         </label>
 
+        <label class="center-search">
+          {{ 'LOGIN.SETUP.CENTER' | translate }}
+          <input
+            name="setupCenter"
+            type="search"
+            [ngModel]="centerQuery"
+            (ngModelChange)="onCenterSearch($event)"
+            required
+            maxlength="100"
+            autocomplete="off"
+            [placeholder]="'LOGIN.SETUP.CENTER_PLACEHOLDER' | translate">
+        </label>
+        <p *ngIf="isSearchingCenters()" class="setup-note">
+          {{ 'LOGIN.SETUP.CENTER_SEARCHING' | translate }}
+        </p>
+        <p *ngIf="centerSearchError() as error" class="setup-note" role="alert">
+          {{ error | translate }}
+        </p>
+        <div *ngIf="centerResults().length > 0" class="center-results" role="listbox">
+          <button
+            *ngFor="let center of centerResults()"
+            type="button"
+            role="option"
+            (click)="selectCenter(center)">
+            <strong>{{ center.name }}</strong>
+            <span>{{ center.municipality }} · {{ center.official_code }}</span>
+          </button>
+        </div>
+        <p *ngIf="selectedCenter() as center" class="selected-center">
+          {{ 'LOGIN.SETUP.CENTER_SELECTED' | translate }}
+          <strong>{{ center.name }} — {{ center.municipality }} ({{ center.official_code }})</strong>
+        </p>
+
         <label>
           {{ 'LOGIN.SETUP.PASSWORD' | translate }}
           <input
