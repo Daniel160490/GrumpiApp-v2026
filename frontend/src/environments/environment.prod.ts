@@ -1,3 +1,3 @@
 export const environment = {
-  apiBaseUrl: 'https://grumpis-api.onrender.com/api'
+  apiBaseUrl: 'https://replace-with-render-service.onrender.com/api'
 };
