@@ -54,6 +54,7 @@ class FirstAdminSetupRoutesTest(unittest.TestCase):
         self.assertEqual(response_data['token_type'], 'Bearer')
         self.assertEqual(response_data['expires_in'], 3600)
         self.assertEqual(response_data['user']['email'], ADMIN_EMAIL)
+        self.assertEqual(response_data['user']['rol'], 'profesor')
         self.assertNotIn('password', response_data['user'])
         self.assertNotIn('password_hash', response_data['user'])
 
@@ -83,6 +84,10 @@ class FirstAdminSetupRoutesTest(unittest.TestCase):
         self.assertEqual(
             already_exists.get_json()['user']['email'],
             'second-admin@example.test',
+        )
+        self.assertEqual(
+            already_exists.get_json()['user']['rol'],
+            'profesor',
         )
 
         duplicate_email = self.client.post(
@@ -201,6 +206,38 @@ class FirstAdminSetupRoutesTest(unittest.TestCase):
             headers=self.setup_headers(),
         )
         self.assertEqual(response.status_code, 400)
+
+    def test_second_professor_in_same_center_starts_without_students(self):
+        first = self.client.post(
+            '/api/auth/setup-admin',
+            json=self.setup_payload(),
+            headers=self.setup_headers(),
+        )
+        self.assertEqual(first.status_code, 201)
+        first_token = first.get_json()['access_token']
+
+        second_payload = self.setup_payload()
+        second_payload['email'] = 'second-professor@example.test'
+        second = self.client.post(
+            '/api/auth/setup-admin',
+            json=second_payload,
+            headers=self.setup_headers(),
+        )
+        self.assertEqual(second.status_code, 201)
+        second_token = second.get_json()['access_token']
+
+        created = self.client.post('/api/admin/students', json={
+            'nombre': 'Alumno del primero',
+            'curso': 3,
+        }, headers={'Authorization': 'Bearer ' + first_token})
+        self.assertEqual(created.status_code, 201)
+
+        second_list = self.client.get(
+            '/api/admin/students',
+            headers={'Authorization': 'Bearer ' + second_token},
+        )
+        self.assertEqual(second_list.status_code, 200)
+        self.assertEqual(second_list.get_json()['students'], [])
 
 
 if __name__ == '__main__':

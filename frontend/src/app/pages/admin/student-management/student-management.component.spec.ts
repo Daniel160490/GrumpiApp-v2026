@@ -1,6 +1,7 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { TranslateService } from '@ngx-translate/core';
+import { signal } from '@angular/core';
+import { provideTranslateService, TranslateLoader, TranslateService } from '@ngx-translate/core';
 import { GrumpiService } from '../../../services/grumpi.service';
 import { StudentService } from '../../../services/student.service';
 import { AuthService } from '../../../services/auth.service';
@@ -9,8 +10,10 @@ import { StudentManagementComponent } from './student-management.component';
 
 describe('StudentManagementComponent', () => {
   let component: StudentManagementComponent;
+  let fixture: ComponentFixture<StudentManagementComponent>;
   let studentService: jasmine.SpyObj<StudentService>;
   let authService: jasmine.SpyObj<AuthService>;
+  let staffSessionKey: ReturnType<typeof signal<string | null>>;
 
   const savedStudent: Student = {
     id: 15,
@@ -57,6 +60,10 @@ describe('StudentManagementComponent', () => {
     authService = jasmine.createSpyObj<AuthService>('AuthService', [
       'getStaffCenterId'
     ]);
+    staffSessionKey = signal<string | null>('profesor:7:7:1');
+    Object.defineProperty(authService, 'staffSessionKey', {
+      value: staffSessionKey
+    });
     authService.getStaffCenterId.and.returnValue(7);
     studentService.getAdminStudents.and.returnValue(of([]));
     studentService.createAdminStudent.and.returnValue(of({ student: savedStudent }));
@@ -104,10 +111,17 @@ describe('StudentManagementComponent', () => {
         { provide: StudentService, useValue: studentService },
         { provide: AuthService, useValue: authService },
         { provide: GrumpiService, useValue: { getGrumpis: () => of([]) } },
-        { provide: TranslateService, useValue: { instant: (key: string) => key } }
+        provideTranslateService({
+          loader: {
+            provide: TranslateLoader,
+            useValue: { getTranslation: () => of({}) }
+          }
+        })
       ]
     });
-    component = TestBed.createComponent(StudentManagementComponent).componentInstance;
+    fixture = TestBed.createComponent(StudentManagementComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
   });
 
   it('creates students with the API contract defaults', () => {
@@ -223,6 +237,27 @@ describe('StudentManagementComponent', () => {
     component.assignObjects(draft);
 
     expect(studentService.assignStudentObjects).toHaveBeenCalledWith(15, ['1']);
+  });
+
+  it('clears cached students and reloads when the staff session changes', () => {
+    component.students.set([{
+      ...savedStudent,
+      originalCurso: 3,
+      medallasTexto: '',
+      pinDraft: '',
+      currencyAdjustmentDraft: 1,
+      energyAdjustmentDraft: 1,
+      energyAdjustmentType: 'Agua',
+      inventoryJsonDraft: '[]'
+    }]);
+    studentService.getAdminStudents.calls.reset();
+    studentService.getAdminStudents.and.returnValue(of([]));
+
+    staffSessionKey.set('profesor:9:7:2');
+    TestBed.flushEffects();
+
+    expect(component.students()).toEqual([]);
+    expect(studentService.getAdminStudents).toHaveBeenCalledTimes(1);
   });
 
   it('removes a Grumpi only after confirming and updates the owned collection', () => {

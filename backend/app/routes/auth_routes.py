@@ -105,7 +105,7 @@ def setup_admin():
     nombre = data['nombre']
     email = data['email']
     password = data['password']
-    role = data['rol']
+    role = 'profesor'
     center_id = data.get('center_id')
     if (
         not isinstance(nombre, str)
@@ -116,7 +116,7 @@ def setup_admin():
         or len(email.strip()) > 254
         or not isinstance(password, str)
         or not 6 <= len(password) <= 1024
-        or role not in ('profesor', 'admin')
+        or data['rol'] not in ('profesor', 'admin')
         or center_id is None
         or (
             center_id is not None

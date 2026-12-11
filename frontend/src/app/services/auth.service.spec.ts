@@ -155,4 +155,43 @@ describe('AuthService', () => {
     expect(service.getStudentId()).toBe(4);
     expect(service.hasStudentSession()).toBeTrue();
   });
+
+  it('changes the staff session key and clears previous session state', () => {
+    service.loginAdmin('first@example.test', 'password').subscribe();
+    const first = http.expectOne('http://localhost:5000/api/auth/login');
+    first.flush({
+      access_token: 'first-token',
+      token_type: 'Bearer',
+      expires_in: 3600,
+      user: {
+        id: 8,
+        nombre: 'Primero',
+        email: 'first@example.test',
+        rol: 'profesor',
+        center_id: 7
+      }
+    });
+    const firstKey = service.staffSessionKey();
+    sessionStorage.setItem('studentId', '99');
+    sessionStorage.setItem('isAdmin', 'true');
+
+    service.loginAdmin('second@example.test', 'password').subscribe();
+    const second = http.expectOne('http://localhost:5000/api/auth/login');
+    second.flush({
+      access_token: 'second-token',
+      token_type: 'Bearer',
+      expires_in: 3600,
+      user: {
+        id: 9,
+        nombre: 'Segundo',
+        email: 'second@example.test',
+        rol: 'profesor',
+        center_id: 7
+      }
+    });
+
+    expect(service.staffSessionKey()).not.toBe(firstKey);
+    expect(sessionStorage.getItem('studentId')).toBeNull();
+    expect(sessionStorage.getItem('isAdmin')).toBeNull();
+  });
 });

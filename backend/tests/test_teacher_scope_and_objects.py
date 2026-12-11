@@ -34,7 +34,7 @@ class TeacherScopeAndObjectsTest(unittest.TestCase):
                 'profesor2@example.test',
                 'StrongPassword123!',
                 'profesor',
-                self.center_two_id,
+                self.center_one_id,
             )
             self.teacher_one_id = self.teacher_one.id
             self.teacher_two_id = self.teacher_two.id
@@ -76,7 +76,7 @@ class TeacherScopeAndObjectsTest(unittest.TestCase):
         first = self.create_student(
             self.teacher_one_headers,
             'Alumno Uno',
-            self.center_two_id,
+            self.center_one_id,
         )
         second = self.create_student(
             self.teacher_two_headers,
@@ -92,10 +92,18 @@ class TeacherScopeAndObjectsTest(unittest.TestCase):
             [student['id'] for student in first_list.get_json()['students']],
             [first['id']],
         )
+        compatible_list = self.client.get(
+            '/api/students',
+            headers=self.teacher_one_headers,
+        )
+        self.assertEqual(
+            [student['id'] for student in compatible_list.get_json()],
+            [first['id']],
+        )
         self.assertEqual(first['teacher_id'], self.teacher_one_id)
         self.assertEqual(first['center_id'], self.center_one_id)
         self.assertEqual(second['teacher_id'], self.teacher_two_id)
-        self.assertEqual(second['center_id'], self.center_two_id)
+        self.assertEqual(second['center_id'], self.center_one_id)
 
         cross_get = self.client.get(
             '/api/admin/students/{}'.format(second['id']),
@@ -109,6 +117,34 @@ class TeacherScopeAndObjectsTest(unittest.TestCase):
             headers=self.teacher_one_headers,
         )
         self.assertEqual(cross_update.status_code, 404)
+
+        cross_pin = self.client.put(
+            '/api/admin/students/{}/pin'.format(second['id']),
+            json={'pin': '1234'},
+            headers=self.teacher_one_headers,
+        )
+        self.assertEqual(cross_pin.status_code, 404)
+
+        cross_object_assignment = self.client.post(
+            '/api/admin/students/{}/objects'.format(second['id']),
+            json={'item_ids': ['1']},
+            headers=self.teacher_one_headers,
+        )
+        self.assertEqual(cross_object_assignment.status_code, 404)
+
+        cross_grumpi_assignment = self.client.post(
+            '/api/admin/students/{}/grumpis'.format(second['id']),
+            json={'n_grumpidex': '001'},
+            headers=self.teacher_one_headers,
+        )
+        self.assertEqual(cross_grumpi_assignment.status_code, 404)
+
+        cross_adjustment = self.client.post(
+            '/api/admin/students/{}/adjustments'.format(second['id']),
+            json={'grumpidolares_delta': 1},
+            headers=self.teacher_one_headers,
+        )
+        self.assertEqual(cross_adjustment.status_code, 404)
 
     def test_student_has_unique_link_credentials_and_code_is_required(self):
         student = self.create_student(

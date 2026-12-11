@@ -1,5 +1,5 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { map, Observable, tap } from 'rxjs';
 import { API_BASE_URL } from './api-config';
 
@@ -48,6 +48,16 @@ const SESSION_STORAGE_KEY = 'grumpisAuthSession';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly currentSession = signal<AuthSession | null>(this.restoreSession());
+  readonly staffSessionKey = computed(() => {
+    const session = this.currentSession();
+    if (
+      !session
+      || (session.role !== 'profesor' && session.role !== 'admin')
+    ) {
+      return null;
+    }
+    return `${session.role}:${session.principal.id}:${session.principal.center_id ?? ''}:${session.expiresAt}`;
+  });
   private readonly endpoint = `${API_BASE_URL}/auth`;
 
   constructor(private readonly http: HttpClient) {}
@@ -198,6 +208,8 @@ export class AuthService {
 
   logout(): void {
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    sessionStorage.removeItem('studentId');
+    sessionStorage.removeItem('isAdmin');
     localStorage.removeItem('studentId');
     localStorage.removeItem('isAdmin');
     this.currentSession.set(null);
@@ -224,6 +236,21 @@ export class AuthService {
       role,
       principal
     };
+    const previousSession = this.currentSession();
+    const previousStaffKey = previousSession
+      && (previousSession.role === 'profesor' || previousSession.role === 'admin')
+      ? `${previousSession.role}:${previousSession.principal.id}:${('center_id' in previousSession.principal ? previousSession.principal.center_id : '')}:${previousSession.expiresAt}`
+      : null;
+    const nextStaffKey = role === 'profesor' || role === 'admin'
+      ? `${role}:${principal.id}:${('center_id' in principal ? principal.center_id : '')}:${session.expiresAt}`
+      : null;
+    if (previousStaffKey !== nextStaffKey) {
+      sessionStorage.removeItem('studentId');
+      sessionStorage.removeItem('isAdmin');
+      localStorage.removeItem('studentId');
+      localStorage.removeItem('isAdmin');
+    }
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
     this.currentSession.set(session);
   }

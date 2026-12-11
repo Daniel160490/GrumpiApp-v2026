@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -35,7 +35,7 @@ interface StudentDraft extends Student {
   templateUrl: './student-management.component.html',
   styleUrls: ['./student-management.component.scss']
 })
-export class StudentManagementComponent implements OnInit {
+export class StudentManagementComponent {
   readonly selectedCycle = signal(1);
   readonly cycles = [1, 2, 3, 4, 5, 6];
   readonly energyTypes: EnergyType[] = [...ENERGY_TYPES];
@@ -76,31 +76,55 @@ export class StudentManagementComponent implements OnInit {
   readonly evolutionTargets = signal<Record<number, string>>({});
   readonly isAssigningGrumpi = signal(false);
   readonly evolvingGrumpiId = signal<number | null>(null);
+  private lastStaffSessionKey: string | null = null;
+  private studentLoadGeneration = 0;
 
   constructor(
     private readonly studentService: StudentService,
     private readonly grumpiService: GrumpiService,
     private readonly authService: AuthService,
     private readonly translate: TranslateService
-  ) {}
-
-  ngOnInit(): void {
-    this.loadStudents();
-    this.loadGrumpiCatalog();
-    this.loadObjectCatalog();
+  ) {
+    effect(() => {
+      const sessionKey = this.authService.staffSessionKey();
+      if (sessionKey === this.lastStaffSessionKey) {
+        return;
+      }
+      this.lastStaffSessionKey = sessionKey;
+      this.resetForSession();
+      if (sessionKey !== null) {
+        this.loadStudents();
+        this.loadGrumpiCatalog();
+        this.loadObjectCatalog();
+      }
+    }, { allowSignalWrites: true });
   }
 
   loadStudents(): void {
+    const sessionKey = this.authService.staffSessionKey();
+    const generation = ++this.studentLoadGeneration;
     this.isLoading.set(true);
     this.canRetry.set(false);
     this.errorMessage.set(null);
     this.successMessage.set(null);
     this.studentService.getAdminStudents().subscribe({
       next: students => {
+        if (
+          generation !== this.studentLoadGeneration
+          || sessionKey !== this.authService.staffSessionKey()
+        ) {
+          return;
+        }
         this.students.set(students.map(student => this.toDraft(student)));
         this.isLoading.set(false);
       },
       error: error => {
+        if (
+          generation !== this.studentLoadGeneration
+          || sessionKey !== this.authService.staffSessionKey()
+        ) {
+          return;
+        }
         this.errorMessage.set(this.getErrorMessage(error, 'ADMIN_STUDENTS.ERROR.LOAD'));
         this.canRetry.set(true);
         this.isLoading.set(false);
@@ -576,6 +600,44 @@ export class StudentManagementComponent implements OnInit {
         this.objectCatalogLoading.set(false);
       }
     });
+  }
+
+  private resetForSession(): void {
+    this.studentLoadGeneration++;
+    this.students.set([]);
+    this.selectedCycle.set(1);
+    this.isLoading.set(false);
+    this.canRetry.set(false);
+    this.savingId.set(null);
+    this.adjustingId.set(null);
+    this.savingInventoryId.set(null);
+    this.selectedInventoryStudentId.set(null);
+    this.deletingId.set(null);
+    this.removingGrumpiId.set(null);
+    this.isCreating.set(false);
+    this.isCreateFormOpen.set(false);
+    this.newStudentName.set('');
+    this.newStudentCourse.set(1);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    this.successStudentName.set('');
+    this.personalLinkMessage.set(null);
+    this.catalogGrumpis.set([]);
+    this.catalogLoading.set(false);
+    this.catalogError.set(null);
+    this.selectedGrumpisStudentId.set(null);
+    this.studentGrumpis.set([]);
+    this.loadingGrumpis.set(false);
+    this.grumpisError.set(null);
+    this.selectedSpecies.set('');
+    this.evolutionTargets.set({});
+    this.isAssigningGrumpi.set(false);
+    this.evolvingGrumpiId.set(null);
+    this.objectCatalog.set([]);
+    this.objectCatalogLoading.set(false);
+    this.objectCatalogError.set(null);
+    this.selectedObjectIds.set({});
+    this.assigningObjectsId.set(null);
   }
 
   private createUpdate(student: StudentDraft): AdminStudentWrite | null {
