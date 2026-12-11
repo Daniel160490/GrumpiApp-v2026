@@ -98,6 +98,12 @@ class CentersTest(unittest.TestCase):
                     objetos JSON NOT NULL,
                     rol_encargado BOOLEAN NOT NULL
                 );
+                INSERT INTO students (
+                    nombre, curso, grumpidolares, energias, medallas,
+                    objetos, rol_encargado
+                ) VALUES (
+                    'Alumno legado', 3, 0, '{}', '[]', '[]', 0
+                );
             """)
             connection.close()
 
@@ -122,6 +128,21 @@ class CentersTest(unittest.TestCase):
                         for index in inspector.get_indexes(table_name)
                     }
                     self.assertIn('ix_{}_center_id'.format(table_name), index_names)
+                student_columns = {
+                    column['name']
+                    for column in inspector.get_columns('students')
+                }
+                self.assertTrue({
+                    'teacher_id',
+                    'access_code',
+                    'access_token',
+                }.issubset(student_columns))
+                from app.models.student import StudentModel
+                legacy = StudentModel.query.filter_by(
+                    nombre='Alumno legado'
+                ).one()
+                self.assertTrue(legacy.access_code)
+                self.assertTrue(legacy.access_token)
                 db.session.remove()
                 db.engine.dispose()
 

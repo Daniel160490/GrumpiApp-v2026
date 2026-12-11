@@ -3,7 +3,7 @@ import secrets
 
 from flask import Blueprint, current_app, jsonify, request
 from flask_limiter.util import get_remote_address
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app import db, limiter
 from app.models.admin_user import AdminUserModel
@@ -13,7 +13,7 @@ from app.services.api_errors import APIError
 from app.services.auth_service import (
     ACCESS_TOKEN_MAX_AGE,
     create_access_token,
-    create_first_admin,
+    create_professor,
     verify_password,
 )
 from app.services.student_service import validate_pin_format
@@ -117,6 +117,7 @@ def setup_admin():
         or not isinstance(password, str)
         or not 6 <= len(password) <= 1024
         or role not in ('profesor', 'admin')
+        or center_id is None
         or (
             center_id is not None
             and (type(center_id) is not int or center_id < 1)
@@ -128,8 +129,15 @@ def setup_admin():
             'Los datos de la primera cuenta no cumplen los requisitos.',
         )
 
+    if AdminUserModel.query.filter_by(email=email.strip().lower()).first() is not None:
+        raise APIError(
+            409,
+            'ADMIN_CONFLICT',
+            'Ya existe una cuenta con ese correo.',
+        )
+
     try:
-        created, user = create_first_admin(
+        user = create_professor(
             nombre=nombre,
             email=email,
             password=password,
@@ -142,19 +150,19 @@ def setup_admin():
             'VALIDATION_ERROR',
             str(error),
         )
+    except IntegrityError:
+        db.session.rollback()
+        raise APIError(
+            409,
+            'ADMIN_CONFLICT',
+            'Ya existe una cuenta con ese correo.',
+        )
     except (RuntimeError, SQLAlchemyError):
         current_app.logger.exception('No se pudo completar la configuración inicial')
         raise APIError(
             500,
             'INTERNAL_ERROR',
             'No se pudo completar la configuración inicial.',
-        )
-
-    if not created:
-        raise APIError(
-            409,
-            'ADMIN_ALREADY_EXISTS',
-            'Ya existe una cuenta de profesorado/admin.',
         )
 
     return jsonify({
@@ -169,6 +177,7 @@ def setup_admin():
 @limiter.limit('60 per minute')
 def list_login_students():
     curso = request.args.get('curso')
+    center_id = request.args.get('center_id')
     query = StudentModel.query
     if curso is not None:
         try:
@@ -188,11 +197,32 @@ def list_login_students():
                 {'curso': 'Valor no válido.'},
             )
         query = query.filter_by(curso=curso)
+    if center_id is not None:
+        try:
+            center_id = int(center_id)
+        except ValueError:
+            raise APIError(
+                400,
+                'VALIDATION_ERROR',
+                'center_id debe ser un entero positivo.',
+            )
+        if center_id < 1:
+            raise APIError(
+                400,
+                'VALIDATION_ERROR',
+                'center_id debe ser un entero positivo.',
+            )
+        query = query.filter_by(center_id=center_id)
 
     students = query.order_by(StudentModel.curso, StudentModel.nombre, StudentModel.id).all()
     return jsonify({
         'students': [
-            {'id': student.id, 'nombre': student.nombre, 'curso': student.curso}
+            {
+                'id': student.id,
+                'nombre': student.nombre,
+                'curso': student.curso,
+                'center_id': student.center_id,
+            }
             for student in students
         ]
     }), 200
@@ -233,6 +263,59 @@ def student_quick_login():
     )
     if student is None or credential is None or not verify_password(credential.pin_hash, data['pin']):
         raise APIError(401, 'UNAUTHORIZED', 'ID de alumno o PIN incorrectos.')
+
+    token = create_access_token('student', student.id, 'student')
+    return jsonify({
+        'access_token': token,
+        'token_type': 'Bearer',
+        'expires_in': ACCESS_TOKEN_MAX_AGE,
+        'student': student.to_dict(),
+    }), 200
+
+
+@auth_bp.route('/students/link-login', methods=['POST'])
+@limiter.limit('5 per 15 minutes', key_func=_student_login_rate_key)
+def student_link_login():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or set(data) != {
+        'student_id',
+        'access_token',
+        'access_code',
+    }:
+        raise APIError(
+            400,
+            'VALIDATION_ERROR',
+            'El cuerpo debe incluir student_id, access_token y access_code.',
+        )
+
+    student_id = data['student_id']
+    access_token = data['access_token']
+    access_code = data['access_code']
+    if (
+        type(student_id) is not int
+        or student_id < 1
+        or not isinstance(access_token, str)
+        or not access_token
+        or not isinstance(access_code, str)
+        or not access_code
+    ):
+        raise APIError(
+            400,
+            'VALIDATION_ERROR',
+            'Los datos del enlace no tienen un formato válido.',
+        )
+
+    student = db.session.get(StudentModel, student_id)
+    if (
+        student is None
+        or not secrets.compare_digest(student.access_token or '', access_token)
+        or not secrets.compare_digest(student.access_code or '', access_code)
+    ):
+        raise APIError(
+            401,
+            'UNAUTHORIZED',
+            'El enlace o el código del alumno no es válido.',
+        )
 
     token = create_access_token('student', student.id, 'student')
     return jsonify({

@@ -11,7 +11,7 @@ ADMIN_EMAIL = 'admin@example.test'
 ADMIN_PASSWORD = 'StrongAdminPass123!'
 
 
-def new_student_payload(nombre='Ana García', curso=3):
+def new_student_payload(nombre='Ana García', curso=3, center_id=1):
     return {
         'nombre': nombre,
         'curso': curso,
@@ -20,6 +20,7 @@ def new_student_payload(nombre='Ana García', curso=3):
         'medallas': [],
         'objetos': [],
         'rol_encargado': False,
+        'center_id': center_id,
     }
 
 
@@ -138,7 +139,7 @@ class AdminAuthRoutesTest(unittest.TestCase):
             self.assertTrue(credential.pin_hash.startswith('scrypt:'))
 
         roster = self.client.get('/api/auth/students?curso=3').get_json()['students']
-        self.assertEqual(set(roster[0]), {'id', 'nombre', 'curso'})
+        self.assertEqual(set(roster[0]), {'id', 'nombre', 'curso', 'center_id'})
 
         login = self.client.post('/api/auth/students/quick-login', json={
             'student_id': self.student_id,

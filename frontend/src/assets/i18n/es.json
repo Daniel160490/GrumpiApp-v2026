@@ -73,6 +73,10 @@
     "CHOOSE_COURSE": "Elige tu curso",
     "COURSE": "{{ course }}º de Primaria",
     "STAFF_LINK": "Acceso de profesor/a",
+    "ADD_TEACHER": "Dar de alta otro profesor/a",
+    "LINK_CODE": "Código asignado al alumno",
+    "LINK_CODE_PLACEHOLDER": "Introduce el código personal",
+    "VERIFY_LINK": "Entrar con enlace",
     "CHOOSE_STUDENT": "Elige tu nombre",
     "NO_STUDENTS": "Todavía no hay alumnos en este curso.",
     "PIN_PROMPT": "Introduce el PIN de {{ name }}",
@@ -122,7 +126,9 @@
     "ERROR": {
       "CONNECTION": "No se pudo conectar con el servidor.",
       "INVALID_PIN": "El PIN no es correcto. Inténtalo de nuevo.",
+      "INVALID_LINK": "El enlace o el código no son válidos.",
       "LOAD_STUDENTS": "No se pudo cargar la lista de alumnos.",
+      "LINK_CODE_REQUIRED": "Introduce el código asignado al alumno.",
       "PERSONAL_LINK": "Este enlace no corresponde al centro seleccionado.",
       "RATE_LIMIT": "Demasiados intentos. Espera un momento antes de volver a probar."
     }
@@ -172,6 +178,7 @@
     "PIN_PLACEHOLDER": "PIN de 4 dígitos",
     "PIN_FOR": "PIN de {{ name }}",
     "SAVE_PIN": "Guardar PIN",
+    "EDIT_STUDENT": "Editar datos del alumno",
     "PERSONAL_LINK": "Copiar enlace personal",
     "HIDE_GRUMPIS": "Ocultar colección",
     "MANAGE_GRUMPIS": "Gestionar Grumpis",
@@ -202,6 +209,8 @@
     "OBJECTS_TITLE": "Objetos de {{ name }}",
     "OBJECTS_HELP": "Introduce un objeto JSON o una lista JSON para reemplazar el inventario.",
     "SAVE_OBJECTS": "Guardar objetos",
+    "LOADING_OBJECTS": "Cargando objetos…",
+    "ASSIGN_OBJECTS": "Asignar objetos seleccionados",
     "CONFIRM_DELETE": "¿Eliminar a {{ name }}? Esta acción no se puede deshacer.",
     "CONFIRM_REMOVE_GRUMPI": "¿Quitar a {{ name }} de la colección de {{ student }}?",
     "ERROR": {
@@ -230,6 +239,7 @@
       "REMOVE_GRUMPI": "No se pudo quitar el Grumpi.",
       "SAVE": "No se pudieron guardar los cambios.",
       "SAVE_OBJECTS": "No se pudo guardar el inventario.",
+      "ASSIGN_OBJECTS": "No se pudieron asignar los objetos.",
       "SESSION": "La sesión ha caducado. Inicia sesión de nuevo."
     },
     "SUCCESS": {

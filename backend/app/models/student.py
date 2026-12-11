@@ -1,3 +1,5 @@
+import secrets
+
 from app import db
 
 
@@ -33,6 +35,24 @@ class StudentModel(db.Model):
     medallas = db.Column(db.JSON, nullable=False, default=list)
     objetos = db.Column(db.JSON, nullable=False, default=list)
     rol_encargado = db.Column(db.Boolean, nullable=False, default=False)
+    teacher_id = db.Column(
+        db.Integer,
+        db.ForeignKey('admin_users.id', ondelete='RESTRICT'),
+        nullable=True,
+        index=True,
+    )
+    access_code = db.Column(
+        db.String(12),
+        unique=True,
+        index=True,
+        default=lambda: secrets.token_urlsafe(8),
+    )
+    access_token = db.Column(
+        db.String(64),
+        unique=True,
+        index=True,
+        default=lambda: secrets.token_urlsafe(32),
+    )
     center_id = db.Column(
         db.Integer,
         db.ForeignKey('centers.id', ondelete='RESTRICT'),
@@ -40,6 +60,7 @@ class StudentModel(db.Model):
         index=True,
     )
     center = db.relationship('CenterModel', back_populates='students')
+    teacher = db.relationship('AdminUserModel', back_populates='students')
     credential = db.relationship(
         'StudentCredentialModel',
         back_populates='student',
@@ -67,3 +88,12 @@ class StudentModel(db.Model):
             'rol_encargado': self.rol_encargado,
             'center_id': self.center_id,
         }
+
+    def to_admin_dict(self):
+        data = self.to_dict()
+        data.update({
+            'teacher_id': self.teacher_id,
+            'access_code': self.access_code,
+            'access_token': self.access_token,
+        })
+        return data

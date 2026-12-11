@@ -8,6 +8,7 @@ from app.models.grumpi import GrumpiModel
 from app.models.student import ENERGY_TYPES, StudentModel
 from app.models.student_grumpi import StudentGrumpiModel
 from app.services.api_errors import APIError
+from app.services.auth_service import generate_student_access_credentials
 
 
 _STUDENT_FIELDS = {
@@ -216,6 +217,9 @@ def normalize_student_payload(data, mode):
         }
     if mode == 'create':
         normalized['objetos'] = []
+        access_code, access_token = generate_student_access_credentials()
+        normalized['access_code'] = access_code
+        normalized['access_token'] = access_token
     if 'nombre' in data:
         normalized['nombre'] = nombre.strip()
     if 'curso' in data:

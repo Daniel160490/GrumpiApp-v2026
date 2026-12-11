@@ -20,6 +20,11 @@ class AdminUserModel(db.Model):
         index=True,
     )
     center = db.relationship('CenterModel', back_populates='admins')
+    students = db.relationship(
+        'StudentModel',
+        back_populates='teacher',
+        order_by='StudentModel.id',
+    )
 
     def to_dict(self):
         return {

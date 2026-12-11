@@ -73,6 +73,10 @@
     "CHOOSE_COURSE": "Choose your grade",
     "COURSE": "Grade {{ course }}",
     "STAFF_LINK": "Teacher access",
+    "ADD_TEACHER": "Register another teacher",
+    "LINK_CODE": "Assigned student code",
+    "LINK_CODE_PLACEHOLDER": "Enter the personal code",
+    "VERIFY_LINK": "Enter with link",
     "CHOOSE_STUDENT": "Choose your name",
     "NO_STUDENTS": "There are no students in this grade yet.",
     "PIN_PROMPT": "Enter {{ name }}'s PIN",
@@ -122,7 +126,9 @@
     "ERROR": {
       "CONNECTION": "Could not connect to the server.",
       "INVALID_PIN": "The PIN is incorrect. Please try again.",
+      "INVALID_LINK": "The link or code is invalid.",
       "LOAD_STUDENTS": "Could not load the student list.",
+      "LINK_CODE_REQUIRED": "Enter the student's assigned code.",
       "PERSONAL_LINK": "This link does not belong to the selected school.",
       "RATE_LIMIT": "Too many attempts. Please wait before trying again."
     }
@@ -172,6 +178,7 @@
     "PIN_PLACEHOLDER": "4-digit PIN",
     "PIN_FOR": "{{ name }}'s PIN",
     "SAVE_PIN": "Save PIN",
+    "EDIT_STUDENT": "Edit student details",
     "PERSONAL_LINK": "Copy personal link",
     "HIDE_GRUMPIS": "Hide collection",
     "MANAGE_GRUMPIS": "Manage Grumpis",
@@ -202,6 +209,8 @@
     "OBJECTS_TITLE": "{{ name }}'s items",
     "OBJECTS_HELP": "Enter a JSON object or array to replace the inventory.",
     "SAVE_OBJECTS": "Save items",
+    "LOADING_OBJECTS": "Loading items…",
+    "ASSIGN_OBJECTS": "Assign selected items",
     "CONFIRM_DELETE": "Delete {{ name }}? This action cannot be undone.",
     "CONFIRM_REMOVE_GRUMPI": "Remove {{ name }} from {{ student }}'s collection?",
     "ERROR": {
@@ -230,6 +239,7 @@
       "REMOVE_GRUMPI": "Could not remove the Grumpi.",
       "SAVE": "Could not save the changes.",
       "SAVE_OBJECTS": "Could not save the inventory.",
+      "ASSIGN_OBJECTS": "Could not assign the items.",
       "SESSION": "Your session has expired. Please sign in again."
     },
     "SUCCESS": {

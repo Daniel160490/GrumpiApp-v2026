@@ -76,207 +76,162 @@
     {{ 'ADMIN_STUDENTS.EMPTY' | translate: { course: selectedCycle() } }}
   </p>
 
-  <div *ngIf="!isLoading() && filteredStudents().length > 0" class="table-wrapper">
-    <table>
-      <thead>
-        <tr>
-          <th>{{ 'ADMIN_STUDENTS.NAME' | translate }}</th>
-          <th>{{ 'ADMIN_STUDENTS.COURSE' | translate }}</th>
-          <th>{{ 'ADMIN_STUDENTS.CURRENCY' | translate }}</th>
-          <th>{{ 'ADMIN_STUDENTS.ENERGIES' | translate }}</th>
-          <th>{{ 'ADMIN_STUDENTS.MEDALS' | translate }}</th>
-          <th>{{ 'ADMIN_STUDENTS.CARETAKER' | translate }}</th>
-          <th>{{ 'ADMIN_STUDENTS.PIN' | translate }}</th>
-          <th>{{ 'ADMIN_STUDENTS.GRUMPIS' | translate }}</th>
-          <th>{{ 'ADMIN_STUDENTS.ACTIONS' | translate }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <ng-container *ngFor="let student of filteredStudents()">
-          <tr>
-            <td>
-              <input
-                type="text"
-                [(ngModel)]="student.nombre"
-                [name]="'nombre-' + student.id"
-                maxlength="100"
-                class="name-input"
-                [attr.aria-label]="'ADMIN_STUDENTS.NAME_FOR' | translate: { name: student.nombre }">
-            </td>
-            <td>
-              <select [(ngModel)]="student.curso" [name]="'curso-' + student.id"
-                      [attr.aria-label]="'ADMIN_STUDENTS.COURSE' | translate">
-                <option *ngFor="let cycle of cycles" [ngValue]="cycle">{{ cycle }}º</option>
-              </select>
-            </td>
-            <td>
-              <div class="currency-editor">
-                <img src="assets/grumpidolar/MONEDA_GRUMPI_CARA.png" alt="" appImageFallback>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  [(ngModel)]="student.grumpidolares"
-                  [name]="'grumpidolares-' + student.id"
-                  class="small-input"
-                  [attr.aria-label]="'ADMIN_STUDENTS.CURRENCY' | translate">
-              </div>
-            </td>
-            <td>
-              <details class="energy-editor">
-                <summary>{{ 'ADMIN_STUDENTS.ENERGY_TOTAL' | translate: { total: energyTotal(student) } }}</summary>
-                <div class="energy-inputs">
-                  <label *ngFor="let energy of energyTypes">
-                    <img [src]="getEnergyIconPath(energy)" [alt]="energy" appImageFallback>
-                    {{ energy | translate }}
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      [(ngModel)]="student.energias[energy]"
-                      [name]="'energy-' + student.id + '-' + energy"
-                      [attr.aria-label]="'ADMIN_STUDENTS.ENERGY_FOR' | translate: { energy: (energy | translate) }">
-                  </label>
-                </div>
-              </details>
-            </td>
-            <td>
-              <input
-                type="text"
-                [(ngModel)]="student.medallasTexto"
-                [name]="'medallas-' + student.id"
-                class="medals-input"
-                [attr.aria-label]="'ADMIN_STUDENTS.MEDALS' | translate">
-            </td>
-            <td>
-              <input
-                type="checkbox"
-                [(ngModel)]="student.rol_encargado"
-                [name]="'encargado-' + student.id"
-                [attr.aria-label]="'ADMIN_STUDENTS.CARETAKER_FOR' | translate: { name: student.nombre }">
-            </td>
-            <td>
-              <div class="pin-editor">
-                <input
-                  type="password"
-                  inputmode="numeric"
-                  autocomplete="new-password"
-                  maxlength="4"
-                  pattern="[0-9]{4}"
-                  [(ngModel)]="student.pinDraft"
-                  [name]="'pin-' + student.id"
-                  [placeholder]="'ADMIN_STUDENTS.PIN_PLACEHOLDER' | translate"
-                  [attr.aria-label]="'ADMIN_STUDENTS.PIN_FOR' | translate: { name: student.nombre }">
-                <button
-                  class="btn-secondary"
-                  type="button"
-                  [disabled]="savingId() === student.id"
-                  (click)="savePin(student)">
-                  {{ 'ADMIN_STUDENTS.SAVE_PIN' | translate }}
-                </button>
-              </div>
-            </td>
-            <td>
-              <button
-                class="btn-secondary"
-                type="button"
-                [attr.aria-expanded]="selectedGrumpisStudentId() === student.id"
-                (click)="toggleStudentGrumpis(student.id)">
-                {{ (selectedGrumpisStudentId() === student.id ? 'ADMIN_STUDENTS.HIDE_GRUMPIS' : 'ADMIN_STUDENTS.MANAGE_GRUMPIS') | translate }}
-              </button>
-            </td>
-            <td class="action-cell">
-              <details class="adjustment-editor">
-                <summary>{{ 'ADMIN_STUDENTS.ADJUSTMENTS' | translate }}</summary>
-                <label>
-                  {{ 'ADMIN_STUDENTS.CURRENCY_ADJUSTMENT' | translate }}
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    [(ngModel)]="student.currencyAdjustmentDraft"
-                    [name]="'currency-adjustment-' + student.id">
-                </label>
-                <div class="adjustment-buttons">
-                  <button
-                    class="btn-secondary"
-                    type="button"
-                    [disabled]="adjustingId() !== null"
-                    (click)="adjustBalance(student, 'currency', 1)">
-                    {{ 'ADMIN_STUDENTS.ADD' | translate }}
-                  </button>
-                  <button
-                    class="btn-secondary"
-                    type="button"
-                    [disabled]="adjustingId() !== null"
-                    (click)="adjustBalance(student, 'currency', -1)">
-                    {{ 'ADMIN_STUDENTS.SUBTRACT' | translate }}
-                  </button>
-                </div>
-                <label>
-                  {{ 'ADMIN_STUDENTS.ENERGY_ADJUSTMENT' | translate }}
-                  <select
-                    [(ngModel)]="student.energyAdjustmentType"
-                    [name]="'energy-adjustment-type-' + student.id">
-                    <option *ngFor="let energy of energyTypes" [ngValue]="energy">{{ energy | translate }}</option>
-                  </select>
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    [(ngModel)]="student.energyAdjustmentDraft"
-                    [name]="'energy-adjustment-amount-' + student.id">
-                </label>
-                <div class="adjustment-buttons">
-                  <button
-                    class="btn-secondary"
-                    type="button"
-                    [disabled]="adjustingId() !== null"
-                    (click)="adjustBalance(student, 'energy', 1)">
-                    {{ 'ADMIN_STUDENTS.ADD' | translate }}
-                  </button>
-                  <button
-                    class="btn-secondary"
-                    type="button"
-                    [disabled]="adjustingId() !== null"
-                    (click)="adjustBalance(student, 'energy', -1)">
-                    {{ 'ADMIN_STUDENTS.SUBTRACT' | translate }}
-                  </button>
-                </div>
-              </details>
-              <button
-                class="btn-secondary"
-                type="button"
-                (click)="copyPersonalLink(student)">
-                {{ 'ADMIN_STUDENTS.PERSONAL_LINK' | translate }}
-              </button>
-              <button
-                class="btn-secondary"
-                type="button"
-                [attr.aria-expanded]="selectedInventoryStudentId() === student.id"
-                (click)="toggleInventory(student)">
-                {{ 'ADMIN_STUDENTS.MANAGE_OBJECTS' | translate }}
-              </button>
-              <button
-                class="btn-save"
-                type="button"
-                [disabled]="savingId() === student.id"
-                (click)="save(student)">
-                {{ (savingId() === student.id ? 'ADMIN_STUDENTS.SAVING' : 'ADMIN_STUDENTS.SAVE') | translate }}
-              </button>
-              <button
-                class="btn-delete"
-                type="button"
-                [disabled]="deletingId() === student.id"
-                (click)="deleteStudent(student)">
-                {{ (deletingId() === student.id ? 'ADMIN_STUDENTS.DELETING' : 'ADMIN_STUDENTS.DELETE') | translate }}
-              </button>
-            </td>
-          </tr>
+  <div *ngIf="!isLoading() && filteredStudents().length > 0" class="student-list">
+    <article *ngFor="let student of filteredStudents()" class="student-card">
+      <header class="student-card-header">
+        <div>
+          <h2>{{ student.nombre }}</h2>
+          <p>{{ 'ADMIN_STUDENTS.COURSE' | translate }} {{ student.curso }}º</p>
+        </div>
+        <span class="student-balance">
+          <img src="assets/grumpidolar/MONEDA_GRUMPI_CARA.png" alt="" appImageFallback>
+          {{ student.grumpidolares }}
+        </span>
+      </header>
 
-          <tr *ngIf="selectedGrumpisStudentId() === student.id" class="collection-row">
-            <td colspan="9">
-              <section class="collection-panel">
+      <div class="student-summary">
+        <span>{{ 'ADMIN_STUDENTS.ENERGY_TOTAL' | translate: { total: energyTotal(student) } }}</span>
+        <span>{{ 'ADMIN_STUDENTS.MEDALS' | translate }}: {{ student.medallas.length }}</span>
+        <span>{{ student.rol_encargado ? ('ADMIN_STUDENTS.CARETAKER' | translate) : '-' }}</span>
+      </div>
+
+      <details class="student-editor">
+        <summary>{{ 'ADMIN_STUDENTS.EDIT_STUDENT' | translate }}</summary>
+        <div class="editor-grid">
+          <label>
+            {{ 'ADMIN_STUDENTS.NAME' | translate }}
+            <input
+              type="text"
+              [(ngModel)]="student.nombre"
+              [name]="'nombre-' + student.id"
+              maxlength="100">
+          </label>
+          <label>
+            {{ 'ADMIN_STUDENTS.COURSE' | translate }}
+            <select [(ngModel)]="student.curso" [name]="'curso-' + student.id">
+              <option *ngFor="let cycle of cycles" [ngValue]="cycle">{{ cycle }}º</option>
+            </select>
+          </label>
+          <label>
+            {{ 'ADMIN_STUDENTS.CURRENCY' | translate }}
+            <input
+              type="number"
+              min="0"
+              step="1"
+              [(ngModel)]="student.grumpidolares"
+              [name]="'grumpidolares-' + student.id">
+          </label>
+          <label>
+            {{ 'ADMIN_STUDENTS.MEDALS' | translate }}
+            <input
+              type="text"
+              [(ngModel)]="student.medallasTexto"
+              [name]="'medallas-' + student.id">
+          </label>
+          <label class="checkbox-field">
+            <input
+              type="checkbox"
+              [(ngModel)]="student.rol_encargado"
+              [name]="'encargado-' + student.id">
+            {{ 'ADMIN_STUDENTS.CARETAKER' | translate }}
+          </label>
+        </div>
+        <div class="energy-inputs">
+          <label *ngFor="let energy of energyTypes">
+            <img [src]="getEnergyIconPath(energy)" [alt]="energy" appImageFallback>
+            {{ energy | translate }}
+            <input
+              type="number"
+              min="0"
+              step="1"
+              [(ngModel)]="student.energias[energy]"
+              [name]="'energy-' + student.id + '-' + energy">
+          </label>
+        </div>
+      </details>
+
+      <div class="student-actions">
+        <button class="btn-save" type="button" [disabled]="savingId() === student.id" (click)="save(student)">
+          {{ 'ADMIN_STUDENTS.SAVE' | translate }}
+        </button>
+        <button class="btn-secondary" type="button" (click)="copyPersonalLink(student)">
+          {{ 'ADMIN_STUDENTS.PERSONAL_LINK' | translate }}
+        </button>
+        <button class="btn-secondary" type="button" [attr.aria-expanded]="selectedInventoryStudentId() === student.id" (click)="toggleInventory(student)">
+          {{ 'ADMIN_STUDENTS.MANAGE_OBJECTS' | translate }}
+        </button>
+        <button class="btn-secondary" type="button" [attr.aria-expanded]="selectedGrumpisStudentId() === student.id" (click)="toggleStudentGrumpis(student.id)">
+          {{ 'ADMIN_STUDENTS.MANAGE_GRUMPIS' | translate }}
+        </button>
+        <button class="btn-delete" type="button" [disabled]="deletingId() === student.id" (click)="deleteStudent(student)">
+          {{ 'ADMIN_STUDENTS.DELETE' | translate }}
+        </button>
+      </div>
+
+      <details class="adjustment-editor">
+        <summary>{{ 'ADMIN_STUDENTS.ADJUSTMENTS' | translate }}</summary>
+        <div class="adjustment-grid">
+          <label>
+            {{ 'ADMIN_STUDENTS.CURRENCY_ADJUSTMENT' | translate }}
+            <input type="number" min="1" step="1" [(ngModel)]="student.currencyAdjustmentDraft" [name]="'currency-adjustment-' + student.id">
+          </label>
+          <div class="adjustment-buttons">
+            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null" (click)="adjustBalance(student, 'currency', 1)">{{ 'ADMIN_STUDENTS.ADD' | translate }}</button>
+            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null" (click)="adjustBalance(student, 'currency', -1)">{{ 'ADMIN_STUDENTS.SUBTRACT' | translate }}</button>
+          </div>
+          <label>
+            {{ 'ADMIN_STUDENTS.ENERGY_ADJUSTMENT' | translate }}
+            <select [(ngModel)]="student.energyAdjustmentType" [name]="'energy-adjustment-type-' + student.id">
+              <option *ngFor="let energy of energyTypes" [ngValue]="energy">{{ energy | translate }}</option>
+            </select>
+            <input type="number" min="1" step="1" [(ngModel)]="student.energyAdjustmentDraft" [name]="'energy-adjustment-amount-' + student.id">
+          </label>
+          <div class="adjustment-buttons">
+            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null" (click)="adjustBalance(student, 'energy', 1)">{{ 'ADMIN_STUDENTS.ADD' | translate }}</button>
+            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null" (click)="adjustBalance(student, 'energy', -1)">{{ 'ADMIN_STUDENTS.SUBTRACT' | translate }}</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="pin-editor">
+        <input
+          type="password"
+          inputmode="numeric"
+          autocomplete="new-password"
+          maxlength="4"
+          pattern="[0-9]{4}"
+          [(ngModel)]="student.pinDraft"
+          [name]="'pin-' + student.id"
+          [placeholder]="'ADMIN_STUDENTS.PIN_PLACEHOLDER' | translate">
+        <button class="btn-secondary" type="button" [disabled]="savingId() === student.id" (click)="savePin(student)">
+          {{ 'ADMIN_STUDENTS.SAVE_PIN' | translate }}
+        </button>
+      </div>
+
+      <section *ngIf="selectedInventoryStudentId() === student.id" class="collection-panel object-panel">
+        <h3>{{ 'ADMIN_STUDENTS.OBJECTS_TITLE' | translate: { name: student.nombre } }}</h3>
+        <p *ngIf="objectCatalogLoading()" class="status-message">{{ 'ADMIN_STUDENTS.LOADING_OBJECTS' | translate }}</p>
+        <p *ngIf="objectCatalogError() as error" class="error-state">{{ error | translate }}</p>
+        <div class="object-options">
+          <label *ngFor="let item of objectCatalog()" class="object-option">
+            <input
+              type="checkbox"
+              [checked]="isObjectSelected(student.id, item.id)"
+              (change)="toggleObjectSelection(student.id, item.id)">
+            <span>{{ item.name }}</span>
+            <small>{{ item.description }}</small>
+          </label>
+        </div>
+        <button
+          class="btn-save"
+          type="button"
+          [disabled]="!hasSelectedObjects(student.id) || assigningObjectsId() === student.id"
+          (click)="assignObjects(student)">
+          {{ 'ADMIN_STUDENTS.ASSIGN_OBJECTS' | translate }}
+        </button>
+      </section>
+
+      <section *ngIf="selectedGrumpisStudentId() === student.id" class="collection-panel">
                 <h3>{{ 'ADMIN_STUDENTS.COLLECTION_TITLE' | translate: { name: student.nombre } }}</h3>
                 <p *ngIf="loadingGrumpis()" class="status-message" role="status">
                   {{ 'ADMIN_STUDENTS.LOADING_GRUMPIS' | translate }}
@@ -359,35 +314,8 @@
                     </button>
                   </li>
                 </ul>
-              </section>
-            </td>
-          </tr>
-
-          <tr *ngIf="selectedInventoryStudentId() === student.id" class="inventory-row">
-            <td colspan="9">
-              <section class="collection-panel inventory-editor">
-                <h3>{{ 'ADMIN_STUDENTS.OBJECTS_TITLE' | translate: { name: student.nombre } }}</h3>
-                <p>{{ 'ADMIN_STUDENTS.OBJECTS_HELP' | translate }}</p>
-                <textarea
-                  [(ngModel)]="student.inventoryJsonDraft"
-                  [name]="'inventory-' + student.id"
-                  rows="6"
-                  spellcheck="false"
-                  [attr.aria-label]="'ADMIN_STUDENTS.OBJECTS_TITLE' | translate: { name: student.nombre }">
-                </textarea>
-                <button
-                  class="btn-save"
-                  type="button"
-                  [disabled]="savingInventoryId() === student.id"
-                  (click)="saveInventory(student)">
-                  {{ (savingInventoryId() === student.id ? 'ADMIN_STUDENTS.SAVING' : 'ADMIN_STUDENTS.SAVE_OBJECTS') | translate }}
-                </button>
-              </section>
-            </td>
-          </tr>
-        </ng-container>
-      </tbody>
-    </table>
+      </section>
+    </article>
   </div>
 </div>
 </main>

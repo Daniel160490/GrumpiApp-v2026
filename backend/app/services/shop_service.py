@@ -124,40 +124,63 @@ def purchase_shop_item(student_id, item_id):
         )
 
 
-def _add_shop_item(inventory, item):
+def assign_objects_to_student(student, item_ids):
+    items = []
+    for item_id in item_ids:
+        item = _SHOP_ITEMS_BY_ID.get(item_id.strip())
+        if item is None:
+            raise APIError(404, 'ITEM_NOT_FOUND', 'El objeto no existe.')
+        items.append(item)
+
+    inventory = _normalize_inventory(student.objetos)
+    for item in items:
+        for entry in inventory:
+            if str(entry.get('id')) == item['id']:
+                entry['nombre'] = item['name']
+                entry['cantidad'] = entry.get('cantidad', 0) + 1
+                break
+        else:
+            inventory.append({
+                'id': item['id'],
+                'nombre': item['name'],
+                'cantidad': 1,
+            })
+    student.objetos = inventory
+
+
+def _normalize_inventory(inventory):
     if inventory is None:
-        inventory = []
+        return []
     if isinstance(inventory, dict):
-        items = []
+        result = []
         for item_id, value in inventory.items():
-            if isinstance(value, dict):
-                entry = dict(value)
-                entry.setdefault('id', item_id)
-            else:
-                entry = {'id': item_id, 'cantidad': value}
-            items.append(entry)
-    elif isinstance(inventory, list):
-        items = [
-            dict(value) if isinstance(value, dict) else value
+            entry = dict(value) if isinstance(value, dict) else {'cantidad': value}
+            entry.setdefault('id', item_id)
+            result.append(entry)
+        return result
+    if isinstance(inventory, list):
+        return [
+            dict(value) if isinstance(value, dict) else {
+                'id': value,
+                'cantidad': 1,
+            }
             for value in inventory
         ]
-    else:
-        raise APIError(
-            409,
-            'INVALID_INVENTORY',
-            'No se puede comprar porque el inventario del alumno no es válido.',
-        )
+    raise APIError(
+        409,
+        'INVALID_INVENTORY',
+        'El inventario del alumno no es válido.',
+    )
 
-    for index, value in enumerate(items):
-        if not isinstance(value, dict) or str(value.get('id')) != item['id']:
+
+def _add_shop_item(inventory, item):
+    items = _normalize_inventory(inventory)
+    for entry in items:
+        if str(entry.get('id')) != item['id']:
             continue
-        quantity = value.get('cantidad', 0)
-        if type(quantity) is int and quantity >= 0:
-            updated = dict(value)
-            updated['nombre'] = item['name']
-            updated['cantidad'] = quantity + 1
-            items[index] = updated
-            return items
+        entry['nombre'] = item['name']
+        entry['cantidad'] = entry.get('cantidad', 0) + 1
+        return items
 
     items.append({
         'id': item['id'],

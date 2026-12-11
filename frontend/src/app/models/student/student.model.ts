@@ -26,6 +26,9 @@ export interface Student {
   objetos: unknown[] | Record<string, unknown>;
   rol_encargado: boolean;
   center_id: number | null;
+  teacher_id?: number | null;
+  access_code?: string | null;
+  access_token?: string | null;
 }
 
 export interface AdminStudentWrite {

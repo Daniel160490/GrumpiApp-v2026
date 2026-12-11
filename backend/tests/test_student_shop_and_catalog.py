@@ -36,7 +36,7 @@ class StudentShopAndCatalogTest(unittest.TestCase):
         }
         created = self.client.post(
             '/api/admin/students',
-            json={'nombre': 'Ada', 'curso': 4},
+            json={'nombre': 'Ada', 'curso': 4, 'center_id': 1},
             headers=self.admin_headers,
         )
         self.student_id = created.get_json()['student']['id']
@@ -327,6 +327,7 @@ class StudentShopAndCatalogTest(unittest.TestCase):
             created = self.client.post(path, json={
                 'nombre': 'Alumno {}'.format(path.endswith('/')),
                 'curso': 2,
+                'center_id': 1,
             }, headers=self.admin_headers)
             self.assertEqual(created.status_code, 201)
 
@@ -334,6 +335,7 @@ class StudentShopAndCatalogTest(unittest.TestCase):
             created = self.client.post(path, json={
                 'nombre': 'Admin alumno {}'.format(path.endswith('/')),
                 'curso': 2,
+                'center_id': 1,
             }, headers=self.admin_headers)
             self.assertEqual(created.status_code, 201)
 

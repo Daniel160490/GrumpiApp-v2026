@@ -126,4 +126,33 @@ describe('AuthService', () => {
     expect(service.hasStudentSession()).toBeTrue();
     expect(service.hasStaffSession()).toBeFalse();
   });
+
+  it('authenticates a personal student link with its token and code', () => {
+    service.linkLogin(4, 'personal-token', 'student-code').subscribe();
+
+    const request = http.expectOne(
+      'http://localhost:5000/api/auth/students/link-login'
+    );
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      student_id: 4,
+      access_token: 'personal-token',
+      access_code: 'student-code'
+    });
+    request.flush({
+      access_token: 'student-session-token',
+      token_type: 'Bearer',
+      expires_in: 3600,
+      student: {
+        id: 4,
+        nombre: 'Ada',
+        curso: 2,
+        rol_encargado: false,
+        center_id: 7
+      }
+    });
+
+    expect(service.getStudentId()).toBe(4);
+    expect(service.hasStudentSession()).toBeTrue();
+  });
 });

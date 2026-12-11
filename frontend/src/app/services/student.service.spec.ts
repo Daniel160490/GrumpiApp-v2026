@@ -140,4 +140,19 @@ describe('StudentService', () => {
     expect(removal.request.method).toBe('DELETE');
     removal.flush(null);
   });
+
+  it('loads the object catalog and assigns selected objects', () => {
+    service.getObjects().subscribe(objects => expect(objects).toEqual([]));
+    const catalog = http.expectOne('http://localhost:5000/api/objects');
+    expect(catalog.request.method).toBe('GET');
+    catalog.flush({ objects: [] });
+
+    service.assignStudentObjects(12, ['1', '2']).subscribe();
+    const assignment = http.expectOne(
+      'http://localhost:5000/api/admin/students/12/objects'
+    );
+    expect(assignment.request.method).toBe('POST');
+    expect(assignment.request.body).toEqual({ item_ids: ['1', '2'] });
+    assignment.flush({ student: {} });
+  });
 });

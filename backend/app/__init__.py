@@ -48,6 +48,7 @@ def create_app(config_overrides=None):
     from app.routes.center_routes import center_bp
     from app.routes.student_routes import student_bp
     from app.routes.grumpi_routes import grumpi_bp
+    from app.routes.object_routes import object_bp
     from app.routes.shop_routes import shop_bp
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
@@ -55,10 +56,11 @@ def create_app(config_overrides=None):
     app.register_blueprint(center_bp, url_prefix='/api/centers')
     app.register_blueprint(student_bp, url_prefix='/api/students')
     app.register_blueprint(grumpi_bp, url_prefix='/api/grumpis')
+    app.register_blueprint(object_bp, url_prefix='/api/objects')
     app.register_blueprint(shop_bp, url_prefix='/api/shop')
 
     from app.services.api_errors import APIError
-    from app.services.auth_service import bootstrap_admin, create_first_admin
+    from app.services.auth_service import bootstrap_admin, create_professor
     import click
 
     @app.errorhandler(APIError)
@@ -92,11 +94,7 @@ def create_app(config_overrides=None):
 
     @app.cli.command('create-first-admin')
     def create_first_admin_command():
-        """Create the first professor/admin account interactively."""
-        if AdminUserModel.query.count() > 0:
-            click.echo('ADMIN_ALREADY_EXISTS: ya hay una cuenta de profesorado/admin.')
-            return
-
+        """Create a professor/admin account interactively."""
         nombre = click.prompt('Nombre')
         email = click.prompt('Correo electrónico')
         password = click.prompt(
@@ -109,15 +107,14 @@ def create_app(config_overrides=None):
             type=click.Choice(['admin', 'profesor'], case_sensitive=False),
             default='admin',
         ).lower()
+        center_id = click.prompt('ID de centro', type=int)
 
         try:
-            created, user = create_first_admin(nombre, email, password, role)
+            user = create_professor(nombre, email, password, role, center_id)
         except ValueError as error:
             raise click.ClickException(str(error))
-
-        if not created:
-            click.echo('ADMIN_ALREADY_EXISTS: ya hay una cuenta de profesorado/admin.')
-            return
+        except IntegrityError:
+            raise click.ClickException('Ya existe una cuenta con ese correo.')
         click.echo(
             'ADMIN_CREATED: {} ({}, {}). Inicia sesión en /api/auth/login.'.format(
                 user.email,

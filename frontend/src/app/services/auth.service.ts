@@ -96,6 +96,29 @@ export class AuthService {
     );
   }
 
+  linkLogin(
+    studentId: number,
+    accessToken: string,
+    accessCode: string
+  ): Observable<void> {
+    return this.http.post<AuthResponse<StudentPrincipal>>(
+      `${this.endpoint}/students/link-login`,
+      {
+        student_id: studentId,
+        access_token: accessToken,
+        access_code: accessCode
+      }
+    ).pipe(
+      tap(response => {
+        if (!response.student) {
+          throw new Error('La respuesta de acceso no contiene el alumno.');
+        }
+        this.saveSession(response, 'student', response.student);
+      }),
+      map(() => undefined)
+    );
+  }
+
   getLoginStudents(curso?: number, centerId?: number): Observable<LoginStudent[]> {
     let params = new HttpParams();
     if (curso !== undefined) {

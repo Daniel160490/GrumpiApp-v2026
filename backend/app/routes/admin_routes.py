@@ -2,11 +2,17 @@ from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app import db
+from app.models.center import CenterModel
 from app.models.student import ENERGY_TYPES, StudentModel
 from app.models.student_credential import StudentCredentialModel
 from app.models.student_grumpi import StudentGrumpiModel
 from app.services.api_errors import APIError
-from app.services.auth_service import require_roles
+from app.services.auth_service import (
+    get_authenticated_admin,
+    get_managed_student,
+    get_managed_students_query,
+    require_roles,
+)
 from app.services.student_service import (
     adjust_student_balances,
     assign_grumpi,
@@ -23,7 +29,7 @@ admin_bp = Blueprint('admin', __name__)
 @require_roles('profesor', 'admin')
 def list_students():
     curso = request.args.get('curso')
-    query = StudentModel.query
+    query = get_managed_students_query()
     if curso is not None:
         try:
             curso = int(curso)
@@ -44,63 +50,115 @@ def list_students():
         query = query.filter_by(curso=curso)
 
     students = query.order_by(StudentModel.curso, StudentModel.nombre, StudentModel.id).all()
-    return jsonify({'students': [student.to_dict() for student in students]}), 200
+    return jsonify({'students': [student.to_admin_dict() for student in students]}), 200
 
 
 @admin_bp.route('/students', methods=['POST'], strict_slashes=False)
 @require_roles('profesor', 'admin')
 def create_student():
-    student = StudentModel(**normalize_student_payload(
+    admin = get_authenticated_admin()
+    center_id = admin.center_id
+    if admin.rol != 'admin':
+        if center_id is None:
+            raise APIError(
+                403,
+                'CENTER_REQUIRED',
+                'Tu cuenta debe estar vinculada a un centro.',
+            )
+    else:
+        data = request.get_json(silent=True)
+        center_id = data.get('center_id') if isinstance(data, dict) else None
+        if center_id is None:
+            raise APIError(
+                400,
+                'VALIDATION_ERROR',
+                'El administrador debe indicar center_id.',
+            )
+    if db.session.get(CenterModel, center_id) is None:
+        raise APIError(
+            400,
+            'VALIDATION_ERROR',
+            'center_id no corresponde a un centro existente.',
+        )
+
+    payload = normalize_student_payload(
         request.get_json(silent=True),
         mode='create',
-    ))
+    )
+    payload['center_id'] = center_id
+    payload['teacher_id'] = admin.id
+    student = StudentModel(**payload)
     db.session.add(student)
     error = _commit_or_error('No se pudo crear el alumno.')
     if error:
         return error.to_response()
-    return jsonify({'student': student.to_dict()}), 201
+    return jsonify({'student': student.to_admin_dict()}), 201
 
 
 @admin_bp.route('/students/<int:student_id>', methods=['GET'])
 @require_roles('profesor', 'admin')
 def get_student(student_id):
-    student = db.session.get(StudentModel, student_id)
-    if student is None:
-        raise APIError(404, 'NOT_FOUND', 'Alumno no encontrado.')
-    return jsonify({'student': student.to_dict()}), 200
+    student = get_managed_student(student_id)
+    return jsonify({'student': student.to_admin_dict()}), 200
 
 
 @admin_bp.route('/students/<int:student_id>', methods=['PUT'])
 @require_roles('profesor', 'admin')
 def replace_student(student_id):
-    student = db.session.get(StudentModel, student_id)
-    if student is None:
-        raise APIError(404, 'NOT_FOUND', 'Alumno no encontrado.')
+    student = get_managed_student(student_id)
 
+    request_data = request.get_json(silent=True)
+    center_id = (
+        request_data.pop('center_id', None)
+        if isinstance(request_data, dict)
+        else None
+    )
     changes = normalize_student_payload(
-        request.get_json(silent=True),
+        request_data,
         mode='replace',
     )
+    admin = get_authenticated_admin()
+    if admin.rol == 'admin' and center_id is not None:
+        if db.session.get(CenterModel, center_id) is None:
+            raise APIError(
+                400,
+                'VALIDATION_ERROR',
+                'center_id no corresponde a un centro existente.',
+            )
+        changes['center_id'] = center_id
     for field, value in changes.items():
         setattr(student, field, value)
 
     error = _commit_or_error('No se pudieron guardar los cambios del alumno.')
     if error:
         return error.to_response()
-    return jsonify({'student': student.to_dict()}), 200
+    return jsonify({'student': student.to_admin_dict()}), 200
 
 
 @admin_bp.route('/students/<int:student_id>', methods=['PATCH'])
 @require_roles('profesor', 'admin')
 def patch_student(student_id):
-    student = db.session.get(StudentModel, student_id)
-    if student is None:
-        raise APIError(404, 'NOT_FOUND', 'Alumno no encontrado.')
+    student = get_managed_student(student_id)
 
+    request_data = request.get_json(silent=True)
+    center_id = (
+        request_data.pop('center_id', None)
+        if isinstance(request_data, dict)
+        else None
+    )
     changes = normalize_student_payload(
-        request.get_json(silent=True),
+        request_data,
         mode='partial',
     )
+    admin = get_authenticated_admin()
+    if admin.rol == 'admin' and center_id is not None:
+        if db.session.get(CenterModel, center_id) is None:
+            raise APIError(
+                400,
+                'VALIDATION_ERROR',
+                'center_id no corresponde a un centro existente.',
+            )
+        changes['center_id'] = center_id
     if 'energias' in changes:
         merged_energies = dict(student.energias or {})
         merged_energies.update(changes['energias'])
@@ -114,7 +172,7 @@ def patch_student(student_id):
     error = _commit_or_error('No se pudieron guardar los cambios del alumno.')
     if error:
         return error.to_response()
-    return jsonify({'student': student.to_dict()}), 200
+    return jsonify({'student': student.to_admin_dict()}), 200
 
 
 @admin_bp.route('/students/<int:student_id>/adjustments', methods=['POST'])
@@ -149,6 +207,7 @@ def adjust_student(student_id):
             {'energias_delta': 'Valor no válido.'},
         )
 
+    get_managed_student(student_id)
     student = adjust_student_balances(
         student_id,
         grumpidolares_delta=data.get('grumpidolares_delta'),
@@ -157,15 +216,13 @@ def adjust_student(student_id):
     error = _commit_or_error('No se pudieron ajustar los valores del alumno.')
     if error:
         return error.to_response()
-    return jsonify({'student': student.to_dict()}), 200
+    return jsonify({'student': student.to_admin_dict()}), 200
 
 
 @admin_bp.route('/students/<int:student_id>', methods=['DELETE'])
 @require_roles('profesor', 'admin')
 def delete_student(student_id):
-    student = db.session.get(StudentModel, student_id)
-    if student is None:
-        raise APIError(404, 'NOT_FOUND', 'Alumno no encontrado.')
+    student = get_managed_student(student_id)
 
     db.session.delete(student)
     error = _commit_or_error('No se pudo eliminar el alumno.')
@@ -185,9 +242,7 @@ def set_student_pin(student_id):
             'El cuerpo debe incluir únicamente pin.',
         )
 
-    student = db.session.get(StudentModel, student_id)
-    if student is None:
-        raise APIError(404, 'NOT_FOUND', 'Alumno no encontrado.')
+    get_managed_student(student_id)
 
     pin_hash = hash_pin(data['pin'])
     credential = StudentCredentialModel.query.filter_by(student_id=student_id).first()
@@ -206,8 +261,7 @@ def set_student_pin(student_id):
 @admin_bp.route('/students/<int:student_id>/grumpis', methods=['GET'])
 @require_roles('profesor', 'admin')
 def list_student_grumpis(student_id):
-    if db.session.get(StudentModel, student_id) is None:
-        raise APIError(404, 'NOT_FOUND', 'Alumno no encontrado.')
+    get_managed_student(student_id)
     grumpis = StudentGrumpiModel.query.filter_by(
         student_id=student_id
     ).order_by(StudentGrumpiModel.id).all()
@@ -225,6 +279,7 @@ def assign_student_grumpi(student_id):
             'El cuerpo debe incluir únicamente n_grumpidex.',
         )
 
+    get_managed_student(student_id)
     grumpi = assign_grumpi(student_id, data['n_grumpidex'])
     db.session.add(grumpi)
     error = _commit_or_error('El alumno ya tiene esta especie asignada.')
@@ -247,6 +302,7 @@ def evolve_student_grumpi(student_id, student_grumpi_id):
             'El cuerpo debe incluir únicamente target_n_grumpidex.',
         )
 
+    get_managed_student(student_id)
     grumpi = evolve_grumpi(
         student_id,
         student_grumpi_id,
@@ -264,6 +320,7 @@ def evolve_student_grumpi(student_id, student_grumpi_id):
 )
 @require_roles('profesor', 'admin')
 def remove_student_grumpi(student_id, student_grumpi_id):
+    get_managed_student(student_id)
     grumpi = db.session.get(StudentGrumpiModel, student_grumpi_id)
     if grumpi is None or grumpi.student_id != student_id:
         raise APIError(404, 'NOT_FOUND', 'Grumpi del alumno no encontrado.')
@@ -273,6 +330,32 @@ def remove_student_grumpi(student_id, student_grumpi_id):
     if error:
         return error.to_response()
     return '', 204
+
+
+@admin_bp.route('/students/<int:student_id>/objects', methods=['POST'])
+@require_roles('profesor', 'admin')
+def assign_student_objects(student_id):
+    data = request.get_json(silent=True)
+    if (
+        not isinstance(data, dict)
+        or set(data) != {'item_ids'}
+        or not isinstance(data['item_ids'], list)
+        or not data['item_ids']
+        or any(not isinstance(item_id, str) or not item_id.strip() for item_id in data['item_ids'])
+    ):
+        raise APIError(
+            400,
+            'VALIDATION_ERROR',
+            'item_ids debe ser una lista no vacía de identificadores.',
+        )
+
+    student = get_managed_student(student_id)
+    from app.services.shop_service import assign_objects_to_student
+    assign_objects_to_student(student, data['item_ids'])
+    error = _commit_or_error('No se pudieron asignar los objetos.')
+    if error:
+        return error.to_response()
+    return jsonify({'student': student.to_admin_dict()}), 200
 
 
 def _commit_or_error(conflict_message):

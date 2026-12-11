@@ -36,6 +36,7 @@ class FirstAdminSetupRoutesTest(unittest.TestCase):
             'email': ADMIN_EMAIL,
             'password': ADMIN_PASSWORD,
             'rol': 'admin',
+            'center_id': 1,
         }
 
     def test_setup_status_and_first_admin_creation_issue_login_session(self):
@@ -71,16 +72,25 @@ class FirstAdminSetupRoutesTest(unittest.TestCase):
         )
         self.assertEqual(admin_list.status_code, 200)
 
+        duplicate_payload = self.setup_payload()
+        duplicate_payload['email'] = 'second-admin@example.test'
         already_exists = self.client.post(
+            '/api/auth/setup-admin',
+            json=duplicate_payload,
+            headers=self.setup_headers(),
+        )
+        self.assertEqual(already_exists.status_code, 201)
+        self.assertEqual(
+            already_exists.get_json()['user']['email'],
+            'second-admin@example.test',
+        )
+
+        duplicate_email = self.client.post(
             '/api/auth/setup-admin',
             json=self.setup_payload(),
             headers=self.setup_headers(),
         )
-        self.assertEqual(already_exists.status_code, 409)
-        self.assertEqual(
-            already_exists.get_json()['error']['code'],
-            'ADMIN_ALREADY_EXISTS',
-        )
+        self.assertEqual(duplicate_email.status_code, 409)
 
     def test_setup_requires_configured_token_and_valid_payload(self):
         public_status = self.client.get('/api/auth/setup-status')
@@ -175,6 +185,16 @@ class FirstAdminSetupRoutesTest(unittest.TestCase):
     def test_setup_rejects_unknown_center(self):
         payload = self.setup_payload()
         payload['center_id'] = 999999
+        response = self.client.post(
+            '/api/auth/setup-admin',
+            json=payload,
+            headers=self.setup_headers(),
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_setup_requires_center(self):
+        payload = self.setup_payload()
+        payload.pop('center_id')
         response = self.client.post(
             '/api/auth/setup-admin',
             json=payload,

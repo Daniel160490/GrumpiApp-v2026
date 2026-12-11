@@ -33,7 +33,9 @@ describe('StudentManagementComponent', () => {
     medallas: [],
     objetos: [],
     rol_encargado: false,
-    center_id: 7
+    center_id: 7,
+    access_token: 'personal-token',
+    access_code: 'student-code'
   };
 
   beforeEach(() => {
@@ -48,7 +50,9 @@ describe('StudentManagementComponent', () => {
       'patchAdminStudent',
       'removeStudentGrumpi',
       'assignStudentGrumpi',
-      'evolveStudentGrumpi'
+      'evolveStudentGrumpi',
+      'getObjects',
+      'assignStudentObjects'
     ]);
     authService = jasmine.createSpyObj<AuthService>('AuthService', [
       'getStaffCenterId'
@@ -83,6 +87,16 @@ describe('StudentManagementComponent', () => {
       clase: 'evolucion',
       img_general: null
     }));
+    studentService.getObjects.and.returnValue(of([{
+      id: '1',
+      name: 'Poción',
+      description: 'Restaura vitalidad.',
+      cost: 7,
+      icon: '🧪',
+      category: 'objetos',
+      color: '#e6f2ff'
+    }]));
+    studentService.assignStudentObjects.and.returnValue(of({ student: savedStudent }));
 
     TestBed.configureTestingModule({
       imports: [StudentManagementComponent],
@@ -191,6 +205,24 @@ describe('StudentManagementComponent', () => {
 
     expect(studentService.patchAdminStudent).not.toHaveBeenCalled();
     expect(component.errorMessage()).toBe('ADMIN_STUDENTS.ERROR.INVALID_OBJECTS');
+  });
+
+  it('assigns selected objects from the catalog', () => {
+    const draft = {
+      ...savedStudent,
+      originalCurso: 3,
+      medallasTexto: '',
+      pinDraft: '',
+      currencyAdjustmentDraft: 1,
+      energyAdjustmentDraft: 1,
+      energyAdjustmentType: 'Agua' as const,
+      inventoryJsonDraft: '[]'
+    };
+    component.students.set([draft]);
+    component.toggleObjectSelection(draft.id, '1');
+    component.assignObjects(draft);
+
+    expect(studentService.assignStudentObjects).toHaveBeenCalledWith(15, ['1']);
   });
 
   it('removes a Grumpi only after confirming and updates the owned collection', () => {

@@ -1,6 +1,6 @@
 <main class="login-page">
   <button
-    *ngIf="setupHasAdmin() === true && currentStep() !== 'curso'"
+    *ngIf="setupHasAdmin() === true && currentStep() !== 'curso' && !showSetupForm()"
     class="btn-back"
     type="button"
     (click)="goBack()">
@@ -25,7 +25,7 @@
     </div>
 
     <section
-      *ngIf="setupHasAdmin() === false && !isCheckingSetup()"
+      *ngIf="(setupHasAdmin() === false || showSetupForm()) && !isCheckingSetup()"
       class="step-container fade-in setup-panel">
       <h1 class="step-title">{{ 'LOGIN.SETUP.TITLE' | translate }}</h1>
       <p class="setup-intro">{{ 'LOGIN.SETUP.INTRO' | translate }}</p>
@@ -132,10 +132,22 @@
         <button class="game-btn btn-purple setup-submit" type="submit" [disabled]="isSubmittingSetup()">
           {{ (isSubmittingSetup() ? 'LOGIN.SETUP.SUBMITTING' : 'LOGIN.SETUP.SUBMIT') | translate }}
         </button>
+        <button
+          *ngIf="showSetupForm()"
+          class="setup-cancel"
+          type="button"
+          (click)="toggleSetupForm()">
+          {{ 'CANCEL' | translate }}
+        </button>
       </form>
     </section>
 
-    <ng-container *ngIf="setupHasAdmin() === true">
+    <ng-container *ngIf="setupHasAdmin() === true && !showSetupForm()">
+      <div *ngIf="!showSetupForm()" class="teacher-registration-action">
+        <button class="staff-login-link" type="button" (click)="toggleSetupForm()">
+          {{ 'LOGIN.ADD_TEACHER' | translate }}
+        </button>
+      </div>
       <p *ngIf="isLoading()" class="login-message" role="status">
         {{ 'LOGIN.LOADING' | translate }}
       </p>
@@ -189,7 +201,18 @@
           {{ 'LOGIN.PIN_PROMPT' | translate: { name: selectedAlumno()?.nombre } }}
         </h2>
 
-        <div class="pin-display" aria-hidden="true">
+        <label *ngIf="personalAccessToken()" class="link-code-field">
+          {{ 'LOGIN.LINK_CODE' | translate }}
+          <input
+            name="linkAccessCode"
+            type="text"
+            [(ngModel)]="linkAccessCode"
+            maxlength="12"
+            autocomplete="off"
+            [placeholder]="'LOGIN.LINK_CODE_PLACEHOLDER' | translate">
+        </label>
+
+        <div *ngIf="!personalAccessToken()" class="pin-display" aria-hidden="true">
           <div class="pin-dot" [class.filled]="pinCode().length >= 1"></div>
           <div class="pin-dot" [class.filled]="pinCode().length >= 2"></div>
           <div class="pin-dot" [class.filled]="pinCode().length >= 3"></div>
@@ -199,7 +222,7 @@
         <p *ngIf="isAuthenticating()" class="login-message" role="status">
           {{ 'LOGIN.VERIFYING_PIN' | translate }}
         </p>
-        <div class="keypad">
+        <div *ngIf="!personalAccessToken()" class="keypad">
           <button
             *ngFor="let key of ['1', '2', '3', '4', '5', '6', '7', '8', '9']"
             class="key-btn"
@@ -227,6 +250,14 @@
             ⌫
           </button>
         </div>
+        <button
+          *ngIf="personalAccessToken()"
+          class="game-btn btn-purple link-submit"
+          type="button"
+          [disabled]="isAuthenticating() || linkAccessCode.trim().length === 0"
+          (click)="verifyPin()">
+          {{ 'LOGIN.VERIFY_LINK' | translate }}
+        </button>
       </div>
     </ng-container>
   </div>

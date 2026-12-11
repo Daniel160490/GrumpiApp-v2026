@@ -1,17 +1,17 @@
 from functools import wraps
 import re
+import secrets
 
 from flask import current_app, g, jsonify, request
 from itsdangerous import BadSignature, URLSafeTimedSerializer
-from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app import db
 from app.models.admin_user import AdminUserModel
-from app.models.admin_setup_guard import AdminSetupGuardModel
 from app.models.center import CenterModel
 from app.models.student import StudentModel
+from app.services.api_errors import APIError
 
 
 ACCESS_TOKEN_MAX_AGE = 3600
@@ -130,7 +130,7 @@ def bootstrap_admin(app):
         )
 
 
-def create_first_admin(nombre, email, password, role='admin', center_id=None):
+def create_professor(nombre, email, password, role='admin', center_id=None):
     nombre = nombre.strip() if isinstance(nombre, str) else ''
     email = email.strip().lower() if isinstance(email, str) else ''
     if (
@@ -153,19 +153,6 @@ def create_first_admin(nombre, email, password, role='admin', center_id=None):
             raise ValueError('center_id no corresponde a un centro existente.')
 
     try:
-        lock_result = db.session.execute(
-            update(AdminSetupGuardModel)
-            .where(AdminSetupGuardModel.id == 1)
-            .values(lock_version=AdminSetupGuardModel.lock_version + 1)
-        )
-        if lock_result.rowcount != 1:
-            db.session.rollback()
-            raise RuntimeError('No está inicializado el bloqueo de alta de administrador.')
-
-        if AdminUserModel.query.count() > 0:
-            db.session.rollback()
-            return False, None
-
         user = AdminUserModel(
             nombre=nombre,
             email=email,
@@ -176,17 +163,63 @@ def create_first_admin(nombre, email, password, role='admin', center_id=None):
         )
         db.session.add(user)
         db.session.commit()
-        return True, user
+        return user
     except IntegrityError:
         db.session.rollback()
-        if AdminUserModel.query.count() > 0:
-            return False, None
         current_app.logger.exception('Conflicto al crear la primera cuenta de profesorado/admin')
         raise
     except SQLAlchemyError:
         db.session.rollback()
         current_app.logger.exception('No se pudo crear la primera cuenta de profesorado/admin')
         raise
+
+
+def create_first_admin(nombre, email, password, role='admin', center_id=None):
+    """Backward-compatible wrapper for bootstrap and CLI creation."""
+    if AdminUserModel.query.count() > 0:
+        return False, None
+    try:
+        return True, create_professor(
+            nombre,
+            email,
+            password,
+            role,
+            center_id,
+        )
+    except IntegrityError:
+        return False, None
+
+
+def get_authenticated_admin():
+    admin = db.session.get(AdminUserModel, g.auth_principal['principal_id'])
+    if admin is None:
+        raise APIError(401, 'UNAUTHORIZED', 'La sesión no es válida.')
+    return admin
+
+
+def get_managed_students_query():
+    admin = get_authenticated_admin()
+    if admin.rol == 'admin':
+        return StudentModel.query
+    if admin.center_id is None:
+        return StudentModel.query.filter(db.false())
+    return StudentModel.query.filter(
+        StudentModel.teacher_id == admin.id,
+        StudentModel.center_id == admin.center_id,
+    )
+
+
+def get_managed_student(student_id):
+    student = get_managed_students_query().filter(
+        StudentModel.id == student_id
+    ).first()
+    if student is None:
+        raise APIError(404, 'NOT_FOUND', 'Alumno no encontrado.')
+    return student
+
+
+def generate_student_access_credentials():
+    return secrets.token_urlsafe(8), secrets.token_urlsafe(32)
 
 
 def verify_password(password_hash, password):

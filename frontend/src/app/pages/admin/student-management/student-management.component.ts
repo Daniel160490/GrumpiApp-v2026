@@ -12,6 +12,7 @@ import {
   StudentGrumpi
 } from '../../../models/student/student.model';
 import { Grumpi } from '../../../models/grumpi/grumpi.model';
+import { ItemTienda } from '../../../models/itemTienda/itemTienda.model';
 import { GrumpiService } from '../../../services/grumpi.service';
 import { AuthService } from '../../../services/auth.service';
 import { StudentService } from '../../../services/student.service';
@@ -58,6 +59,11 @@ export class StudentManagementComponent implements OnInit {
   readonly successMessage = signal<string | null>(null);
   readonly successStudentName = signal('');
   readonly personalLinkMessage = signal<string | null>(null);
+  readonly objectCatalog = signal<ItemTienda[]>([]);
+  readonly objectCatalogLoading = signal(false);
+  readonly objectCatalogError = signal<string | null>(null);
+  readonly selectedObjectIds = signal<Record<number, string[]>>({});
+  readonly assigningObjectsId = signal<number | null>(null);
 
   readonly catalogGrumpis = signal<Grumpi[]>([]);
   readonly catalogLoading = signal(false);
@@ -81,6 +87,7 @@ export class StudentManagementComponent implements OnInit {
   ngOnInit(): void {
     this.loadStudents();
     this.loadGrumpiCatalog();
+    this.loadObjectCatalog();
   }
 
   loadStudents(): void {
@@ -305,6 +312,56 @@ export class StudentManagementComponent implements OnInit {
     this.errorMessage.set(null);
   }
 
+  toggleObjectSelection(studentId: number, itemId: string): void {
+    this.selectedObjectIds.update(selection => {
+      const current = selection[studentId] ?? [];
+      const next = current.includes(itemId)
+        ? current.filter(id => id !== itemId)
+        : [...current, itemId];
+      return { ...selection, [studentId]: next };
+    });
+  }
+
+  isObjectSelected(studentId: number, itemId: string): boolean {
+    return (this.selectedObjectIds()[studentId] ?? []).includes(itemId);
+  }
+
+  hasSelectedObjects(studentId: number): boolean {
+    return (this.selectedObjectIds()[studentId] ?? []).length > 0;
+  }
+
+  assignObjects(student: StudentDraft): void {
+    const itemIds = this.selectedObjectIds()[student.id] ?? [];
+    if (itemIds.length === 0 || this.assigningObjectsId() !== null) {
+      return;
+    }
+
+    this.assigningObjectsId.set(student.id);
+    this.errorMessage.set(null);
+    this.studentService.assignStudentObjects(student.id, itemIds).subscribe({
+      next: response => {
+        const updated = this.toDraft(response.student);
+        this.students.update(students =>
+          students.map(current => current.id === updated.id ? updated : current)
+        );
+        this.selectedObjectIds.update(selection => ({
+          ...selection,
+          [student.id]: []
+        }));
+        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.OBJECTS');
+        this.successStudentName.set(updated.nombre);
+        this.assigningObjectsId.set(null);
+      },
+      error: error => {
+        this.errorMessage.set(this.getErrorMessage(
+          error,
+          'ADMIN_STUDENTS.ERROR.ASSIGN_OBJECTS'
+        ));
+        this.assigningObjectsId.set(null);
+      }
+    });
+  }
+
   saveInventory(student: StudentDraft): void {
     let parsed: unknown;
     try {
@@ -467,7 +524,11 @@ export class StudentManagementComponent implements OnInit {
 
   copyPersonalLink(student: StudentDraft): void {
     const centerId = student.center_id ?? this.authService.getStaffCenterId();
-    if (!Number.isInteger(centerId) || centerId === null) {
+    if (
+      !Number.isInteger(centerId)
+      || centerId === null
+      || !student.access_token
+    ) {
       this.errorMessage.set('ADMIN_STUDENTS.ERROR.CENTER');
       return;
     }
@@ -475,6 +536,7 @@ export class StudentManagementComponent implements OnInit {
     const url = new URL('/login', window.location.origin);
     url.searchParams.set('center_id', String(centerId));
     url.searchParams.set('student_id', String(student.id));
+    url.searchParams.set('access_token', student.access_token);
     void navigator.clipboard.writeText(url.toString()).then(
       () => {
         this.personalLinkMessage.set('ADMIN_STUDENTS.SUCCESS.PERSONAL_LINK');
@@ -497,6 +559,21 @@ export class StudentManagementComponent implements OnInit {
       error: () => {
         this.catalogError.set('ADMIN_STUDENTS.ERROR.LOAD_CATALOG');
         this.catalogLoading.set(false);
+      }
+    });
+  }
+
+  private loadObjectCatalog(): void {
+    this.objectCatalogLoading.set(true);
+    this.objectCatalogError.set(null);
+    this.studentService.getObjects().subscribe({
+      next: objects => {
+        this.objectCatalog.set(objects);
+        this.objectCatalogLoading.set(false);
+      },
+      error: () => {
+        this.objectCatalogError.set('ADMIN_STUDENTS.ERROR.LOAD_OBJECTS');
+        this.objectCatalogLoading.set(false);
       }
     });
   }

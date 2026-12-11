@@ -21,12 +21,14 @@ describe('LoginComponent', () => {
       'getSetupStatus',
       'setupFirstAdmin',
       'getLoginStudents',
-      'quickLogin'
+      'quickLogin',
+      'linkLogin'
     ]);
     authService.getSetupStatus.and.returnValue(of({ has_admin: true }));
     authService.setupFirstAdmin.and.returnValue(of(undefined));
     authService.getLoginStudents.and.returnValue(of([]));
     authService.quickLogin.and.returnValue(of(undefined));
+    authService.linkLogin.and.returnValue(of(undefined));
     centerService = jasmine.createSpyObj<CenterService>('CenterService', ['search']);
     centerService.search.and.returnValue(of([]));
     queryParams = new BehaviorSubject(convertToParamMap({}));
@@ -117,7 +119,8 @@ describe('LoginComponent', () => {
       'Grade 5',
       'Grade 6'
     ]);
-    expect(fixture.nativeElement.querySelector('.staff-login-link').textContent)
+    const staffLinks = fixture.nativeElement.querySelectorAll('.staff-login-link');
+    expect(staffLinks[staffLinks.length - 1].textContent)
       .toContain('Teacher access');
   });
 
@@ -180,7 +183,8 @@ describe('LoginComponent', () => {
     ]));
     queryParams.next(convertToParamMap({
       center_id: '7',
-      student_id: '8'
+      student_id: '8',
+      access_token: 'personal-token'
     }));
 
     component.loadSetupStatus();
@@ -188,6 +192,21 @@ describe('LoginComponent', () => {
     expect(authService.getLoginStudents).toHaveBeenCalledWith(undefined, 7);
     expect(component.selectedAlumno()?.id).toBe(8);
     expect(component.currentStep()).toBe('pin');
+    component.linkAccessCode = 'student-code';
+    component.verifyLink();
+    expect(authService.linkLogin).toHaveBeenCalledOnceWith(
+      8,
+      'personal-token',
+      'student-code'
+    );
+  });
+
+  it('allows registering another teacher when an admin already exists', () => {
+    component.toggleSetupForm();
+    fixture.detectChanges();
+
+    expect(component.showSetupForm()).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.setup-panel')).not.toBeNull();
   });
 
   it('debounces center searches before calling the API', fakeAsync(() => {

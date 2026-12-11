@@ -2,9 +2,16 @@ from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import db
+from app.models.center import CenterModel
 from app.models.student import ENERGY_TYPES, StudentModel
 from app.models.student_grumpi import StudentGrumpiModel
-from app.services.auth_service import require_roles
+from app.services.api_errors import APIError
+from app.services.auth_service import (
+    get_authenticated_admin,
+    get_managed_student,
+    get_managed_students_query,
+    require_roles,
+)
 
 
 student_bp = Blueprint('students', __name__)
@@ -134,7 +141,7 @@ def _commit_or_error():
 @require_roles('profesor', 'admin')
 def get_students():
     curso = request.args.get('curso', request.args.get('grade'))
-    query = StudentModel.query
+    query = get_managed_students_query()
     if curso is not None:
         try:
             curso = int(curso)
@@ -159,7 +166,10 @@ def get_student(student_id):
             }
         }), 403
 
-    student = db.session.get(StudentModel, student_id)
+    if principal['role'] in ('profesor', 'admin'):
+        student = get_managed_student(student_id)
+    else:
+        student = db.session.get(StudentModel, student_id)
     if student is None:
         return jsonify({'error': 'Alumno no encontrado'}), 404
     return jsonify(student.to_dict()), 200
@@ -177,7 +187,9 @@ def get_student_grumpis(student_id):
             }
         }), 403
 
-    if db.session.get(StudentModel, student_id) is None:
+    if principal['role'] in ('profesor', 'admin'):
+        get_managed_student(student_id)
+    elif db.session.get(StudentModel, student_id) is None:
         return jsonify({'error': 'Alumno no encontrado'}), 404
 
     grumpis = StudentGrumpiModel.query.filter_by(
@@ -189,24 +201,55 @@ def get_student_grumpis(student_id):
 @student_bp.route('/', methods=['POST'], strict_slashes=False)
 @require_roles('profesor', 'admin')
 def create_student():
-    data, error = _validated_data(request.get_json(silent=True))
+    request_data = request.get_json(silent=True)
+    if isinstance(request_data, dict):
+        request_data = dict(request_data)
+        requested_center_id = request_data.pop('center_id', None)
+    else:
+        requested_center_id = None
+    data, error = _validated_data(request_data)
     if error:
         return jsonify({'error': error}), 400
 
+    admin = get_authenticated_admin()
+    center_id = admin.center_id
+    if admin.rol != 'admin' and center_id is None:
+        raise APIError(403, 'CENTER_REQUIRED', 'Tu cuenta debe estar vinculada a un centro.')
+    if admin.rol == 'admin':
+        center_id = requested_center_id
+        if center_id is None:
+            raise APIError(
+                400,
+                'VALIDATION_ERROR',
+                'El administrador debe indicar center_id.',
+            )
+    if db.session.get(CenterModel, center_id) is None:
+        raise APIError(
+            400,
+            'VALIDATION_ERROR',
+            'center_id no corresponde a un centro existente.',
+        )
+    data['center_id'] = center_id
+    data['teacher_id'] = admin.id
     student = StudentModel(**data)
     db.session.add(student)
     result = _commit_or_error()
     if result:
         return result
-    return jsonify({'message': 'Alumno creado con éxito', 'student': student.to_dict()}), 201
+    return jsonify({
+        'message': 'Alumno creado con éxito',
+        'student': student.to_admin_dict(),
+    }), 201
 
 
 @student_bp.route('/<int:student_id>', methods=['PUT', 'PATCH'])
 @require_roles('profesor', 'admin')
 def update_student(student_id):
-    student = db.session.get(StudentModel, student_id)
-    if student is None:
-        return jsonify({'error': 'Alumno no encontrado'}), 404
+    principal = g.auth_principal
+    if principal['role'] in ('profesor', 'admin'):
+        student = get_managed_student(student_id)
+    else:
+        student = db.session.get(StudentModel, student_id)
 
     data, error = _validated_data(request.get_json(silent=True), partial=True)
     if error:
@@ -242,9 +285,11 @@ def update_student(student_id):
 @student_bp.route('/<int:student_id>', methods=['DELETE'])
 @require_roles('profesor', 'admin')
 def delete_student(student_id):
-    student = db.session.get(StudentModel, student_id)
-    if student is None:
-        return jsonify({'error': 'Alumno no encontrado'}), 404
+    principal = g.auth_principal
+    if principal['role'] in ('profesor', 'admin'):
+        student = get_managed_student(student_id)
+    else:
+        student = db.session.get(StudentModel, student_id)
 
     db.session.delete(student)
     result = _commit_or_error()

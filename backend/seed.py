@@ -7,6 +7,7 @@ from werkzeug.security import generate_password_hash
 
 from app import create_app, db
 from app.models.admin_user import AdminUserModel
+from app.models.center import CenterModel
 from app.models.grumpi import GrumpiModel
 from app.models.student import ENERGY_TYPES, StudentModel
 from app.models.student_credential import StudentCredentialModel
@@ -46,6 +47,10 @@ def seed_data():
     """Create missing sample records while preserving existing user data."""
     seed_grumpi_catalog(force=True)
 
+    center = CenterModel.query.order_by(CenterModel.id).first()
+    if center is None:
+        raise RuntimeError('No hay centros públicos disponibles para el seed.')
+
     admin = AdminUserModel.query.filter_by(email=TEST_ADMIN_EMAIL).first()
     if admin is None:
         db.session.add(AdminUserModel(
@@ -57,7 +62,12 @@ def seed_data():
             ),
             rol='admin',
             activo=True,
+            center_id=center.id,
         ))
+        db.session.flush()
+        admin = AdminUserModel.query.filter_by(email=TEST_ADMIN_EMAIL).one()
+    elif admin.center_id is None:
+        admin.center_id = center.id
 
     grumpis_by_index = {
         data['n_grumpidex']: GrumpiModel.query.filter_by(
@@ -79,6 +89,8 @@ def seed_data():
                 energias=energies,
                 medallas=list(data['medallas']),
                 rol_encargado=data['rol_encargado'],
+                teacher_id=admin.id,
+                center_id=admin.center_id,
             )
             db.session.add(student)
             db.session.flush()

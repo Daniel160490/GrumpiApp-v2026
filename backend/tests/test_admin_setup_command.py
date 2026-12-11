@@ -23,11 +23,11 @@ class FirstAdminCommandTest(unittest.TestCase):
             db.session.remove()
             db.drop_all()
 
-    def test_command_creates_first_admin_and_reports_when_one_exists(self):
+    def test_command_creates_professors_even_when_one_exists(self):
         runner = self.app.test_cli_runner()
         created = runner.invoke(
             args=['create-first-admin'],
-            input='First Admin\n{}\n{}\n{}\nadmin\n'.format(
+            input='First Admin\n{}\n{}\n{}\nadmin\n1\n'.format(
                 ADMIN_EMAIL,
                 ADMIN_PASSWORD,
                 ADMIN_PASSWORD,
@@ -42,11 +42,17 @@ class FirstAdminCommandTest(unittest.TestCase):
             self.assertTrue(verify_password(admin.password_hash, ADMIN_PASSWORD))
             self.assertNotEqual(admin.password_hash, ADMIN_PASSWORD)
 
-        already_exists = runner.invoke(args=['create-first-admin'])
-        self.assertEqual(already_exists.exit_code, 0, already_exists.output)
-        self.assertIn('ADMIN_ALREADY_EXISTS', already_exists.output)
+        second = runner.invoke(
+            args=['create-first-admin'],
+            input='Second Admin\nsecond@example.test\n{}\n{}\nprofesor\n1\n'.format(
+                ADMIN_PASSWORD,
+                ADMIN_PASSWORD,
+            ),
+        )
+        self.assertEqual(second.exit_code, 0, second.output)
+        self.assertIn('ADMIN_CREATED', second.output)
         with self.app.app_context():
-            self.assertEqual(AdminUserModel.query.count(), 1)
+            self.assertEqual(AdminUserModel.query.count(), 2)
 
         response = self.app.test_client().post('/api/auth/login', json={
             'email': ADMIN_EMAIL,
@@ -54,7 +60,7 @@ class FirstAdminCommandTest(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 200)
 
-    def test_existing_professor_also_blocks_first_admin_setup(self):
+    def test_existing_professor_does_not_block_new_professor_setup(self):
         with self.app.app_context():
             db.session.add(AdminUserModel(
                 nombre='Profesor existente',
@@ -65,11 +71,17 @@ class FirstAdminCommandTest(unittest.TestCase):
             ))
             db.session.commit()
 
-        result = self.app.test_cli_runner().invoke(args=['create-first-admin'])
+        result = self.app.test_cli_runner().invoke(
+            args=['create-first-admin'],
+            input='Second Admin\nsecond@example.test\n{}\n{}\nprofesor\n1\n'.format(
+                ADMIN_PASSWORD,
+                ADMIN_PASSWORD,
+            ),
+        )
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertIn('ADMIN_ALREADY_EXISTS', result.output)
+        self.assertIn('ADMIN_CREATED', result.output)
         with self.app.app_context():
-            self.assertEqual(AdminUserModel.query.count(), 1)
+            self.assertEqual(AdminUserModel.query.count(), 2)
 
 
 if __name__ == '__main__':

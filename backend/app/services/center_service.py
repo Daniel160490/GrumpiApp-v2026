@@ -7,6 +7,8 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app import db
 from app.models.center import CenterModel
+from app.models.student import StudentModel
+from app.services.auth_service import generate_student_access_credentials
 
 
 CENTER_CATALOG_PATH = (
@@ -36,9 +38,30 @@ def ensure_center_relations():
             ))
             changed = True
 
+    if 'teacher_id' not in table_columns['students']:
+        db.session.execute(db.text(
+            'ALTER TABLE students ADD COLUMN teacher_id INTEGER '
+            'REFERENCES admin_users(id) ON DELETE RESTRICT'
+        ))
+        changed = True
+
+    for column_name, column_type in (
+        ('access_code', 'VARCHAR(12)'),
+        ('access_token', 'VARCHAR(64)'),
+    ):
+        if column_name not in table_columns['students']:
+            db.session.execute(db.text(
+                'ALTER TABLE students ADD COLUMN {} {}'.format(
+                    column_name,
+                    column_type,
+                )
+            ))
+            changed = True
+
     if changed:
         db.session.commit()
 
+    inspector = inspect(db.engine)
     indexes = {
         table_name: {
             index['name']
@@ -57,8 +80,32 @@ def ensure_center_relations():
             ))
             changed = True
 
+    for column_name in ('teacher_id', 'access_code', 'access_token'):
+        index_name = 'ix_students_{}'.format(column_name)
+        if index_name not in indexes['students']:
+            db.session.execute(db.text(
+                'CREATE UNIQUE INDEX IF NOT EXISTS {} ON students ({})'.format(
+                    index_name,
+                    column_name,
+                ) if column_name != 'teacher_id' else
+                'CREATE INDEX IF NOT EXISTS {} ON students ({})'.format(
+                    index_name,
+                    column_name,
+                )
+            ))
+            changed = True
+
     if changed:
         db.session.commit()
+
+    for student in StudentModel.query.filter(
+        (StudentModel.access_code.is_(None))
+        | (StudentModel.access_token.is_(None))
+    ).all():
+        access_code, access_token = generate_student_access_credentials()
+        student.access_code = student.access_code or access_code
+        student.access_token = student.access_token or access_token
+    db.session.commit()
 
 
 def normalize_search_text(value):

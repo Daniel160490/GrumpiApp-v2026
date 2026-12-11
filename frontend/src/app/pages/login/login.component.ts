@@ -41,12 +41,15 @@ export class LoginComponent implements OnInit, OnDestroy {
   readonly centerSearchError = signal<string | null>(null);
   readonly centerId = signal<number | null>(null);
   readonly personalStudentId = signal<number | null>(null);
+  readonly personalAccessToken = signal<string | null>(null);
+  readonly showSetupForm = signal(false);
   readonly errorMessage = signal<string | null>(null);
   setupName = '';
   setupEmail = '';
   setupPassword = '';
   setupPasswordConfirmation = '';
   setupToken = '';
+  linkAccessCode = '';
   centerQuery = '';
   private readonly centerSearch = new Subject<string>();
   private centerSearchSubscription?: Subscription;
@@ -83,11 +86,15 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.routeSubscription = this.route.queryParamMap.subscribe(params => {
       const centerId = Number(params.get('center_id'));
       const studentId = Number(params.get('student_id'));
+      const accessToken = params.get('access_token');
       this.centerId.set(
         Number.isInteger(centerId) && centerId > 0 ? centerId : null
       );
       this.personalStudentId.set(
         Number.isInteger(studentId) && studentId > 0 ? studentId : null
+      );
+      this.personalAccessToken.set(
+        accessToken && accessToken.length > 0 ? accessToken : null
       );
     });
     this.loadSetupStatus();
@@ -189,6 +196,11 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.currentStep.set('pin');
   }
 
+  toggleSetupForm(): void {
+    this.showSetupForm.update(show => !show);
+    this.setupErrorMessage.set(null);
+  }
+
   pressKey(num: string): void {
     if (this.isAuthenticating() || this.pinCode().length >= 4) {
       return;
@@ -212,23 +224,58 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   verifyPin(): void {
     const alumno = this.selectedAlumno();
+    if (this.personalAccessToken() !== null) {
+      this.verifyLink();
+      return;
+    }
     if (!alumno || !/^[0-9]{4}$/.test(this.pinCode()) || this.isAuthenticating()) {
       return;
     }
 
+    this.authenticate(alumno);
+  }
+
+  verifyLink(): void {
+    const alumno = this.selectedAlumno();
+    const accessToken = this.personalAccessToken();
+    if (
+      !alumno
+      || accessToken === null
+      || !this.linkAccessCode.trim()
+      || this.isAuthenticating()
+    ) {
+      this.errorMessage.set('LOGIN.ERROR.LINK_CODE_REQUIRED');
+      return;
+    }
+
+    this.authenticate(alumno, accessToken);
+  }
+
+  private authenticate(alumno: LoginStudent, accessToken?: string): void {
     this.isAuthenticating.set(true);
     this.errorMessage.set(null);
-    this.authService.quickLogin(alumno.id, this.pinCode()).subscribe({
+    const login = accessToken !== undefined
+      ? this.authService.linkLogin(
+        alumno.id,
+        accessToken,
+        this.linkAccessCode.trim()
+      )
+      : this.authService.quickLogin(alumno.id, this.pinCode());
+    login.subscribe({
       next: () => {
         this.pinCode.set('');
+        this.linkAccessCode = '';
         this.router.navigate(['/menu']);
       },
       error: error => {
         this.errorMessage.set(this.getErrorMessage(
           error,
-          'LOGIN.ERROR.INVALID_PIN'
+          accessToken !== undefined
+            ? 'LOGIN.ERROR.INVALID_LINK'
+            : 'LOGIN.ERROR.INVALID_PIN'
         ));
         this.pinCode.set('');
+        this.linkAccessCode = '';
         this.isAuthenticating.set(false);
       }
     });
@@ -238,6 +285,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.errorMessage.set(null);
     if (this.currentStep() === 'pin') {
       this.pinCode.set('');
+      this.linkAccessCode = '';
       this.currentStep.set('alumno');
     } else if (this.currentStep() === 'alumno') {
       this.selectedCurso.set(null);
@@ -294,6 +342,7 @@ export class LoginComponent implements OnInit, OnDestroy {
         this.setupToken = '';
         this.setupPassword = '';
         this.setupPasswordConfirmation = '';
+        this.showSetupForm.set(false);
         this.router.navigate(['/admin/overview']);
       },
       error: error => {

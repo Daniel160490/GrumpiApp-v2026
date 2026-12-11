@@ -49,6 +49,7 @@ class StudentCreationDefaultsTest(unittest.TestCase):
                 response = self.client.post(endpoint, json={
                     'nombre': 'Alumno {}'.format(index),
                     'curso': index + 1,
+                    'center_id': 1,
                 }, headers=self.headers)
                 self.assertEqual(response.status_code, 201)
                 student = response.get_json()['student']
@@ -82,6 +83,7 @@ class StudentCreationDefaultsTest(unittest.TestCase):
                     response = self.client.post(endpoint, json={
                         'nombre': 'No inicial {}'.format(index),
                         'curso': 2,
+                        'center_id': 1,
                         **field,
                     }, headers=self.headers)
                     self.assertEqual(response.status_code, 400)
@@ -92,6 +94,7 @@ class StudentCreationDefaultsTest(unittest.TestCase):
         created = self.client.post('/api/students/', json={
             'nombre': 'Alumno editable',
             'curso': 4,
+            'center_id': 1,
         }, headers=self.headers)
         student_id = created.get_json()['student']['id']
         endpoint = '/api/students/{}'.format(student_id)

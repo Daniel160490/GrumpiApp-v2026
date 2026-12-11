@@ -10,6 +10,7 @@ import {
   StudentUpdate
 } from '../models/student/student.model';
 import { API_BASE_URL } from './api-config';
+import { ItemTienda } from '../models/itemTienda/itemTienda.model';
 
 @Injectable({ providedIn: 'root' })
 export class StudentService {
@@ -39,6 +40,19 @@ export class StudentService {
       : new HttpParams().set('curso', curso);
     return this.http.get<{ students: Student[] }>(this.adminEndpoint, { params })
       .pipe(map(response => response.students));
+  }
+
+  getObjects(): Observable<ItemTienda[]> {
+    return this.http
+      .get<{ objects: ItemTienda[] }>(`${API_BASE_URL}/objects`)
+      .pipe(map(response => response.objects));
+  }
+
+  assignStudentObjects(id: number, itemIds: string[]): Observable<{ student: Student }> {
+    return this.http.post<{ student: Student }>(
+      `${this.adminEndpoint}/${id}/objects`,
+      { item_ids: itemIds }
+    );
   }
 
   createAdminStudent(student: AdminStudentWrite): Observable<{ student: Student }> {

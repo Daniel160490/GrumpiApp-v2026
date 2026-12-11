@@ -8,6 +8,11 @@ from app.services.shop_service import SHOP_ITEMS, get_shop_state, purchase_shop_
 shop_bp = Blueprint('shop', __name__)
 
 
+@shop_bp.route('/objects', methods=['GET'], strict_slashes=False)
+def get_objects():
+    return jsonify({'objects': [dict(item) for item in SHOP_ITEMS]}), 200
+
+
 @shop_bp.route('/', methods=['GET'], strict_slashes=False)
 @require_roles('student')
 def get_shop():
