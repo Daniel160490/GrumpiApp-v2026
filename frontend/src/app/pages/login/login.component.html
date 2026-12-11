@@ -202,14 +202,16 @@
         </h2>
 
         <label *ngIf="personalAccessToken()" class="link-code-field">
-          {{ 'LOGIN.LINK_CODE' | translate }}
+          {{ 'LOGIN.LINK_PIN' | translate }}
           <input
-            name="linkAccessCode"
+            name="linkPin"
             type="text"
-            [(ngModel)]="linkAccessCode"
-            maxlength="12"
+            inputmode="numeric"
+            [(ngModel)]="linkPin"
+            minlength="4"
+            maxlength="4"
             autocomplete="off"
-            [placeholder]="'LOGIN.LINK_CODE_PLACEHOLDER' | translate">
+            [placeholder]="'LOGIN.LINK_PIN_PLACEHOLDER' | translate">
         </label>
 
         <div *ngIf="!personalAccessToken()" class="pin-display" aria-hidden="true">
@@ -254,7 +256,7 @@
           *ngIf="personalAccessToken()"
           class="game-btn btn-purple link-submit"
           type="button"
-          [disabled]="isAuthenticating() || linkAccessCode.trim().length === 0"
+          [disabled]="isAuthenticating() || !isValidLinkPin()"
           (click)="verifyPin()">
           {{ 'LOGIN.VERIFY_LINK' | translate }}
         </button>

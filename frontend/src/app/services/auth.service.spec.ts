@@ -128,7 +128,7 @@ describe('AuthService', () => {
   });
 
   it('authenticates a personal student link with its token and code', () => {
-    service.linkLogin(4, 'personal-token', 'student-code').subscribe();
+    service.linkLogin(4, 'personal-token', '0421').subscribe();
 
     const request = http.expectOne(
       'http://localhost:5000/api/auth/students/link-login'
@@ -137,7 +137,7 @@ describe('AuthService', () => {
     expect(request.request.body).toEqual({
       student_id: 4,
       access_token: 'personal-token',
-      access_code: 'student-code'
+      pin: '0421'
     });
     request.flush({
       access_token: 'student-session-token',

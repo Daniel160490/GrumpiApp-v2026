@@ -49,7 +49,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   setupPassword = '';
   setupPasswordConfirmation = '';
   setupToken = '';
-  linkAccessCode = '';
+  linkPin = '';
   centerQuery = '';
   private readonly centerSearch = new Subject<string>();
   private centerSearchSubscription?: Subscription;
@@ -93,9 +93,19 @@ export class LoginComponent implements OnInit, OnDestroy {
       this.personalStudentId.set(
         Number.isInteger(studentId) && studentId > 0 ? studentId : null
       );
-      this.personalAccessToken.set(
-        accessToken && accessToken.length > 0 ? accessToken : null
-      );
+      const parsedAccessToken = accessToken && accessToken.length > 0
+        ? accessToken
+        : null;
+      this.personalAccessToken.set(parsedAccessToken);
+      if (parsedAccessToken !== null && this.personalStudentId() !== null) {
+        this.selectedAlumno.set({
+          id: this.personalStudentId() as number,
+          nombre: '',
+          curso: 0,
+          center_id: this.centerId()
+        });
+        this.currentStep.set('pin');
+      }
     });
     this.loadSetupStatus();
   }
@@ -120,7 +130,12 @@ export class LoginComponent implements OnInit, OnDestroy {
         this.setupHasAdmin.set(status.has_admin);
         this.isCheckingSetup.set(false);
         if (status.has_admin) {
-          this.cargarAlumnos();
+          if (this.personalAccessToken() === null) {
+            this.cargarAlumnos();
+          } else {
+            this.students.set([]);
+            this.isLoading.set(false);
+          }
         } else {
           this.students.set([]);
           this.isLoading.set(false);
@@ -137,7 +152,10 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   cargarAlumnos(): void {
-    if (this.setupHasAdmin() !== true) {
+    if (
+      this.setupHasAdmin() !== true
+      || this.personalAccessToken() !== null
+    ) {
       return;
     }
 
@@ -147,19 +165,6 @@ export class LoginComponent implements OnInit, OnDestroy {
       next: students => {
         this.students.set(students);
         this.isLoading.set(false);
-        const personalStudentId = this.personalStudentId();
-        if (personalStudentId !== null) {
-          const student = students.find(item => item.id === personalStudentId);
-          if (student && (
-            student.center_id === undefined
-            || student.center_id === null
-            || student.center_id === this.centerId()
-          )) {
-            this.selectAlumno(student);
-          } else {
-            this.errorMessage.set('LOGIN.ERROR.PERSONAL_LINK');
-          }
-        }
       },
       error: error => {
         this.errorMessage.set(this.getErrorMessage(
@@ -241,14 +246,18 @@ export class LoginComponent implements OnInit, OnDestroy {
     if (
       !alumno
       || accessToken === null
-      || !this.linkAccessCode.trim()
+      || !/^[0-9]{4}$/.test(this.linkPin)
       || this.isAuthenticating()
     ) {
-      this.errorMessage.set('LOGIN.ERROR.LINK_CODE_REQUIRED');
+      this.errorMessage.set('LOGIN.ERROR.LINK_PIN_REQUIRED');
       return;
     }
 
     this.authenticate(alumno, accessToken);
+  }
+
+  isValidLinkPin(): boolean {
+    return /^[0-9]{4}$/.test(this.linkPin);
   }
 
   private authenticate(alumno: LoginStudent, accessToken?: string): void {
@@ -258,13 +267,13 @@ export class LoginComponent implements OnInit, OnDestroy {
       ? this.authService.linkLogin(
         alumno.id,
         accessToken,
-        this.linkAccessCode.trim()
+        this.linkPin
       )
       : this.authService.quickLogin(alumno.id, this.pinCode());
     login.subscribe({
       next: () => {
         this.pinCode.set('');
-        this.linkAccessCode = '';
+        this.linkPin = '';
         this.router.navigate(['/menu']);
       },
       error: error => {
@@ -275,7 +284,7 @@ export class LoginComponent implements OnInit, OnDestroy {
             : 'LOGIN.ERROR.INVALID_PIN'
         ));
         this.pinCode.set('');
-        this.linkAccessCode = '';
+        this.linkPin = '';
         this.isAuthenticating.set(false);
       }
     });
@@ -285,7 +294,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.errorMessage.set(null);
     if (this.currentStep() === 'pin') {
       this.pinCode.set('');
-      this.linkAccessCode = '';
+      this.linkPin = '';
       this.currentStep.set('alumno');
     } else if (this.currentStep() === 'alumno') {
       this.selectedCurso.set(null);

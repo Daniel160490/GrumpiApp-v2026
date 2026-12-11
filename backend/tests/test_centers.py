@@ -98,6 +98,12 @@ class CentersTest(unittest.TestCase):
                     objetos JSON NOT NULL,
                     rol_encargado BOOLEAN NOT NULL
                 );
+                CREATE TABLE student_credentials (
+                    id INTEGER PRIMARY KEY,
+                    student_id INTEGER NOT NULL UNIQUE,
+                    pin_hash VARCHAR(255) NOT NULL,
+                    FOREIGN KEY (student_id) REFERENCES students(id)
+                );
                 INSERT INTO students (
                     nombre, curso, grumpidolares, energias, medallas,
                     objetos, rol_encargado
@@ -137,6 +143,11 @@ class CentersTest(unittest.TestCase):
                     'access_code',
                     'access_token',
                 }.issubset(student_columns))
+                credential_columns = {
+                    column['name']
+                    for column in inspector.get_columns('student_credentials')
+                }
+                self.assertIn('pin_encrypted', credential_columns)
                 from app.models.student import StudentModel
                 legacy = StudentModel.query.filter_by(
                     nombre='Alumno legado'

@@ -74,8 +74,8 @@
     "COURSE": "Grade {{ course }}",
     "STAFF_LINK": "Teacher access",
     "ADD_TEACHER": "Register another teacher",
-    "LINK_CODE": "Assigned student code",
-    "LINK_CODE_PLACEHOLDER": "Enter the personal code",
+    "LINK_PIN": "Assigned student PIN",
+    "LINK_PIN_PLACEHOLDER": "Enter the 4-digit PIN",
     "VERIFY_LINK": "Enter with link",
     "CHOOSE_STUDENT": "Choose your name",
     "NO_STUDENTS": "There are no students in this grade yet.",
@@ -128,7 +128,7 @@
       "INVALID_PIN": "The PIN is incorrect. Please try again.",
       "INVALID_LINK": "The link or code is invalid.",
       "LOAD_STUDENTS": "Could not load the student list.",
-      "LINK_CODE_REQUIRED": "Enter the student's assigned code.",
+      "LINK_PIN_REQUIRED": "Enter the student's assigned 4-digit PIN.",
       "PERSONAL_LINK": "This link does not belong to the selected school.",
       "RATE_LIMIT": "Too many attempts. Please wait before trying again."
     }
@@ -176,6 +176,7 @@
     "ENERGY_FOR": "{{ energy }} energy",
     "CARETAKER_FOR": "{{ name }}'s classroom leader role",
     "PIN_PLACEHOLDER": "4-digit PIN",
+    "PIN_CURRENT": "Assigned PIN:",
     "PIN_FOR": "{{ name }}'s PIN",
     "SAVE_PIN": "Save PIN",
     "EDIT_STUDENT": "Edit student details",

@@ -1,6 +1,6 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, Observable, of } from 'rxjs';
 import { convertToParamMap } from '@angular/router';
 import { provideTranslateService, TranslateLoader, TranslateService } from '@ngx-translate/core';
 
@@ -178,9 +178,7 @@ describe('LoginComponent', () => {
   });
 
   it('opens a personal student link directly at its PIN step', () => {
-    authService.getLoginStudents.and.returnValue(of([
-      { id: 8, nombre: 'Ada', curso: 2, center_id: 7 }
-    ]));
+    authService.getLoginStudents.calls.reset();
     queryParams.next(convertToParamMap({
       center_id: '7',
       student_id: '8',
@@ -189,16 +187,32 @@ describe('LoginComponent', () => {
 
     component.loadSetupStatus();
 
-    expect(authService.getLoginStudents).toHaveBeenCalledWith(undefined, 7);
+    expect(authService.getLoginStudents).not.toHaveBeenCalled();
     expect(component.selectedAlumno()?.id).toBe(8);
     expect(component.currentStep()).toBe('pin');
-    component.linkAccessCode = 'student-code';
+    component.linkPin = '0421';
     component.verifyLink();
     expect(authService.linkLogin).toHaveBeenCalledOnceWith(
       8,
       'personal-token',
-      'student-code'
+      '0421'
     );
+  });
+
+  it('shows a clear error when a direct-link PIN is rejected', () => {
+    authService.linkLogin.and.returnValue(
+      new Observable(observer => observer.error({ status: 401 }))
+    );
+    queryParams.next(convertToParamMap({
+      center_id: '7',
+      student_id: '8',
+      access_token: 'personal-token'
+    }));
+    component.loadSetupStatus();
+    component.linkPin = '0000';
+    component.verifyLink();
+
+    expect(component.errorMessage()).toBe('LOGIN.ERROR.INVALID_LINK');
   });
 
   it('allows registering another teacher when an admin already exists', () => {

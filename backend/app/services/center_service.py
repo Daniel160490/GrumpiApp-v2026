@@ -58,6 +58,17 @@ def ensure_center_relations():
             ))
             changed = True
 
+    if inspector.has_table('student_credentials'):
+        credential_columns = {
+            column['name']
+            for column in inspector.get_columns('student_credentials')
+        }
+        if 'pin_encrypted' not in credential_columns:
+            db.session.execute(db.text(
+                'ALTER TABLE student_credentials ADD COLUMN pin_encrypted TEXT'
+            ))
+            changed = True
+
     if changed:
         db.session.commit()
 

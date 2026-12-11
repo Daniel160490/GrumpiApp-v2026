@@ -129,7 +129,9 @@ class AdminAuthRoutesTest(unittest.TestCase):
             json={'pin': '0421'},
             headers=headers,
         )
-        self.assertEqual(set_pin.status_code, 204)
+        self.assertEqual(set_pin.status_code, 200)
+        self.assertEqual(set_pin.get_json()['student']['pin'], '0421')
+        self.assertTrue(set_pin.get_json()['student']['pin_configured'])
 
         with self.app.app_context():
             credential = StudentCredentialModel.query.filter_by(
@@ -137,6 +139,18 @@ class AdminAuthRoutesTest(unittest.TestCase):
             ).one()
             self.assertNotEqual(credential.pin_hash, '0421')
             self.assertTrue(credential.pin_hash.startswith('scrypt:'))
+            self.assertEqual(credential.pin, '0421')
+
+        admin_list = self.client.get(
+            '/api/admin/students',
+            headers=headers,
+        ).get_json()['students']
+        managed = next(
+            student for student in admin_list
+            if student['id'] == self.student_id
+        )
+        self.assertEqual(managed['pin'], '0421')
+        self.assertTrue(managed['pin_configured'])
 
         roster = self.client.get('/api/auth/students?curso=3').get_json()['students']
         self.assertEqual(set(roster[0]), {'id', 'nombre', 'curso', 'center_id'})

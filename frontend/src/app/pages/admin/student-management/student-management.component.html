@@ -194,8 +194,12 @@
       </details>
 
       <div class="pin-editor">
+        <label class="pin-current">
+          {{ 'ADMIN_STUDENTS.PIN_CURRENT' | translate }}
+          <strong>{{ student.pin || '-' }}</strong>
+        </label>
         <input
-          type="password"
+          type="text"
           inputmode="numeric"
           autocomplete="new-password"
           maxlength="4"

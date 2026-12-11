@@ -74,8 +74,8 @@
     "COURSE": "{{ course }}º de Primaria",
     "STAFF_LINK": "Acceso de profesor/a",
     "ADD_TEACHER": "Dar de alta otro profesor/a",
-    "LINK_CODE": "Código asignado al alumno",
-    "LINK_CODE_PLACEHOLDER": "Introduce el código personal",
+    "LINK_PIN": "PIN asignado al alumno",
+    "LINK_PIN_PLACEHOLDER": "Introduce el PIN de 4 dígitos",
     "VERIFY_LINK": "Entrar con enlace",
     "CHOOSE_STUDENT": "Elige tu nombre",
     "NO_STUDENTS": "Todavía no hay alumnos en este curso.",
@@ -128,7 +128,7 @@
       "INVALID_PIN": "El PIN no es correcto. Inténtalo de nuevo.",
       "INVALID_LINK": "El enlace o el código no son válidos.",
       "LOAD_STUDENTS": "No se pudo cargar la lista de alumnos.",
-      "LINK_CODE_REQUIRED": "Introduce el código asignado al alumno.",
+      "LINK_PIN_REQUIRED": "Introduce el PIN de 4 dígitos asignado al alumno.",
       "PERSONAL_LINK": "Este enlace no corresponde al centro seleccionado.",
       "RATE_LIMIT": "Demasiados intentos. Espera un momento antes de volver a probar."
     }
@@ -176,6 +176,7 @@
     "ENERGY_FOR": "Energía de {{ energy }}",
     "CARETAKER_FOR": "Rol de encargado de {{ name }}",
     "PIN_PLACEHOLDER": "PIN de 4 dígitos",
+    "PIN_CURRENT": "PIN asignado:",
     "PIN_FOR": "PIN de {{ name }}",
     "SAVE_PIN": "Guardar PIN",
     "EDIT_STUDENT": "Editar datos del alumno",

@@ -277,27 +277,35 @@ def student_quick_login():
 @limiter.limit('5 per 15 minutes', key_func=_student_login_rate_key)
 def student_link_login():
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or set(data) != {
-        'student_id',
-        'access_token',
-        'access_code',
-    }:
+    if (
+        not isinstance(data, dict)
+        or set(data) - {'student_id', 'access_token', 'pin', 'access_code'}
+        or not {'student_id', 'access_token'} <= set(data)
+        or not ({'pin'} <= set(data) or {'access_code'} <= set(data))
+    ):
         raise APIError(
             400,
             'VALIDATION_ERROR',
-            'El cuerpo debe incluir student_id, access_token y access_code.',
+            'El cuerpo debe incluir student_id, access_token y pin o access_code.',
         )
 
     student_id = data['student_id']
     access_token = data['access_token']
-    access_code = data['access_code']
+    access_code = data.get('access_code')
+    pin = data.get('pin')
     if (
         type(student_id) is not int
         or student_id < 1
         or not isinstance(access_token, str)
         or not access_token
-        or not isinstance(access_code, str)
-        or not access_code
+        or (
+            access_code is not None
+            and (not isinstance(access_code, str) or not access_code)
+        )
+        or (
+            pin is not None
+            and (not isinstance(pin, str) or not pin)
+        )
     ):
         raise APIError(
             400,
@@ -305,16 +313,33 @@ def student_link_login():
             'Los datos del enlace no tienen un formato válido.',
         )
 
+    if pin is not None:
+        validate_pin_format(pin)
+
     student = db.session.get(StudentModel, student_id)
-    if (
-        student is None
-        or not secrets.compare_digest(student.access_token or '', access_token)
-        or not secrets.compare_digest(student.access_code or '', access_code)
-    ):
+    credential = (
+        StudentCredentialModel.query.filter_by(student_id=student_id).first()
+        if student is not None
+        else None
+    )
+    valid_link = (
+        student is not None
+        and secrets.compare_digest(student.access_token or '', access_token)
+    )
+    valid_code = (
+        access_code is not None
+        and secrets.compare_digest(student.access_code or '', access_code)
+    )
+    valid_pin = (
+        pin is not None
+        and credential is not None
+        and verify_password(credential.pin_hash, pin)
+    )
+    if not valid_link or not (valid_code or valid_pin):
         raise APIError(
             401,
             'UNAUTHORIZED',
-            'El enlace o el código del alumno no es válido.',
+            'El enlace, el PIN o el código del alumno no es válido.',
         )
 
     token = create_access_token('student', student.id, 'student')

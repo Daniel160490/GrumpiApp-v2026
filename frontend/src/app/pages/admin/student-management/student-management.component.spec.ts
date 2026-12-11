@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { signal } from '@angular/core';
 import { provideTranslateService, TranslateLoader, TranslateService } from '@ngx-translate/core';
@@ -69,7 +69,7 @@ describe('StudentManagementComponent', () => {
     studentService.createAdminStudent.and.returnValue(of({ student: savedStudent }));
     studentService.updateAdminStudent.and.returnValue(of({ student: savedStudent }));
     studentService.deleteAdminStudent.and.returnValue(of(undefined));
-    studentService.setStudentPin.and.returnValue(of(undefined));
+    studentService.setStudentPin.and.returnValue(of({ student: savedStudent }));
     studentService.getStudentGrumpis.and.returnValue(of([]));
     studentService.adjustAdminStudent.and.returnValue(of({ student: savedStudent }));
     studentService.patchAdminStudent.and.returnValue(of({ student: savedStudent }));
@@ -239,6 +239,29 @@ describe('StudentManagementComponent', () => {
     expect(studentService.assignStudentObjects).toHaveBeenCalledWith(15, ['1']);
   });
 
+  it('shows and updates the assigned PIN', () => {
+    const draft = {
+      ...savedStudent,
+      pin: '0421',
+      pin_configured: true,
+      originalCurso: 3,
+      medallasTexto: '',
+      pinDraft: '1234',
+      currencyAdjustmentDraft: 1,
+      energyAdjustmentDraft: 1,
+      energyAdjustmentType: 'Agua' as const,
+      inventoryJsonDraft: '[]'
+    };
+    const updated = { ...savedStudent, pin: '1234', pin_configured: true };
+    studentService.setStudentPin.and.returnValue(of({ student: updated }));
+    component.students.set([draft]);
+
+    component.savePin(draft);
+
+    expect(studentService.setStudentPin).toHaveBeenCalledWith(15, '1234');
+    expect(component.students()[0].pin).toBe('1234');
+  });
+
   it('clears cached students and reloads when the staff session changes', () => {
     component.students.set([{
       ...savedStudent,
@@ -259,6 +282,30 @@ describe('StudentManagementComponent', () => {
     expect(component.students()).toEqual([]);
     expect(studentService.getAdminStudents).toHaveBeenCalledTimes(1);
   });
+
+  it('hides success confirmations after 3.5 seconds', fakeAsync(() => {
+    component.students.set([{
+      ...savedStudent,
+      originalCurso: 3,
+      medallasTexto: '',
+      pinDraft: '1234',
+      currencyAdjustmentDraft: 1,
+      energyAdjustmentDraft: 1,
+      energyAdjustmentType: 'Agua',
+      inventoryJsonDraft: '[]'
+    }]);
+    studentService.setStudentPin.and.returnValue(of({
+      student: { ...savedStudent, pin: '1234', pin_configured: true }
+    }));
+
+    component.savePin(component.students()[0]);
+    expect(component.successMessage()).toBe('ADMIN_STUDENTS.SUCCESS.PIN');
+
+    tick(3499);
+    expect(component.successMessage()).not.toBeNull();
+    tick(1);
+    expect(component.successMessage()).toBeNull();
+  }));
 
   it('removes a Grumpi only after confirming and updates the owned collection', () => {
     const draft = {

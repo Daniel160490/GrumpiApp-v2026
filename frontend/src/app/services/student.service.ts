@@ -70,8 +70,11 @@ export class StudentService {
     return this.http.delete<void>(`${this.adminEndpoint}/${id}`);
   }
 
-  setStudentPin(id: number, pin: string): Observable<void> {
-    return this.http.put<void>(`${this.adminEndpoint}/${id}/pin`, { pin });
+  setStudentPin(id: number, pin: string): Observable<{ student: Student }> {
+    return this.http.put<{ student: Student }>(
+      `${this.adminEndpoint}/${id}/pin`,
+      { pin }
+    );
   }
 
   getStudentGrumpis(id: number): Observable<StudentGrumpi[]> {

@@ -162,12 +162,34 @@ class TeacherScopeAndObjectsTest(unittest.TestCase):
         self.assertNotEqual(student['access_code'], second['access_code'])
         self.assertNotEqual(student['access_token'], second['access_token'])
 
+        set_pin = self.client.put(
+            '/api/admin/students/{}/pin'.format(student['id']),
+            json={'pin': '0421'},
+            headers=self.teacher_one_headers,
+        )
+        self.assertEqual(set_pin.status_code, 200)
+        self.assertEqual(set_pin.get_json()['student']['pin'], '0421')
+
         rejected = self.client.post('/api/auth/students/link-login', json={
             'student_id': student['id'],
             'access_token': student['access_token'],
             'access_code': 'incorrecto',
         })
         self.assertEqual(rejected.status_code, 401)
+
+        pin_rejected = self.client.post('/api/auth/students/link-login', json={
+            'student_id': student['id'],
+            'access_token': student['access_token'],
+            'pin': '0000',
+        })
+        self.assertEqual(pin_rejected.status_code, 401)
+
+        accepted = self.client.post('/api/auth/students/link-login', json={
+            'student_id': student['id'],
+            'access_token': student['access_token'],
+            'pin': '0421',
+        })
+        self.assertEqual(accepted.status_code, 200)
 
         accepted = self.client.post('/api/auth/students/link-login', json={
             'student_id': student['id'],

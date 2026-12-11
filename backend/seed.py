@@ -14,6 +14,7 @@ from app.models.student_credential import StudentCredentialModel
 from app.models.student_grumpi import StudentGrumpiModel
 from app.services.grumpi_catalog_service import seed_grumpi_catalog
 from app.services.student_service import hash_pin
+from app.services.pin_crypto import encrypt_pin
 
 
 TEST_ADMIN_EMAIL = 'admin.pruebas@grumpis.local'
@@ -103,6 +104,7 @@ def seed_data():
             db.session.add(StudentCredentialModel(
                 student_id=student.id,
                 pin_hash=hash_pin(data['pin']),
+                pin_encrypted=encrypt_pin(data['pin']),
             ))
 
         grumpi = grumpis_by_index[data['n_grumpidex']]

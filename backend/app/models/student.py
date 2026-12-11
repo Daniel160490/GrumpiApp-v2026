@@ -95,5 +95,7 @@ class StudentModel(db.Model):
             'teacher_id': self.teacher_id,
             'access_code': self.access_code,
             'access_token': self.access_token,
+            'pin': self.credential.pin if self.credential else None,
+            'pin_configured': bool(self.credential and self.credential.pin_hash),
         })
         return data

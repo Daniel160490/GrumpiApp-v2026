@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, signal } from '@angular/core';
+import { Component, computed, effect, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -35,7 +35,7 @@ interface StudentDraft extends Student {
   templateUrl: './student-management.component.html',
   styleUrls: ['./student-management.component.scss']
 })
-export class StudentManagementComponent {
+export class StudentManagementComponent implements OnDestroy {
   readonly selectedCycle = signal(1);
   readonly cycles = [1, 2, 3, 4, 5, 6];
   readonly energyTypes: EnergyType[] = [...ENERGY_TYPES];
@@ -78,6 +78,8 @@ export class StudentManagementComponent {
   readonly evolvingGrumpiId = signal<number | null>(null);
   private lastStaffSessionKey: string | null = null;
   private studentLoadGeneration = 0;
+  private successTimer?: ReturnType<typeof setTimeout>;
+  private personalLinkTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
     private readonly studentService: StudentService,
@@ -90,6 +92,7 @@ export class StudentManagementComponent {
       if (sessionKey === this.lastStaffSessionKey) {
         return;
       }
+
       this.lastStaffSessionKey = sessionKey;
       this.resetForSession();
       if (sessionKey !== null) {
@@ -98,6 +101,10 @@ export class StudentManagementComponent {
         this.loadObjectCatalog();
       }
     }, { allowSignalWrites: true });
+  }
+
+  ngOnDestroy(): void {
+    this.clearConfirmationTimers();
   }
 
   loadStudents(): void {
@@ -198,7 +205,7 @@ export class StudentManagementComponent {
         this.newStudentName.set('');
         this.newStudentCourse.set(curso);
         this.isCreateFormOpen.set(false);
-        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.CREATED');
+        this.showSuccess('ADMIN_STUDENTS.SUCCESS.CREATED');
         this.successStudentName.set(response.student.nombre);
         this.isCreating.set(false);
       },
@@ -225,7 +232,7 @@ export class StudentManagementComponent {
         this.students.update(students =>
           students.map(current => current.id === updated.id ? updated : current)
         );
-        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.SAVED');
+        this.showSuccess('ADMIN_STUDENTS.SUCCESS.SAVED');
         this.successStudentName.set(updated.nombre);
         this.savingId.set(null);
       },
@@ -258,7 +265,7 @@ export class StudentManagementComponent {
         if (this.selectedInventoryStudentId() === student.id) {
           this.selectedInventoryStudentId.set(null);
         }
-        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.DELETED');
+        this.showSuccess('ADMIN_STUDENTS.SUCCESS.DELETED');
         this.successStudentName.set(student.nombre);
         this.deletingId.set(null);
       },
@@ -280,9 +287,12 @@ export class StudentManagementComponent {
     this.canRetry.set(false);
     this.successMessage.set(null);
     this.studentService.setStudentPin(student.id, student.pinDraft).subscribe({
-      next: () => {
-        student.pinDraft = '';
-        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.PIN');
+      next: response => {
+        const updated = this.toDraft(response.student);
+        this.students.update(students =>
+          students.map(current => current.id === updated.id ? updated : current)
+        );
+        this.showSuccess('ADMIN_STUDENTS.SUCCESS.PIN');
         this.successStudentName.set(student.nombre);
         this.savingId.set(null);
       },
@@ -315,7 +325,7 @@ export class StudentManagementComponent {
         this.students.update(students =>
           students.map(current => current.id === updated.id ? updated : current)
         );
-        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.ADJUSTED');
+        this.showSuccess('ADMIN_STUDENTS.SUCCESS.ADJUSTED');
         this.successStudentName.set(updated.nombre);
         this.adjustingId.set(null);
       },
@@ -372,7 +382,7 @@ export class StudentManagementComponent {
           ...selection,
           [student.id]: []
         }));
-        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.OBJECTS');
+        this.showSuccess('ADMIN_STUDENTS.SUCCESS.OBJECTS');
         this.successStudentName.set(updated.nombre);
         this.assigningObjectsId.set(null);
       },
@@ -412,7 +422,7 @@ export class StudentManagementComponent {
         this.students.update(students =>
           students.map(current => current.id === updated.id ? updated : current)
         );
-        this.successMessage.set('ADMIN_STUDENTS.SUCCESS.OBJECTS');
+        this.showSuccess('ADMIN_STUDENTS.SUCCESS.OBJECTS');
         this.successStudentName.set(updated.nombre);
         this.savingInventoryId.set(null);
       },
@@ -563,7 +573,7 @@ export class StudentManagementComponent {
     url.searchParams.set('access_token', student.access_token);
     void navigator.clipboard.writeText(url.toString()).then(
       () => {
-        this.personalLinkMessage.set('ADMIN_STUDENTS.SUCCESS.PERSONAL_LINK');
+        this.showPersonalLinkSuccess();
         this.successStudentName.set(student.nombre);
       },
       () => {
@@ -603,6 +613,7 @@ export class StudentManagementComponent {
   }
 
   private resetForSession(): void {
+    this.clearConfirmationTimers();
     this.studentLoadGeneration++;
     this.students.set([]);
     this.selectedCycle.set(1);
@@ -638,6 +649,39 @@ export class StudentManagementComponent {
     this.objectCatalogError.set(null);
     this.selectedObjectIds.set({});
     this.assigningObjectsId.set(null);
+  }
+
+  private showSuccess(message: string): void {
+    if (this.successTimer) {
+      clearTimeout(this.successTimer);
+    }
+    this.successMessage.set(message);
+    this.successTimer = setTimeout(() => {
+      this.successMessage.set(null);
+      this.successTimer = undefined;
+    }, 3500);
+  }
+
+  private showPersonalLinkSuccess(): void {
+    if (this.personalLinkTimer) {
+      clearTimeout(this.personalLinkTimer);
+    }
+    this.personalLinkMessage.set('ADMIN_STUDENTS.SUCCESS.PERSONAL_LINK');
+    this.personalLinkTimer = setTimeout(() => {
+      this.personalLinkMessage.set(null);
+      this.personalLinkTimer = undefined;
+    }, 3500);
+  }
+
+  private clearConfirmationTimers(): void {
+    if (this.successTimer) {
+      clearTimeout(this.successTimer);
+      this.successTimer = undefined;
+    }
+    if (this.personalLinkTimer) {
+      clearTimeout(this.personalLinkTimer);
+      this.personalLinkTimer = undefined;
+    }
   }
 
   private createUpdate(student: StudentDraft): AdminStudentWrite | null {

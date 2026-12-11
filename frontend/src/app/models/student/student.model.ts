@@ -29,6 +29,8 @@ export interface Student {
   teacher_id?: number | null;
   access_code?: string | null;
   access_token?: string | null;
+  pin?: string | null;
+  pin_configured?: boolean;
 }
 
 export interface AdminStudentWrite {

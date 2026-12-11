@@ -13,6 +13,7 @@ from app.services.auth_service import (
     get_managed_students_query,
     require_roles,
 )
+from app.services.pin_crypto import encrypt_pin
 from app.services.student_service import (
     adjust_student_balances,
     assign_grumpi,
@@ -247,15 +248,22 @@ def set_student_pin(student_id):
     pin_hash = hash_pin(data['pin'])
     credential = StudentCredentialModel.query.filter_by(student_id=student_id).first()
     if credential is None:
-        credential = StudentCredentialModel(student_id=student_id, pin_hash=pin_hash)
+        credential = StudentCredentialModel(
+            student_id=student_id,
+            pin_hash=pin_hash,
+            pin_encrypted=encrypt_pin(data['pin']),
+        )
         db.session.add(credential)
     else:
         credential.pin_hash = pin_hash
+        credential.pin_encrypted = encrypt_pin(data['pin'])
 
     error = _commit_or_error('No se pudo actualizar el PIN del alumno.')
     if error:
         return error.to_response()
-    return '', 204
+    return jsonify({
+        'student': get_managed_student(student_id).to_admin_dict(),
+    }), 200
 
 
 @admin_bp.route('/students/<int:student_id>/grumpis', methods=['GET'])
