@@ -1,3 +1,5 @@
+import json
+
 from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
@@ -6,6 +8,9 @@ from app.models.blog import BlogPostModel, BlogReadModel
 from app.models.student import StudentModel
 from app.services.api_errors import APIError
 from app.services.auth_service import get_authenticated_admin, require_roles
+from app.services.blog_images import (
+    MAX_IMAGE_BYTES, MAX_REQUEST_BYTES, image_data_uri, validate_image_reference,
+)
 
 
 blog_bp = Blueprint('blog', __name__)
@@ -38,15 +43,47 @@ def _validate_payload(data, partial=False):
         if (
             not isinstance(images, list)
             or len(images) > 2
-            or any(not isinstance(image, str) or not image.strip()
-                   or len(image.strip()) > 2048 for image in images)
         ):
             raise APIError(
                 400, 'VALIDATION_ERROR',
-                'imagenes debe contener hasta dos referencias de imagen no vacías de hasta 2048 caracteres.',
+                'imagenes debe contener hasta dos imágenes.',
             )
-        result['imagenes'] = [image.strip() for image in images]
+        result['imagenes'] = [validate_image_reference(image) for image in images]
     return result
+
+
+def _request_payload(partial=False, existing_images=None):
+    if request.content_length is None:
+        raise APIError(411, 'LENGTH_REQUIRED', 'Se requiere Content-Length.')
+    if request.content_length > MAX_REQUEST_BYTES:
+        raise APIError(413, 'REQUEST_TOO_LARGE', 'La petición supera el tamaño permitido.')
+    if request.mimetype != 'multipart/form-data':
+        return _validate_payload(request.get_json(silent=True), partial=partial)
+
+    fields = request.form
+    if set(fields) - _FIELDS or any(len(fields.getlist(key)) != 1 for key in fields):
+        raise APIError(400, 'VALIDATION_ERROR', 'Campos de formulario no válidos.')
+    if set(request.files) - {'archivos'}:
+        raise APIError(400, 'VALIDATION_ERROR', 'Campo de archivo no permitido.')
+    data = fields.to_dict()
+    if 'curso' in data:
+        if data['curso'] not in ('1', '2', '3', '4', '5', '6'):
+            raise APIError(400, 'VALIDATION_ERROR', 'curso debe ser un entero entre 1 y 6.')
+        data['curso'] = int(data['curso'])
+    if 'imagenes' in data:
+        try:
+            data['imagenes'] = json.loads(data['imagenes'])
+        except (ValueError, TypeError):
+            raise APIError(400, 'VALIDATION_ERROR', 'imagenes debe ser una lista JSON.')
+    files = request.files.getlist('archivos')
+    if files:
+        images = data.get('imagenes', existing_images if partial else [])
+        if not isinstance(images, list) or len(images) + len(files) > 2:
+            raise APIError(400, 'VALIDATION_ERROR', 'Una entrada admite como máximo dos imágenes.')
+        data['imagenes'] = images + [
+            image_data_uri(file.stream.read(MAX_IMAGE_BYTES + 1)) for file in files
+        ]
+    return _validate_payload(data, partial=partial)
 
 
 def _commit():
@@ -92,7 +129,7 @@ def _ordered(query):
 def teacher_posts():
     teacher = get_authenticated_admin()
     if request.method == 'POST':
-        data = _validate_payload(request.get_json(silent=True))
+        data = _request_payload()
         post = BlogPostModel(teacher_id=teacher.id, center_id=teacher.center_id, **data)
         db.session.add(post)
         _commit()
@@ -117,7 +154,9 @@ def teacher_post(post_id):
         db.session.delete(post)
         _commit()
         return '', 204
-    data = _validate_payload(request.get_json(silent=True), partial=request.method == 'PATCH')
+    data = _request_payload(
+        partial=request.method == 'PATCH', existing_images=post.imagenes,
+    )
     if request.method == 'PUT' and 'imagenes' not in data:
         data['imagenes'] = []
     for key, value in data.items():

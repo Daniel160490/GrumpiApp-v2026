@@ -142,6 +142,7 @@ class CentersTest(unittest.TestCase):
                     'teacher_id',
                     'access_code',
                     'access_token',
+                    'avatar_id',
                 }.issubset(student_columns))
                 credential_columns = {
                     column['name']
@@ -154,6 +155,7 @@ class CentersTest(unittest.TestCase):
                 ).one()
                 self.assertTrue(legacy.access_code)
                 self.assertTrue(legacy.access_token)
+                self.assertIsNone(legacy.avatar_id)
                 db.session.remove()
                 db.engine.dispose()
 

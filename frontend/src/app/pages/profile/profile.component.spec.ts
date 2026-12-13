@@ -37,6 +37,8 @@ describe('ProfileComponent', () => {
             },
             medallas: [],
             objetos: [{ id: 'sombrero', cantidad: 1 }],
+            avatar_id: 3,
+            mochila: [{ id: '1', nombre: 'Poción', cantidad: 2, descripcion: 'Recupera energía', icono: '🧪' }],
             rol_encargado: false
           }),
           getStudentProfileGrumpis: () => of([{
@@ -74,12 +76,16 @@ describe('ProfileComponent', () => {
   it('loads the real student-owned Grumpis and inventory from the API data', () => {
     expect(component.studentGrumpis().map(grumpi => grumpi.n_grumpidex)).toEqual(['001']);
     expect(component.inventoryItems()).toEqual([{
-      label: '1',
-      value: '{"id":"sombrero","cantidad":1}',
-      imagePath: null
+      id: '1', nombre: 'Poción', cantidad: 2, descripcion: 'Recupera energía',
+      icono: '🧪', imagePath: 'assets/objects/Pocion.1.png'
     }]);
     expect(fixture.nativeElement.textContent).toContain('Bugi');
-    expect(fixture.nativeElement.textContent).toContain('sombrero');
+    expect(fixture.nativeElement.textContent).toContain('Poción');
+    expect(fixture.nativeElement.textContent).toContain('×2');
+    expect(fixture.nativeElement.textContent).toContain('Recupera energía');
+    expect(fixture.nativeElement.textContent).not.toContain('{"');
+    expect(fixture.nativeElement.querySelector('.image-avatar').getAttribute('src'))
+      .toBe('assets/avatars/grumpi-3.svg');
   });
 
 });

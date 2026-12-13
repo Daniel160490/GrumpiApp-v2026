@@ -43,6 +43,7 @@ describe('StudentMenuComponent', () => {
     fixture.componentInstance.checkBlog();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.notification-dot')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[routerLink="/settings"]')).not.toBeNull();
   });
 
   it('reports notification errors and retries without inventing a badge', () => {

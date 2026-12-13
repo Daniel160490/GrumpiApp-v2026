@@ -48,4 +48,17 @@ describe('BlogService', () => {
     expect(mark.request.method).toBe('POST');
     mark.flush({ post_id: 4, leida: true });
   });
+
+  it('uploads files and retained images together as multipart data', () => {
+    const file = new File(['image'], 'image.png', { type: 'image/png' });
+    service.updatePost(1, payload, [file]).subscribe();
+    const request = http.expectOne(`${base}/posts/1`);
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body instanceof FormData).toBeTrue();
+    const body: FormData = request.request.body;
+    expect(body.get('curso')).toBe('3');
+    expect(body.get('imagenes')).toBe(JSON.stringify(payload.imagenes));
+    expect(body.getAll('archivos')[0]).toEqual(file);
+    request.flush({ post: { id: 1, ...payload } });
+  });
 });

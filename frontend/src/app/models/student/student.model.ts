@@ -14,6 +14,14 @@ export type EnergyType = typeof ENERGY_TYPES[number];
 
 export type EnergyInventory = Record<EnergyType, number>;
 
+export interface BackpackItem {
+  id: string | null;
+  nombre: string | null;
+  cantidad: number | null;
+  descripcion: string | null;
+  icono: string | null;
+}
+
 export interface Student {
   id: number;
   nombre: string;
@@ -24,6 +32,8 @@ export interface Student {
   energias: EnergyInventory;
   medallas: number[];
   objetos: unknown[] | Record<string, unknown>;
+  mochila?: BackpackItem[];
+  avatar_id?: number | null;
   rol_encargado: boolean;
   center_id: number | null;
   teacher_id?: number | null;

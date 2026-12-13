@@ -21,6 +21,10 @@ class StudentModel(db.Model):
     __table_args__ = (
         db.CheckConstraint('curso >= 1 AND curso <= 6', name='check_student_curso'),
         db.CheckConstraint('grumpidolares >= 0', name='check_student_grumpidolares'),
+        db.CheckConstraint(
+            'avatar_id IS NULL OR (avatar_id >= 1 AND avatar_id <= 5)',
+            name='check_student_avatar_id',
+        ),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -35,6 +39,7 @@ class StudentModel(db.Model):
     medallas = db.Column(db.JSON, nullable=False, default=list)
     objetos = db.Column(db.JSON, nullable=False, default=list)
     rol_encargado = db.Column(db.Boolean, nullable=False, default=False)
+    avatar_id = db.Column(db.Integer, nullable=True)
     teacher_id = db.Column(
         db.Integer,
         db.ForeignKey('admin_users.id', ondelete='RESTRICT'),
@@ -76,6 +81,8 @@ class StudentModel(db.Model):
     blog_reads = db.relationship('BlogReadModel', cascade='all, delete-orphan')
 
     def to_dict(self):
+        from app.services.shop_service import serialize_inventory
+
         return {
             'id': self.id,
             'nombre': self.nombre,
@@ -86,7 +93,9 @@ class StudentModel(db.Model):
             'energias': self.energias,
             'medallas': self.medallas,
             'objetos': self.objetos,
+            'mochila': serialize_inventory(self.objetos),
             'rol_encargado': self.rol_encargado,
+            'avatar_id': self.avatar_id,
             'center_id': self.center_id,
         }
 

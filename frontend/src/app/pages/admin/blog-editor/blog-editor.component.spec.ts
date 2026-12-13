@@ -49,7 +49,7 @@ describe('BlogEditorComponent', () => {
     expect(blog.createPost).toHaveBeenCalledOnceWith({
       curso: 3, titulo: 'Título', descripcion: 'Texto',
       imagenes: ['https://example.test/a.png', 'https://example.test/b.png']
-    });
+    }, []);
     expect(blog.getPosts).toHaveBeenCalledWith(3);
   });
 
@@ -71,7 +71,7 @@ describe('BlogEditorComponent', () => {
     component.edit(post);
     component.draft.titulo = 'Actualizado';
     component.save();
-    expect(blog.updatePost).toHaveBeenCalledWith(1, jasmine.objectContaining({ titulo: 'Actualizado' }));
+    expect(blog.updatePost).toHaveBeenCalledWith(1, jasmine.objectContaining({ titulo: 'Actualizado' }), []);
     spyOn(window, 'confirm').and.returnValue(true);
     component.delete(post);
     expect(blog.deletePost).toHaveBeenCalledOnceWith(1);
@@ -86,5 +86,46 @@ describe('BlogEditorComponent', () => {
     previous.next([post]);
     expect(component.posts).toEqual([]);
     expect(component.draft.titulo).toBe('');
+  });
+
+  it('accepts selected and pasted images, enforces two total and revokes previews', () => {
+    spyOn(URL, 'createObjectURL').and.returnValues('blob:first', 'blob:second');
+    const revoke = spyOn(URL, 'revokeObjectURL');
+    const first = new File(['image'], 'first.png', { type: 'image/png' });
+    const second = new File(['image'], 'second.jpg', { type: 'image/jpeg' });
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('#post-files');
+    Object.defineProperty(input, 'files', { value: [first] });
+    input.dispatchEvent(new Event('change'));
+    const transfer = new DataTransfer();
+    transfer.items.add(second);
+    component.pasteImages(new ClipboardEvent('paste', { clipboardData: transfer }));
+    expect(component.files.length).toBe(2);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.image-input img').length).toBe(2);
+    expect(fixture.nativeElement.querySelector('.image-input img').getAttribute('src')).toBe('blob:first');
+    component.addImage();
+    expect(component.draft.imagenes.length).toBe(0);
+    component.draft.titulo = 'Título';
+    component.draft.descripcion = 'Texto';
+    component.save();
+    expect(blog.createPost).toHaveBeenCalledWith(jasmine.objectContaining({ imagenes: [] }), [first, second]);
+    expect(revoke).toHaveBeenCalledWith('blob:first');
+    expect(revoke).toHaveBeenCalledWith('blob:second');
+  });
+
+  it('retains uploaded data images while editing and rejects oversized or excess files', () => {
+    component.edit({ ...post, imagenes: ['data:image/png;base64,YQ=='] });
+    component.save();
+    expect(blog.updatePost).toHaveBeenCalledWith(1, jasmine.objectContaining({
+      imagenes: ['data:image/png;base64,YQ==']
+    }), []);
+    fixture.detectChanges();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('#post-files');
+    Object.defineProperty(input, 'files', {
+      value: [new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' })]
+    });
+    input.dispatchEvent(new Event('change'));
+    expect(component.error).toBe('ADMIN_BLOG.FILE_ERROR');
+    expect(component.files).toEqual([]);
   });
 });

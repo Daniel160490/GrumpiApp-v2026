@@ -17,6 +17,7 @@ export class BlogEditorComponent {
   selectedCourse = 1;
   posts: BlogPost[] = [];
   draft: BlogPostWrite = this.emptyDraft();
+  files: { file: File; preview: string }[] = [];
   editingId: number | null = null;
   loading = false;
   saving = false;
@@ -30,8 +31,10 @@ export class BlogEditorComponent {
     private readonly auth: AuthService,
     private readonly translate: TranslateService
   ) {
+    this.destroyRef.onDestroy(() => this.clearFiles());
     effect(() => {
       const sessionKey = this.auth.staffSessionKey();
+      this.clearFiles();
       this.generation++;
       this.posts = [];
       this.selectedCourse = 1;
@@ -69,6 +72,7 @@ export class BlogEditorComponent {
   }
 
   edit(post: BlogPost): void {
+    this.clearFiles();
     this.editingId = post.id;
     this.draft = {
       curso: post.curso, titulo: post.titulo, descripcion: post.descripcion,
@@ -79,13 +83,14 @@ export class BlogEditorComponent {
   }
 
   cancelEdit(): void {
+    this.clearFiles();
     this.editingId = null;
     this.draft = this.emptyDraft();
     this.error = null;
   }
 
   addImage(): void {
-    if (this.draft.imagenes.length < 2) this.draft.imagenes.push('');
+    if (this.draft.imagenes.length + this.files.length < 2) this.draft.imagenes.push('');
   }
 
   removeImage(index: number): void {
@@ -97,6 +102,9 @@ export class BlogEditorComponent {
   }
 
   validImage(value: string): boolean {
+    if (/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+=*$/.test(value)) {
+      return value.length <= 2800000;
+    }
     try {
       const url = new URL(value.trim());
       return (url.protocol === 'https:' || url.protocol === 'http:') && value.trim().length <= 2048;
@@ -105,13 +113,57 @@ export class BlogEditorComponent {
     }
   }
 
+  selectFiles(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.addFiles(Array.from(input.files ?? []));
+    input.value = '';
+  }
+
+  pasteImages(event: ClipboardEvent): void {
+    const items = Array.from(event.clipboardData?.items ?? [])
+      .filter(item => item.kind === 'file');
+    if (!items.length) return;
+    event.preventDefault();
+    const files = items.map(item => item.getAsFile()).filter((file): file is File => file !== null);
+    if (files.length !== items.length) {
+      this.error = 'ADMIN_BLOG.FILE_ERROR';
+      return;
+    }
+    this.addFiles(files);
+  }
+
+  removeFile(index: number): void {
+    URL.revokeObjectURL(this.files[index].preview);
+    this.files.splice(index, 1);
+  }
+
+  private addFiles(files: File[]): void {
+    if (this.saving || !files.length) return;
+    if (this.draft.imagenes.length + this.files.length + files.length > 2) {
+      this.error = 'ADMIN_BLOG.IMAGE_LIMIT';
+      return;
+    }
+    if (files.some(file => !['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(file.type)
+      || file.size === 0 || file.size > 2 * 1024 * 1024)) {
+      this.error = 'ADMIN_BLOG.FILE_ERROR';
+      return;
+    }
+    this.files.push(...files.map(file => ({ file, preview: URL.createObjectURL(file) })));
+    this.error = null;
+  }
+
+  private clearFiles(): void {
+    this.files.forEach(image => URL.revokeObjectURL(image.preview));
+    this.files = [];
+  }
+
   save(): void {
     if (this.saving) return;
     const imagenes = this.draft.imagenes.map(image => image.trim()).filter(Boolean);
     if (
       !Number.isInteger(this.draft.curso) || this.draft.curso < 1 || this.draft.curso > 6
       || !this.draft.titulo.trim() || this.draft.titulo.trim().length > 200
-      || !this.draft.descripcion.trim() || imagenes.length > 2
+      || !this.draft.descripcion.trim() || imagenes.length + this.files.length > 2
       || imagenes.some(image => !this.validImage(image))
     ) {
       this.error = 'ADMIN_BLOG.INVALID';
@@ -123,8 +175,8 @@ export class BlogEditorComponent {
     };
     const session = this.auth.staffSessionKey();
     const operation = this.editingId === null
-      ? this.blog.createPost(payload)
-      : this.blog.updatePost(this.editingId, payload);
+      ? this.blog.createPost(payload, this.files.map(image => image.file))
+      : this.blog.updatePost(this.editingId, payload, this.files.map(image => image.file));
     this.saving = true;
     this.error = null;
     this.success = null;
@@ -132,6 +184,7 @@ export class BlogEditorComponent {
       next: () => {
         if (session !== this.auth.staffSessionKey()) return;
         this.saving = false;
+        this.clearFiles();
         this.editingId = null;
         this.selectedCourse = payload.curso;
         this.draft = this.emptyDraft();

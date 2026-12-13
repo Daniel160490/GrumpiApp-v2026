@@ -11,7 +11,10 @@ import {
 } from '../../models/student/student.model';
 import { AuthService } from '../../services/auth.service';
 import { StudentService } from '../../services/student.service';
-import { getGrumpiImagePath, getObjectImagePath } from '../../shared/image-assets';
+import { getGrumpiImagePath } from '../../shared/image-assets';
+import { getAvatarImagePath } from '../../shared/avatar-assets';
+import { getInventoryItems } from '../../shared/inventory-items';
+import { InventoryListComponent } from '../../shared/inventory-list.component';
 import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
 
 interface EnergyDisplay {
@@ -24,7 +27,7 @@ interface EnergyDisplay {
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective],
+  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective, InventoryListComponent],
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.scss']
 })
@@ -37,22 +40,8 @@ export class ProfileComponent implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly grumpisError = signal<string | null>(null);
   readonly inventoryItems = computed(() => {
-    const inventory = this.student()?.objetos;
-    if (Array.isArray(inventory)) {
-      return inventory.map((value, index) => ({
-        label: String(index + 1),
-        value: this.formatInventoryValue(value),
-        imagePath: getObjectImagePath(value)
-      }));
-    }
-    if (inventory && typeof inventory === 'object') {
-      return Object.entries(inventory).map(([label, value]) => ({
-        label,
-        value: this.formatInventoryValue(value),
-        imagePath: getObjectImagePath(label)
-      }));
-    }
-    return [];
+    const student = this.student();
+    return student ? getInventoryItems(student) : [];
   });
   readonly totalEnergias = computed(() => {
     const inventory = this.student()?.energias;
@@ -154,16 +143,7 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  private formatInventoryValue(value: unknown): string {
-    if (typeof value === 'string') {
-      return value;
-    }
-    if (value === null || typeof value !== 'object') {
-      return String(value);
-    }
-    return JSON.stringify(value);
-  }
-
+  readonly getAvatarImagePath = getAvatarImagePath;
   getGrumpiImagePath(nGrumpidex: string): string {
     return getGrumpiImagePath(nGrumpidex, 'general');
   }

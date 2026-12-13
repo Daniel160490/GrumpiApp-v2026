@@ -198,6 +198,25 @@ def get_student_grumpis(student_id):
     return jsonify({'grumpis': [grumpi.to_dict() for grumpi in grumpis]}), 200
 
 
+@student_bp.route('/<int:student_id>/avatar', methods=['PUT'])
+@require_roles('student')
+def update_avatar(student_id):
+    if g.auth_principal['principal_id'] != student_id:
+        raise APIError(403, 'FORBIDDEN', 'No puedes modificar el avatar de otro alumno.')
+    data = request.get_json(silent=True)
+    if (
+        not isinstance(data, dict) or set(data) != {'avatar_id'}
+        or type(data['avatar_id']) is not int or not 1 <= data['avatar_id'] <= 5
+    ):
+        raise APIError(400, 'VALIDATION_ERROR', 'avatar_id debe ser un entero entre 1 y 5.')
+    student = db.session.get(StudentModel, student_id)
+    student.avatar_id = data['avatar_id']
+    result = _commit_or_error()
+    if result:
+        return result
+    return jsonify({'student': student.to_dict()}), 200
+
+
 @student_bp.route('/', methods=['POST'], strict_slashes=False)
 @require_roles('profesor', 'admin')
 def create_student():

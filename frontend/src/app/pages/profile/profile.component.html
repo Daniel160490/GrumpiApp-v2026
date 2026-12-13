@@ -18,7 +18,7 @@
   <ng-container *ngIf="student() as currentStudent">
     <section class="identity-card">
       <div class="avatar-ring">
-        <img src="assets/avatars/predefinido.png" class="image-avatar" alt="Avatar Grumpi" appImageFallback />
+        <img [src]="getAvatarImagePath(currentStudent.avatar_id)" class="image-avatar" alt="Avatar Grumpi" appImageFallback />
       </div>
       <h1 class="player-name">{{ currentStudent.nombre }}</h1>
       <p class="player-title">Entrenador Grumpi · {{ currentStudent.curso }}º de Primaria</p>
@@ -81,13 +81,7 @@
     <section class="collection-card">
       <h2 class="collection-title">🎒 Mis objetos ({{ inventoryItems().length }})</h2>
       <p *ngIf="inventoryItems().length === 0" class="empty-msg">Tu inventario está vacío.</p>
-      <ul *ngIf="inventoryItems().length > 0" class="inventory-list">
-        <li *ngFor="let item of inventoryItems()">
-          <img *ngIf="item.imagePath" [src]="item.imagePath" [alt]="item.label" appImageFallback>
-          <strong>{{ item.label }}</strong>
-          <span>{{ item.value }}</span>
-        </li>
-      </ul>
+      <app-inventory-list *ngIf="inventoryItems().length > 0" [items]="inventoryItems()" />
     </section>
 
     <section class="vault-card">

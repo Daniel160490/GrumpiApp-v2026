@@ -1,10 +1,22 @@
 import unittest
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from PIL import Image
 
 from app import create_app, db
 from app.models.blog import BlogReadModel
 from app.models.center import CenterModel
 from app.models.student import StudentModel
 from app.services.auth_service import create_access_token, create_professor
+
+
+def image_file(image_format='PNG'):
+    output = BytesIO()
+    Image.new('RGB', (2, 2), 'red').save(output, format=image_format)
+    output.seek(0)
+    return output
 
 
 class BlogTest(unittest.TestCase):
@@ -129,6 +141,104 @@ class BlogTest(unittest.TestCase):
         with self.app.app_context():
             self.assertIsNone(db.session.get(BlogReadModel, (post_id, self.student_id)))
             self.assertIsNotNone(db.session.get(BlogReadModel, (post_id, self.peer_id)))
+
+    def test_file_upload_update_limits_and_student_access(self):
+        created = self.client.post('/api/blog/posts', data={
+            'curso': '3', 'titulo': 'Con foto', 'descripcion': 'Descripción',
+            'archivos': (image_file(), 'foto.png'),
+        }, headers=self.teacher, content_type='multipart/form-data')
+        self.assertEqual(created.status_code, 201)
+        post = created.json['post']
+        self.assertTrue(post['imagenes'][0].startswith('data:image/png;base64,'))
+        self.assertEqual(
+            self.client.get('/api/blog/student/posts', headers=self.student).json['posts'][0]['imagenes'],
+            post['imagenes'],
+        )
+        self.assertEqual(self.client.get('/api/blog/student/posts', headers=self.wrong_center).json['posts'], [])
+        path = '/api/blog/posts/{}'.format(post['id'])
+        self.assertEqual(self.client.patch(path, data={
+            'archivos': (image_file('JPEG'), 'foto.jpg'),
+        }, headers=self.other, content_type='multipart/form-data').status_code, 404)
+        updated = self.client.patch(path, data={
+            'archivos': (image_file('JPEG'), 'foto.jpg'),
+        }, headers=self.teacher, content_type='multipart/form-data')
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(len(updated.json['post']['imagenes']), 2)
+        self.assertTrue(updated.json['post']['imagenes'][1].startswith('data:image/jpeg;base64,'))
+        overflow = self.client.patch(path, data={
+            'archivos': (image_file(), 'tercera.png'),
+        }, headers=self.teacher, content_type='multipart/form-data')
+        self.assertEqual(overflow.status_code, 400)
+        self.assertEqual(len(self.client.get(path, headers=self.teacher).json['post']['imagenes']), 2)
+        replaced = self.client.put(path, data={
+            'curso': '3', 'titulo': 'Cambiado', 'descripcion': 'Texto',
+            'archivos': (image_file(), 'nueva.png'),
+        }, headers=self.teacher, content_type='multipart/form-data')
+        self.assertEqual(len(replaced.json['post']['imagenes']), 1)
+        retained = self.client.patch(path, json={
+            'imagenes': replaced.json['post']['imagenes'],
+        }, headers=self.teacher)
+        self.assertEqual(retained.status_code, 200)
+
+    def test_rejects_bad_images_and_oversized_uploads_atomically(self):
+        broken = image_file().getvalue()[:-10]
+        too_wide = BytesIO()
+        Image.new('RGB', (4097, 1), 'red').save(too_wide, format='PNG')
+        too_wide.seek(0)
+        for upload in (
+            (BytesIO(b'not an image'), 'fake.png'),
+            (BytesIO(broken), 'broken.png'),
+            (too_wide, 'wide.png'),
+            (BytesIO(b'x' * (2 * 1024 * 1024 + 1)), 'big.png'),
+        ):
+            response = self.client.post('/api/blog/posts', data={
+                'curso': '3', 'titulo': 'Título', 'descripcion': 'Texto',
+                'archivos': upload,
+            }, headers=self.teacher, content_type='multipart/form-data')
+            self.assertEqual(response.status_code, 400)
+            response.request.environ['wsgi.input'].close()
+        self.assertEqual(self.create_post(imagenes=['data:image/png;base64,ZmFrZQ==']).status_code, 400)
+        self.assertEqual(self.create_post(imagenes=['data:image/svg+xml;base64,PHN2Zz4=']).status_code, 400)
+        three = self.client.post('/api/blog/posts', data={
+            'curso': '3', 'titulo': 'Título', 'descripcion': 'Texto',
+            'archivos': [(image_file(), '1.png'), (image_file(), '2.png'), (image_file(), '3.png')],
+        }, headers=self.teacher, content_type='multipart/form-data')
+        self.assertEqual(three.status_code, 400)
+        too_large = self.client.post(
+            '/api/blog/posts', data=b'x' * (6 * 1024 * 1024 + 1),
+            headers=self.teacher, content_type='application/json',
+        )
+        self.assertEqual(too_large.status_code, 413)
+        self.assertEqual(self.client.get('/api/blog/posts', headers=self.teacher).json['posts'], [])
+
+    def test_uploaded_images_survive_application_restart(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'blog.db'
+            config = {
+                'TESTING': True,
+                'SECRET_KEY': 'test-only-secret-key-for-unit-tests-32chars',
+                'SQLALCHEMY_DATABASE_URI': 'sqlite:///{}'.format(path.as_posix()),
+                'RATELIMIT_STORAGE_URI': 'memory://',
+            }
+            app = create_app(config)
+            with app.app_context():
+                teacher = create_professor('Autora', 'autora@example.test', 'password', 'profesor', 1)
+                headers = self.headers('admin', teacher.id, 'profesor')
+            response = app.test_client().post('/api/blog/posts', data={
+                'curso': '1', 'titulo': 'Persistente', 'descripcion': 'Texto',
+                'archivos': (image_file(), 'foto.png'),
+            }, headers=headers, content_type='multipart/form-data')
+            self.assertEqual(response.status_code, 201)
+            expected = response.json['post']['imagenes']
+            with app.app_context():
+                db.session.remove()
+                db.engine.dispose()
+            restarted = create_app(config)
+            response = restarted.test_client().get('/api/blog/posts', headers=headers)
+            self.assertEqual(response.json['posts'][0]['imagenes'], expected)
+            with restarted.app_context():
+                db.session.remove()
+                db.engine.dispose()
 
 
 if __name__ == '__main__':

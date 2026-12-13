@@ -1,7 +1,12 @@
-import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { AuthService } from '../../services/auth.service';
+import { InstallService } from '../../services/install.service';
+import { StudentService } from '../../services/student.service';
+import { AVATARS } from '../../shared/avatar-assets';
 import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
 
 @Component({
@@ -12,10 +17,71 @@ import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
   styleUrls: ['./settings.component.scss']
 })
 export class SettingsComponent {
+  readonly avatars = AVATARS;
+  readonly selectedAvatar = signal<number | null>(null);
+  readonly avatarLoading = signal(false);
+  readonly avatarSaving = signal(false);
+  readonly avatarError = signal<string | null>(null);
   selectedLanguage: 'es' | 'en' = 'es';
+  settings = { soundEnabled: true, notificationsEnabled: false, darkMode: false };
+  private readonly destroyRef = inject(DestroyRef);
 
-  constructor(private readonly translate: TranslateService) {
+  constructor(
+    private readonly translate: TranslateService,
+    private readonly auth: AuthService,
+    private readonly students: StudentService,
+    readonly installService: InstallService,
+    private readonly router: Router
+  ) {
     this.selectedLanguage = this.translate.currentLang === 'en' ? 'en' : 'es';
+    effect(() => {
+      const session = this.auth.studentSessionKey();
+      this.selectedAvatar.set(null);
+      this.avatarError.set(null);
+      this.avatarLoading.set(false);
+      this.avatarSaving.set(false);
+      if (session) this.loadAvatar();
+    }, { allowSignalWrites: true });
+  }
+
+  loadAvatar(): void {
+    const id = this.auth.getStudentId();
+    const session = this.auth.studentSessionKey();
+    if (id === null || !session) return;
+    this.avatarLoading.set(true);
+    this.avatarError.set(null);
+    this.students.getStudent(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: student => {
+        if (session !== this.auth.studentSessionKey()) return;
+        this.selectedAvatar.set(student.avatar_id ?? null);
+        this.avatarLoading.set(false);
+      },
+      error: () => {
+        if (session !== this.auth.studentSessionKey()) return;
+        this.avatarLoading.set(false);
+        this.avatarError.set('SETTINGS.AVATAR_LOAD_ERROR');
+      }
+    });
+  }
+
+  selectAvatar(avatarId: number): void {
+    const id = this.auth.getStudentId();
+    const session = this.auth.studentSessionKey();
+    if (id === null || !session || this.avatarLoading() || this.avatarSaving()) return;
+    this.avatarSaving.set(true);
+    this.avatarError.set(null);
+    this.students.updateAvatar(id, avatarId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        if (session !== this.auth.studentSessionKey()) return;
+        this.selectedAvatar.set(response.student.avatar_id ?? null);
+        this.avatarSaving.set(false);
+      },
+      error: () => {
+        if (session !== this.auth.studentSessionKey()) return;
+        this.avatarSaving.set(false);
+        this.avatarError.set('SETTINGS.AVATAR_SAVE_ERROR');
+      }
+    });
   }
 
   changeLanguage(language: 'es' | 'en'): void {
@@ -24,18 +90,12 @@ export class SettingsComponent {
     this.translate.use(language);
   }
 
-  // Estado simple de los ajustes
-  settings = {
-    soundEnabled: true,
-    notificationsEnabled: false,
-    darkMode: false
-  };
-
-  toggleSetting(key: keyof typeof this.settings) {
+  toggleSetting(key: keyof typeof this.settings): void {
     this.settings[key] = !this.settings[key];
   }
 
-  logOut() {
-    console.log('Cerrando sesión desde ajustes...');
+  logOut(): void {
+    this.auth.logout();
+    this.router.navigate(['/login']);
   }
 }

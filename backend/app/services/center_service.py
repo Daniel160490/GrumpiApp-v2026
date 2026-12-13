@@ -45,6 +45,13 @@ def ensure_center_relations():
         ))
         changed = True
 
+    if 'avatar_id' not in table_columns['students']:
+        db.session.execute(db.text(
+            'ALTER TABLE students ADD COLUMN avatar_id INTEGER '
+            'CHECK (avatar_id IS NULL OR (avatar_id >= 1 AND avatar_id <= 5))'
+        ))
+        changed = True
+
     for column_name, column_type in (
         ('access_code', 'VARCHAR(12)'),
         ('access_token', 'VARCHAR(64)'),

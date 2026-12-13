@@ -1,17 +1,34 @@
 <main class="premium-layout">
-  
   <nav class="top-bar">
-    <button class="pill-btn btn-back" routerLink="/menu">◀ {{ "BACK" | translate }}</button>
-    <h1 class="page-title">{{ "SETTINGS.TITLE" | translate }}</h1>
+    <button class="pill-btn btn-back" routerLink="/menu">◀ {{ 'BACK' | translate }}</button>
+    <h1 class="page-title">{{ 'SETTINGS.TITLE' | translate }}</h1>
     <div class="spacer"></div>
   </nav>
 
   <section class="settings-card">
+    <h2>🎨 {{ 'SETTINGS.AVATAR_TITLE' | translate }}</h2>
+    <p>{{ 'SETTINGS.AVATAR_HINT' | translate }}</p>
+    <p *ngIf="avatarLoading()" role="status">{{ 'SETTINGS.AVATAR_LOADING' | translate }}</p>
+    <p *ngIf="avatarSaving()" role="status">{{ 'SETTINGS.AVATAR_SAVING' | translate }}</p>
+    <div *ngIf="avatarError() as error" class="error" role="alert">
+      {{ error | translate }}
+      <button *ngIf="error === 'SETTINGS.AVATAR_LOAD_ERROR'" type="button" (click)="loadAvatar()">{{ 'BLOG.RETRY' | translate }}</button>
+    </div>
+    <div class="avatars" role="group" [attr.aria-label]="'SETTINGS.AVATAR_TITLE' | translate">
+      <button *ngFor="let avatar of avatars" type="button" class="avatar-choice"
+              [class.selected]="selectedAvatar() === avatar.id" [attr.aria-pressed]="selectedAvatar() === avatar.id"
+              [attr.aria-label]="'SETTINGS.AVATAR_OPTION' | translate: { number: avatar.id }"
+              [disabled]="avatarLoading() || avatarSaving() || avatarError() === 'SETTINGS.AVATAR_LOAD_ERROR'"
+              (click)="selectAvatar(avatar.id)">
+        <img [src]="avatar.image" alt="">
+      </button>
+    </div>
+  </section>
+
+  <section class="settings-card">
     <div class="setting-item language-item">
-      <div class="setting-info">
-        <h3>🌐 {{ selectedLanguage === 'es' ? 'Idioma' : 'Language' }}</h3>
-      </div>
-      <div class="language-options" role="group" aria-label="Idioma">
+      <h2>🌐 {{ selectedLanguage === 'es' ? 'Idioma' : 'Language' }}</h2>
+      <div class="language-options" role="group" [attr.aria-label]="selectedLanguage === 'es' ? 'Idioma' : 'Language'">
         <button type="button" [class.active]="selectedLanguage === 'es'" (click)="changeLanguage('es')" aria-label="Español">
           <img src="assets/flags/espana.png" alt="" appImageFallback>
         </button>
@@ -20,45 +37,52 @@
         </button>
       </div>
     </div>
-
     <div class="setting-item">
-      <div class="setting-info">
-        <h3>🔊 {{ "SETTINGS.SOUND" | translate }}</h3>
-      </div>
-      <div class="toggle-btn" [class.active]="settings.soundEnabled" (click)="toggleSetting('soundEnabled')"></div>
+      <h2>🔊 {{ 'SETTINGS.SOUND' | translate }}</h2>
+      <button type="button" class="toggle-btn" [class.active]="settings.soundEnabled"
+              [attr.aria-label]="'SETTINGS.SOUND' | translate" [attr.aria-pressed]="settings.soundEnabled"
+              (click)="toggleSetting('soundEnabled')"></button>
     </div>
-
     <div class="setting-item">
-      <div class="setting-info">
-        <h3>🔔 {{ "SETTINGS.NOTIFICATIONS" | translate }}</h3>
-      </div>
-      <div class="toggle-btn" [class.active]="settings.notificationsEnabled" (click)="toggleSetting('notificationsEnabled')"></div>
+      <h2>🔔 {{ 'SETTINGS.NOTIFICATIONS' | translate }}</h2>
+      <button type="button" class="toggle-btn" [class.active]="settings.notificationsEnabled"
+              [attr.aria-label]="'SETTINGS.NOTIFICATIONS' | translate" [attr.aria-pressed]="settings.notificationsEnabled"
+              (click)="toggleSetting('notificationsEnabled')"></button>
     </div>
-
     <div class="setting-item">
-      <div class="setting-info">
-        <h3>🌙 {{ "SETTINGS.DARK_MODE" | translate }}</h3>
-      </div>
-      <div class="toggle-btn" [class.active]="settings.darkMode" (click)="toggleSetting('darkMode')"></div>
+      <h2>🌙 {{ 'SETTINGS.DARK_MODE' | translate }}</h2>
+      <button type="button" class="toggle-btn" [class.active]="settings.darkMode"
+              [attr.aria-label]="'SETTINGS.DARK_MODE' | translate" [attr.aria-pressed]="settings.darkMode"
+              (click)="toggleSetting('darkMode')"></button>
     </div>
+  </section>
+
+  <section class="settings-card install-card">
+    <h2>📲 {{ 'SETTINGS.INSTALL_TITLE' | translate }}</h2>
+    <p *ngIf="installService.installed()" role="status">{{ 'SETTINGS.INSTALLED' | translate }}</p>
+    <button *ngIf="!installService.installed() && installService.available()" type="button" class="install-btn"
+            (click)="installService.install()">{{ 'SETTINGS.INSTALL_BUTTON' | translate }}</button>
+    <p *ngIf="!installService.installed() && !installService.available()">{{ 'SETTINGS.INSTALL_MANUAL' | translate }}</p>
+    <p *ngIf="installService.error()" class="error" role="alert">{{ 'SETTINGS.INSTALL_ERROR' | translate }}</p>
+    <p>{{ 'SETTINGS.INSTALL_ONLINE' | translate }}</p>
+    <h3>{{ 'SETTINGS.ANDROID_TITLE' | translate }}</h3>
+    <ol><li>{{ 'SETTINGS.ANDROID_1' | translate }}</li><li>{{ 'SETTINGS.ANDROID_2' | translate }}</li><li>{{ 'SETTINGS.ANDROID_3' | translate }}</li></ol>
+    <h3>{{ 'SETTINGS.IOS_TITLE' | translate }}</h3>
+    <ol><li>{{ 'SETTINGS.IOS_1' | translate }}</li><li>{{ 'SETTINGS.IOS_2' | translate }}</li><li>{{ 'SETTINGS.IOS_3' | translate }}</li></ol>
+    <h3>{{ 'SETTINGS.DESKTOP_TITLE' | translate }}</h3>
+    <ol><li>{{ 'SETTINGS.DESKTOP_1' | translate }}</li><li>{{ 'SETTINGS.DESKTOP_2' | translate }}</li><li>{{ 'SETTINGS.DESKTOP_3' | translate }}</li></ol>
   </section>
 
   <section class="account-actions">
-    <button class="action-btn btn-logout" (click)="logOut()">
-      🚪 {{ "LOGOUT" | translate }}
-    </button>
+    <button class="action-btn btn-logout" type="button" (click)="logOut()">🚪 {{ 'LOGOUT' | translate }}</button>
   </section>
-
   <section class="app-info-card">
     <div class="info-content">
-        <p class="brand"><strong>Los Grumpis</strong></p>
-        <p>{{ "SETTINGS.FOOTER_DESC" | translate }}</p>
-        <p class="meta-data">
-        {{ "SETTINGS.IDEA_BY" | translate }}: Pablo Moreno <br>
-        {{ "SETTINGS.CREATED_BY" | translate }}: Daniel García y Pablo Moreno <br>
-        {{ "SETTINGS.START_DATE" | translate }}: Octubre 2025
-        </p>
+      <p class="brand"><strong>Los Grumpis</strong></p>
+      <p>{{ 'SETTINGS.FOOTER_DESC' | translate }}</p>
+      <p class="meta-data">{{ 'SETTINGS.IDEA_BY' | translate }}: Pablo Moreno <br>
+        {{ 'SETTINGS.CREATED_BY' | translate }}: Daniel García y Pablo Moreno <br>
+        {{ 'SETTINGS.START_DATE' | translate }}: Octubre 2025</p>
     </div>
-    </section>
-
+  </section>
 </main>

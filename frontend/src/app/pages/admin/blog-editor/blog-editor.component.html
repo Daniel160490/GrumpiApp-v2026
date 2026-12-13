@@ -3,7 +3,7 @@
   <p *ngIf="error" class="message error" role="alert">{{ error | translate }}</p>
   <p *ngIf="success" class="message success" role="status">{{ success | translate }}</p>
 
-  <form (ngSubmit)="save()" #postForm="ngForm">
+  <form (ngSubmit)="save()" (paste)="pasteImages($event)" #postForm="ngForm">
     <h2>{{ (editingId === null ? 'ADMIN_BLOG.CREATE' : 'ADMIN_BLOG.EDIT') | translate }}</h2>
     <div class="form-group">
       <label for="post-course">{{ 'ADMIN_BLOG.COURSE' | translate }}</label>
@@ -23,13 +23,22 @@
       <legend>{{ 'ADMIN_BLOG.IMAGES' | translate }}</legend>
       <p>{{ 'ADMIN_BLOG.IMAGE_HINT' | translate }}</p>
       <div *ngFor="let image of draft.imagenes; let i = index; trackBy: trackIndex" class="image-input">
-        <label [for]="'post-image-' + i">{{ 'ADMIN_BLOG.IMAGE_URL' | translate }} {{ i + 1 }}</label>
-        <input [id]="'post-image-' + i" [name]="'image' + i" type="url" maxlength="2048"
+        <label *ngIf="!image.startsWith('data:')" [for]="'post-image-' + i">{{ 'ADMIN_BLOG.IMAGE_URL' | translate }} {{ i + 1 }}</label>
+        <input *ngIf="!image.startsWith('data:')" [id]="'post-image-' + i" [name]="'image' + i" type="url" maxlength="2048"
                [(ngModel)]="draft.imagenes[i]" [disabled]="saving" placeholder="https://...">
         <img *ngIf="validImage(draft.imagenes[i])" [src]="draft.imagenes[i]" [alt]="'ADMIN_BLOG.PREVIEW' | translate">
         <button type="button" class="secondary" (click)="removeImage(i)" [disabled]="saving">{{ 'ADMIN_BLOG.REMOVE_IMAGE' | translate }}</button>
       </div>
-      <button type="button" class="secondary" (click)="addImage()" [disabled]="saving || draft.imagenes.length >= 2">
+      <div *ngFor="let image of files; let i = index" class="image-input">
+        <img [src]="image.preview" [alt]="'ADMIN_BLOG.PREVIEW' | translate">
+        <span>{{ image.file.name }}</span>
+        <button type="button" class="secondary" (click)="removeFile(i)" [disabled]="saving">{{ 'ADMIN_BLOG.REMOVE_IMAGE' | translate }}</button>
+      </div>
+      <label for="post-files">{{ 'ADMIN_BLOG.SELECT_FILES' | translate }}</label>
+      <input id="post-files" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple
+             (change)="selectFiles($event)" [disabled]="saving || draft.imagenes.length + files.length >= 2">
+      <p class="paste-hint" tabindex="0">{{ 'ADMIN_BLOG.PASTE_HINT' | translate }}</p>
+      <button type="button" class="secondary" (click)="addImage()" [disabled]="saving || draft.imagenes.length + files.length >= 2">
         {{ 'ADMIN_BLOG.ADD_IMAGE' | translate }}
       </button>
     </fieldset>

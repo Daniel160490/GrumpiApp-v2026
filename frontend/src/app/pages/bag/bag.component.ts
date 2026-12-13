@@ -5,19 +5,15 @@ import { TranslateModule } from '@ngx-translate/core';
 import { StudentGrumpi } from '../../models/student/student.model';
 import { AuthService } from '../../services/auth.service';
 import { StudentService } from '../../services/student.service';
-import { getGrumpiImagePath, getObjectImagePath } from '../../shared/image-assets';
+import { getGrumpiImagePath } from '../../shared/image-assets';
+import { getInventoryItems, InventoryViewItem } from '../../shared/inventory-items';
+import { InventoryListComponent } from '../../shared/inventory-list.component';
 import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
-
-interface InventoryItem {
-  label: string;
-  value: string;
-  imagePath: string | null;
-}
 
 @Component({
   selector: 'app-bag',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective],
+  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective, InventoryListComponent],
   templateUrl: './bag.component.html',
   styleUrls: ['./bag.component.scss']
 })
@@ -26,7 +22,7 @@ export class BagComponent implements OnInit {
   readonly isLoadingGrumpis = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly grumpisError = signal<string | null>(null);
-  readonly inventoryItems = signal<InventoryItem[]>([]);
+  readonly inventoryItems = signal<InventoryViewItem[]>([]);
   readonly studentGrumpis = signal<StudentGrumpi[]>([]);
 
   constructor(
@@ -54,20 +50,7 @@ export class BagComponent implements OnInit {
     this.errorMessage.set(null);
     this.studentService.getStudent(studentId).subscribe({
       next: student => {
-        const inventory = student.objetos;
-        if (Array.isArray(inventory)) {
-          this.inventoryItems.set(inventory.map((value, index) => ({
-            label: String(index + 1),
-            value: this.formatInventoryValue(value),
-            imagePath: getObjectImagePath(value)
-          })));
-        } else {
-          this.inventoryItems.set(Object.entries(inventory).map(([label, value]) => ({
-            label,
-            value: this.formatInventoryValue(value),
-            imagePath: getObjectImagePath(label)
-          })));
-        }
+        this.inventoryItems.set(getInventoryItems(student));
         this.isLoading.set(false);
         this.loadStudentGrumpis(studentId);
       },
@@ -95,16 +78,6 @@ export class BagComponent implements OnInit {
         this.isLoadingGrumpis.set(false);
       }
     });
-  }
-
-  private formatInventoryValue(value: unknown): string {
-    if (typeof value === 'string') {
-      return value;
-    }
-    if (value === null || typeof value !== 'object') {
-      return String(value);
-    }
-    return JSON.stringify(value);
   }
 
   getGrumpiImagePath(nGrumpidex: string): string {

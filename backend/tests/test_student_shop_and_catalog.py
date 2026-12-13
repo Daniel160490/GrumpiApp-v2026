@@ -113,6 +113,10 @@ class StudentShopAndCatalogTest(unittest.TestCase):
             'nombre': 'Poción',
             'cantidad': 1,
         }])
+        self.assertEqual(response_student['mochila'], [{
+            'id': '1', 'nombre': 'Poción', 'cantidad': 1,
+            'descripcion': 'Restaura vitalidad de tu Grumpi.', 'icono': '🧪',
+        }])
         self.assertEqual(
             self.client.get(
                 '/api/students/{}'.format(self.student_id),
@@ -149,6 +153,47 @@ class StudentShopAndCatalogTest(unittest.TestCase):
         ).get_json()
         self.assertEqual(profile['grumpidolares'], 6)
         self.assertEqual(profile['objetos'], [])
+
+    def test_avatar_selection_is_persistent_and_only_for_own_student(self):
+        path = '/api/students/{}/avatar'.format(self.student_id)
+        self.assertIsNone(self.client.get(
+            '/api/students/{}'.format(self.student_id), headers=self.student_headers,
+        ).json['avatar_id'])
+        for invalid in (0, 6, True, '1', None):
+            self.assertEqual(self.client.put(
+                path, json={'avatar_id': invalid}, headers=self.student_headers,
+            ).status_code, 400)
+        self.assertEqual(self.client.put(path, json={'avatar_id': 5}).status_code, 401)
+        self.assertEqual(self.client.put(path, json={'avatar_id': 5}, headers=self.admin_headers).status_code, 403)
+        self.assertEqual(self.client.put(
+            '/api/students/{}/avatar'.format(self.student_id + 1),
+            json={'avatar_id': 5}, headers=self.student_headers,
+        ).status_code, 403)
+        for avatar_id in range(1, 6):
+            self.assertEqual(self.client.put(
+                path, json={'avatar_id': avatar_id}, headers=self.student_headers,
+            ).status_code, 200)
+        with self.app.app_context():
+            db.session.remove()
+            self.assertEqual(db.session.get(StudentModel, self.student_id).avatar_id, 5)
+        profile = self.client.get('/api/students/{}'.format(self.student_id), headers=self.student_headers)
+        self.assertEqual(profile.json['avatar_id'], 5)
+
+    def test_inventory_exposes_clear_fields_without_changing_original_data(self):
+        with self.app.app_context():
+            student = db.session.get(StudentModel, self.student_id)
+            student.objetos = {
+                '1': 2,
+                'custom': {'nombre': 'Mapa', 'cantidad': 3, 'descripcion': 'Pista'},
+            }
+            db.session.commit()
+        profile = self.client.get('/api/students/{}'.format(self.student_id), headers=self.student_headers).json
+        self.assertEqual(profile['objetos']['1'], 2)
+        self.assertEqual(profile['mochila'], [
+            {'id': '1', 'nombre': 'Poción', 'cantidad': 2,
+             'descripcion': 'Restaura vitalidad de tu Grumpi.', 'icono': '🧪'},
+            {'id': 'custom', 'nombre': 'Mapa', 'cantidad': 3, 'descripcion': 'Pista', 'icono': None},
+        ])
 
     def test_catalog_returns_every_grumpi_field_and_acquisition_requirements(self):
         for index, code in enumerate(('Z1', 'Z2')):

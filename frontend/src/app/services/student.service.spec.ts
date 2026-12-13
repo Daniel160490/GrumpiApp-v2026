@@ -41,6 +41,14 @@ describe('StudentService', () => {
     patchRequest.flush({ message: 'ok', student: {} });
   });
 
+  it('saves the student avatar through its dedicated endpoint', () => {
+    service.updateAvatar(12, 4).subscribe();
+    const request = http.expectOne('http://localhost:5000/api/students/12/avatar');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ avatar_id: 4 });
+    request.flush({ student: { id: 12, avatar_id: 4 } });
+  });
+
   it('uses the administration API for student writes and Grumpi ownership', () => {
     const write = {
       nombre: 'Ada',

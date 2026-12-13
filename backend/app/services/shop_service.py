@@ -66,6 +66,27 @@ SHOP_ITEMS = (
 _SHOP_ITEMS_BY_ID = {item['id']: item for item in SHOP_ITEMS}
 
 
+def serialize_inventory(inventory):
+    entries = _normalize_inventory(inventory)
+    result = []
+    for entry in entries:
+        item_id = entry.get('id')
+        item = _SHOP_ITEMS_BY_ID.get(str(item_id))
+        name = entry.get('nombre', entry.get('name'))
+        if item:
+            name = item['name']
+        elif not isinstance(name, str) or not name.strip():
+            name = str(item_id) if item_id is not None else None
+        result.append({
+            'id': str(item_id) if item_id is not None else None,
+            'nombre': name,
+            'cantidad': entry.get('cantidad', entry.get('quantity')),
+            'descripcion': item['description'] if item else entry.get('descripcion', entry.get('description')),
+            'icono': item['icon'] if item else entry.get('icono', entry.get('icon')),
+        })
+    return result
+
+
 def get_shop_state(student_id):
     student = db.session.get(StudentModel, student_id)
     if student is None:

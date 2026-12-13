@@ -16,13 +16,7 @@
     <p *ngIf="!isLoading() && inventoryItems().length === 0" class="empty-bag">
       Tu inventario está vacío.
     </p>
-    <ul *ngIf="inventoryItems().length > 0" class="inventory-list">
-      <li *ngFor="let item of inventoryItems()">
-        <img *ngIf="item.imagePath" [src]="item.imagePath" [alt]="item.label" appImageFallback>
-        <strong>{{ item.label }}</strong>
-        <span>{{ item.value }}</span>
-      </li>
-    </ul>
+    <app-inventory-list *ngIf="inventoryItems().length > 0" [items]="inventoryItems()" />
   </section>
 
   <section class="collection-card">

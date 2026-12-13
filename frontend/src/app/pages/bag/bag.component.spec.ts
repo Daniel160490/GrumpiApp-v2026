@@ -57,12 +57,12 @@ describe('BagComponent', () => {
 
   it('renders only the API inventory and owned Grumpis', () => {
     expect(component.inventoryItems()).toEqual([{
-      label: '1',
-      value: '{"id":"sombrero","cantidad":1}',
-      imagePath: null
+      id: 'sombrero', nombre: 'sombrero', cantidad: 1,
+      descripcion: null, icono: null, imagePath: null
     }]);
     expect(component.studentGrumpis().map(grumpi => grumpi.nombre)).toEqual(['Bugi']);
     expect(fixture.nativeElement.textContent).toContain('sombrero');
+    expect(fixture.nativeElement.textContent).not.toContain('{"');
     expect(fixture.nativeElement.textContent).toContain('Bugi');
   });
 });

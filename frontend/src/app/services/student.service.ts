@@ -30,6 +30,10 @@ export class StudentService {
     return this.http.get<Student>(`${this.endpoint}${id}`);
   }
 
+  updateAvatar(id: number, avatarId: number): Observable<{ student: Student }> {
+    return this.http.put<{ student: Student }>(`${this.endpoint}${id}/avatar`, { avatar_id: avatarId });
+  }
+
   updateStudent(id: number, changes: StudentUpdate): Observable<StudentResponse> {
     return this.http.patch<StudentResponse>(`${this.endpoint}${id}`, changes);
   }

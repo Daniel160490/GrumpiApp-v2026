@@ -39,13 +39,13 @@ export class BlogService {
     }).pipe(map(response => response.posts));
   }
 
-  createPost(post: BlogPostWrite): Observable<BlogPost> {
-    return this.http.post<{ post: BlogPost }>(`${this.endpoint}/posts`, post)
+  createPost(post: BlogPostWrite, files: File[] = []): Observable<BlogPost> {
+    return this.http.post<{ post: BlogPost }>(`${this.endpoint}/posts`, this.postBody(post, files))
       .pipe(map(response => response.post));
   }
 
-  updatePost(id: number, post: BlogPostWrite): Observable<BlogPost> {
-    return this.http.put<{ post: BlogPost }>(`${this.endpoint}/posts/${id}`, post)
+  updatePost(id: number, post: BlogPostWrite, files: File[] = []): Observable<BlogPost> {
+    return this.http.put<{ post: BlogPost }>(`${this.endpoint}/posts/${id}`, this.postBody(post, files))
       .pipe(map(response => response.post));
   }
 
@@ -68,5 +68,16 @@ export class BlogService {
     return this.http.post<{ post_id: number; leida: boolean }>(
       `${this.endpoint}/student/posts/${id}/read`, {}
     ).pipe(tap(() => this.readChanges.next()));
+  }
+
+  private postBody(post: BlogPostWrite, files: File[]): BlogPostWrite | FormData {
+    if (!files.length) return post;
+    const body = new FormData();
+    body.append('curso', String(post.curso));
+    body.append('titulo', post.titulo);
+    body.append('descripcion', post.descripcion);
+    body.append('imagenes', JSON.stringify(post.imagenes));
+    files.forEach(file => body.append('archivos', file, file.name));
+    return body;
   }
 }
