@@ -6,5 +6,5 @@ export const studentGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   return authService.hasStudentSession()
     ? true
-    : inject(Router).createUrlTree(['/login']);
+    : inject(Router).parseUrl(authService.getStudentLoginUrl());
 };

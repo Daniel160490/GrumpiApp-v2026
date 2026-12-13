@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { AdminDashboardComponent } from './admin-dashboard.component';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -28,5 +28,11 @@ describe('AdminDashboardComponent', () => {
     fixture.detectChanges();
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(nav.classList.contains('is-open')).toBeFalse();
+  });
+
+  it('returns teachers to their own login when they sign out', () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    fixture.componentInstance.logout();
+    expect(navigate).toHaveBeenCalledOnceWith(['/admin']);
   });
 });

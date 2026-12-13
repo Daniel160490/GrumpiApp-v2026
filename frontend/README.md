@@ -20,6 +20,19 @@ Este proyecto está construido con un stack tecnológico moderno enfocado en la 
 * **Lógica Reactiva:** Signals de Angular para una gestión de estado eficiente.
 * **Internacionalización:** [@ngx-translate](https://github.com/ngx-translate/core) para soporte multi-idioma.
 
+## Accesos
+
+El alumnado accede desde `/` (o `/login`). El profesorado inicia sesión o crea
+su cuenta exclusivamente en `/admin`; si ya tiene sesión activa, se abre el
+panel de administración. La ruta anterior `/admin/login` redirige a `/admin`.
+El alta requiere el código de configuración del servidor y seleccionar un centro.
+
+Los enlaces personales nuevos utilizan `/acceso/<token>?student_id=<id>&center_id=<id>`.
+El identificador del alumno es obligatorio para la API; el centro es opcional.
+Los enlaces anteriores `/login?center_id=<id>&student_id=<id>&access_token=<token>`
+siguen siendo válidos. Tras autenticar un enlace personal, cerrar sesión vuelve
+a su pantalla de PIN en esa pestaña; nunca se almacena el PIN.
+
 ## Actualizaciones y notificaciones
 
 Antes de cada despliegue, actualiza `src/assets/release-notes.json` con las

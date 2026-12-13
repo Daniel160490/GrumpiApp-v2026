@@ -7,6 +7,24 @@
   padding: 20px;
 }
 
+.setup-panel { text-align: left; }
+.setup-form { display: grid; gap: 12px; }
+.setup-form label { display: grid; gap: 6px; color: #1e293b; font-weight: 700; }
+.setup-form input { width: 100%; padding: 12px; border: 2px solid #cbd5e1; border-radius: 12px; font: inherit; }
+.setup-form input:focus { border-color: #7c3aed; outline: 2px solid #ddd6fe; }
+.login-card .setup-note { margin: 0; font-size: .9rem; }
+.center-results { display: grid; gap: 8px; max-height: 240px; overflow-y: auto; }
+.center-results button { display: grid; gap: 3px; padding: 12px; border: 2px solid #cbd5e1; border-radius: 12px; background: white; color: #1e293b; text-align: left; font: inherit; cursor: pointer; }
+.center-results button:hover, .center-results button:focus-visible { border-color: #7c3aed; background: #f5f3ff; }
+.center-results span { color: #475569; font-size: .9rem; }
+.login-card .selected-center { margin: 0; padding: 10px 12px; border-radius: 12px; background: #dcfce7; color: #166534; font-size: .9rem; }
+.login-card .setup-submit { margin: 0; }
+.setup-cancel { justify-self: center; }
+
+@media (max-width: 480px) {
+  .login-card { padding: 24px; }
+}
+
 .login-card {
   background: white;
   padding: 40px;

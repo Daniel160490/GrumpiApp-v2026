@@ -65,6 +65,8 @@ ENCARGADOS = (
         'imagen': 'assets/encargados/_Encargado5_LimpiadorGrumpi._1.jpg',
     },
 )
+for encargado in ENCARGADOS:
+    encargado['categoria'] = 'equipo' if encargado['tipo'].endswith('_cooperativo') else 'clase'
 _BY_TYPE = {encargado['tipo']: encargado for encargado in ENCARGADOS}
 
 

@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
@@ -39,7 +39,7 @@ describe('SettingsComponent', () => {
       providers: [
         { provide: StudentService, useValue: students },
         { provide: AuthService, useValue: {
-          studentSessionKey: session, getStudentId: () => 1, logout: () => undefined
+          studentSessionKey: session, getStudentId: () => 1, logout: () => '/acceso/personal-token?student_id=1'
         } },
         { provide: InstallService, useValue: {
           available: signal(false), installed: signal(false), error: signal(false), install: () => undefined
@@ -67,6 +67,12 @@ describe('SettingsComponent', () => {
     fixture.componentInstance.selectAvatar(4);
     expect(students.updateAvatar).toHaveBeenCalledOnceWith(1, 4);
     expect(fixture.componentInstance.selectedAvatar()).toBe(4);
+  });
+
+  it('returns to the personal student access on logout', () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    fixture.componentInstance.logOut();
+    expect(navigate).toHaveBeenCalledOnceWith('/acceso/personal-token?student_id=1');
   });
 
   it('keeps settings text readable in dark mode', () => {

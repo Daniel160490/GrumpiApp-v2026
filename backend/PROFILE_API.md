@@ -64,30 +64,120 @@ la mochila.
 La respuesta es `{"student":{...}}`. Los valores son enteros, pueden ser
 negativos para descontar y se aplican conjuntamente. Si algún resultado sería
 negativo, se rechaza toda la operación. No existe un máximo de energías.
-Las modificaciones concurrentes se serializan sobre el alumno.
+Las modificaciones concurrentes se serializan sobre el alumno y la respuesta
+incluye el desglose de los nueve tipos. Para establecer valores absolutos se
+puede usar `PATCH /api/admin/students/<id>` con
+`{"energias":{"Agua":3,"Fuego":1}}`, conservando los tipos no indicados.
 
-## Encargados
+## Grupos cooperativos y encargados
 
-Cada alumno puede tener un tipo de encargado asignado. El profesor consulta
-`GET /api/admin/encargados` con su sesión para obtener los diez tipos, su nombre,
-función y ruta de imagen relativa a los recursos del cliente. Por ejemplo:
+El profesor consulta `GET /api/admin/grupos?curso=3` y recibe los seis grupos
+Volcán, Bosque, Cielo, Desierto, Océano y Gélido, con sus alumnos:
 
 ```json
-{"encargados":[{"tipo":"erudito","nombre":"Erudito/a Grumpi","descripcion":"Cuida y ordena la biblioteca y el mueble de material del aula.","imagen":"assets/encargados/_Encargado2_EruditoGrumpi._1.jpg"}]}
+{"grupos":[{"nombre":"Volcán","alumnos":[{"id":12,"nombre":"Ada"}]},{"nombre":"Bosque","alumnos":[]},{"nombre":"Cielo","alumnos":[]},{"nombre":"Desierto","alumnos":[]},{"nombre":"Océano","alumnos":[]},{"nombre":"Gélido","alumnos":[]}]}
 ```
 
-La respuesta real incluye los diez tipos. El profesor asigna o cambia el tipo
-de uno de sus alumnos mediante `PUT /api/admin/students/<id>/encargado` con
-`{"tipo":"erudito"}`; con `{"tipo":null}` lo elimina. La respuesta es
-`{"student":{...}}` y refleja `rol_encargado` y `encargado`. Un tipo
-desconocido devuelve `400` y un alumno de otro profesor, `404`.
+El administrador global puede añadir `teacher_id` y `center_id` para elegir
+profesor y centro. Cada grupo está limitado al profesor, centro y curso; dos
+profesores no comparten sus asignaciones. Los alumnos cambian de grupo mediante
+`PUT /api/admin/students/<id>/grupo` con `{"grupo":"Bosque"}`; `null` los saca
+del grupo. Cambiar de grupo elimina su rol de equipo, pero conserva el de
+clase y el historial. Cambiar curso o centro elimina ambos roles y el grupo.
 
-El perfil `GET /api/students/<id>` también devuelve `encargado` con esos
-cuatro campos, o `null` si no hay tipo asignado. El booleano anterior
-`rol_encargado` se mantiene: cambiarlo a `false` mediante cualquiera de las
-rutas existentes también elimina el tipo; cambiarlo a `true` no inventa un
-tipo y conserva el que hubiera. Los encargados anteriores conservan su
-booleano y empiezan con tipo `null` tras la migración.
+`GET /api/admin/encargados` devuelve los diez tipos con `tipo`, `categoria`,
+`nombre`, `descripcion` e `imagen`. Las categorías y tipos son:
+
+* `clase`: `responsable`, `erudito`, `jugador`, `cientifico`, `limpiador`.
+* `equipo`: `policia_cooperativo`, `enfermero_cooperativo`,
+  `profesor_cooperativo`, `team_star_cooperativo`, `entrenador_cooperativo`.
+
+Un alumno puede tener un rol de cada categoría a la vez. Cada rol de clase
+corresponde como máximo a un alumno de cada profesor, centro y curso; cada rol
+de equipo, a uno por grupo. Para asignar un rol manual o aleatorio:
+
+```http
+PUT /api/admin/students/12/encargados/clase
+Content-Type: application/json
+
+{"tipo":"erudito"}
+```
+
+En esa misma ruta `{"tipo":"aleatorio"}` elige entre roles disponibles y
+`{"tipo":null}` elimina solo el de esa categoría. Para equipo, sustituye
+`clase` por `equipo`; requiere que el alumno pertenezca a un grupo. La respuesta
+es `{"student":{...}}`. Los errores de validación devuelven `400`; rol ocupado,
+grupo ausente o repetición antes de completar el ciclo devuelven `409`.
+Reasignar el rol que ya se tiene es idempotente.
+
+El historial se consulta con
+`GET /api/admin/students/<id>/encargados/historial`:
+
+```json
+{"historial":[{"categoria":"clase","tipo":"erudito","ciclo":1,"fecha_asignacion":"2026-01-05T00:00:00Z"}]}
+```
+
+Por cada alumno y categoría se impide repetir hasta haber recibido los cinco
+tipos; después comienza un nuevo ciclo. El historial es personal y persiste
+aunque se cambie de curso o grupo. El perfil devuelve `grupo_cooperativo` y
+`encargados`, por ejemplo:
+
+```json
+{"grupo_cooperativo":"Bosque","encargados":{"clase":{"tipo":"erudito","categoria":"clase","nombre":"Erudito/a Grumpi","descripcion":"Cuida y ordena la biblioteca y el mueble de material del aula.","imagen":"assets/encargados/_Encargado2_EruditoGrumpi._1.jpg"}}}
+```
+
+Los campos anteriores `encargado` y `rol_encargado` se mantienen: `encargado`
+muestra el último rol asignado, y el endpoint anterior
+`PUT /api/admin/students/<id>/encargado` acepta `{"tipo":"erudito"}` o
+`{"tipo":null}` para quitar ambos roles. También aplica las restricciones de
+historial y grupo. Cambiar `rol_encargado` a `false` elimina ambos roles;
+establecerlo a `true` no inventa un tipo. Los roles existentes se incorporan
+una vez al historial al iniciar la aplicación, sin alterar los datos previos.
+
+### Rotación semanal
+
+`GET /api/admin/encargados/rotacion?curso=3` consulta el estado de la semana
+actual en Madrid. Requiere sesión de profesor o administrador y usa por defecto
+el profesor y centro de la cuenta autenticada. Un administrador global puede
+seleccionar otro ámbito con `teacher_id` y `center_id`; un profesor no puede.
+Ejemplo:
+
+```json
+{"teacher_id":1,"center_id":2,"curso":3,"semana":"2026-01-05","estado":"realizada","ultima_rotacion":{"origen":"manual","fecha":"2026-01-05T10:00:00Z"}}
+```
+
+`estado` es `pendiente` o `realizada`. Si no hay rotación de esta semana,
+`ultima_rotacion` es `null`. Los registros anteriores a esta funcionalidad
+devuelven `{"origen":"desconocido","fecha":null}`; los nuevos indican
+`manual` o `automatica` y una fecha UTC.
+
+`POST /api/admin/encargados/rotacion` con `{"curso":3}` ejecuta la rotación
+del aula seleccionada y devuelve el mismo objeto de estado. Un administrador
+puede incluir `teacher_id` y `center_id` enteros; para profesores se aplican
+las mismas restricciones que en la consulta. Sin alumnos en ese ámbito
+devuelve `404`. La operación es transaccional y puede repetirse manualmente;
+al registrar la semana impide que el cron vuelva a rotarla esa misma semana.
+Se generan avisos tras confirmar los cambios.
+
+La rotación requiere configurar **un cron externo** en el servidor con acceso
+a la misma `DATABASE_URL`, `SECRET_KEY` y demás variables del backend. Por
+ejemplo, en un cron que admita `CRON_TZ`:
+
+```cron
+CRON_TZ=Europe/Madrid
+0 0 * * 1 cd /ruta/al/backend && flask --app run:app rotate-classroom-duties
+```
+
+El comando usa la semana de Madrid, procesa cada profesor/centro/curso en una
+transacción y registra la semana para que una repetición o ejecución concurrente
+no rote dos veces. Si un curso falla, termina con error; se puede reintentar
+sin repetir los cursos ya completados. Las semanas sin ejecución no se
+reproducen: al reanudar se rota una vez para la semana actual. Se aplica una
+asignación aleatoria máxima sin repetir roles en el ciclo; si no hay suficientes
+alumnos o combinaciones posibles, algunos roles quedan sin cubrir. Se generan
+avisos según las preferencias existentes. Los alumnos sin profesor o centro
+quedan fuera de la rotación hasta que se les asigne uno. Sin configurar el cron,
+la rotación no se ejecutará automáticamente.
 
 ## Evolución y colección
 

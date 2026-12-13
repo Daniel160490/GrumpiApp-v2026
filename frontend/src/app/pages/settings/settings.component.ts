@@ -98,7 +98,6 @@ export class SettingsComponent {
   }
 
   logOut(): void {
-    this.auth.logout();
-    this.router.navigate(['/login']);
+    this.router.navigateByUrl(this.auth.logout());
   }
 }

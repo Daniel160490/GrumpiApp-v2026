@@ -1,10 +1,16 @@
 import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
 import { adminGuard } from './core/guard/admin.guard';
 import { studentGuard } from './core/guard/student.guard';
+import { AuthService } from './services/auth.service';
 
 export const routes: Routes = [
   {
     path: 'login',
+    loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent)
+  },
+  {
+    path: 'acceso/:token',
     loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent)
   },
   {
@@ -51,6 +57,13 @@ export const routes: Routes = [
     children: [
       {
         path: 'login',
+        redirectTo: '/admin',
+        pathMatch: 'full'
+      },
+      {
+        path: '',
+        pathMatch: 'full',
+        canMatch: [() => !inject(AuthService).hasStaffSession()],
         loadComponent: () => import('./pages/admin/admin-login/admin-login.component')
           .then(m => m.AdminLoginComponent)
       },

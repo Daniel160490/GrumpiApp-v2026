@@ -1,14 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, OnDestroy, signal } from '@angular/core';
+import { Component, computed, effect, OnDestroy, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   AdminStudentWrite,
   Encargado,
+  DutyHistoryEntry,
   ENERGY_TYPES,
   EnergyInventory,
   EnergyType,
+  RotationStatus,
   Student,
   StudentGrumpi
 } from '../../../models/student/student.model';
@@ -31,6 +33,13 @@ interface StudentDraft extends Student {
   encargadoTipoDraft: string;
 }
 
+interface RotationScope {
+  key: string;
+  teacher_id: number;
+  center_id: number;
+  names: string;
+}
+
 @Component({
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, ImageFallbackDirective, FeedbackModalComponent],
@@ -45,6 +54,26 @@ export class StudentManagementComponent implements OnDestroy {
   readonly filteredStudents = computed(() =>
     this.students().filter(student => student.originalCurso === this.selectedCycle())
   );
+  readonly selectedRotationScope = signal('');
+  readonly rotationScopes = computed<RotationScope[]>(() => {
+    const groups = new Map<string, RotationScope>();
+    for (const student of this.filteredStudents()) {
+      if (!student.teacher_id || !student.center_id) continue;
+      const key = `${student.teacher_id}:${student.center_id}`;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.names += `, ${student.name}`;
+      } else {
+        groups.set(key, { key, teacher_id: student.teacher_id, center_id: student.center_id, names: student.name });
+      }
+    }
+    return [...groups.values()];
+  });
+  readonly currentRotationScope = computed(() => {
+    const scopes = this.rotationScopes();
+    return scopes.length === 1 ? scopes[0] : scopes.find(scope => scope.key === this.selectedRotationScope()) ?? null;
+  });
+  readonly rotationScopeKey = computed(() => this.currentRotationScope()?.key ?? null);
   readonly isLoading = signal(false);
   readonly canRetry = signal(false);
   readonly savingId = signal<number | null>(null);
@@ -72,6 +101,14 @@ export class StudentManagementComponent implements OnDestroy {
   readonly encargadosError = signal<string | null>(null);
   readonly savingEncargadoId = signal<number | null>(null);
   readonly encargadoSaveError = signal<{ studentId: number; message: string } | null>(null);
+  readonly rotationStatus = signal<RotationStatus | null>(null);
+  readonly rotationLoading = signal(false);
+  readonly rotationError = signal<string | null>(null);
+  readonly rotating = signal(false);
+  readonly histories = signal<Record<number, DutyHistoryEntry[]>>({});
+  readonly historyLoading = signal<Record<number, boolean>>({});
+  readonly historyErrors = signal<Record<number, boolean>>({});
+  readonly dutyCategories = ['clase', 'equipo'] as const;
 
   readonly catalogGrumpis = signal<Grumpi[]>([]);
   readonly catalogLoading = signal(false);
@@ -91,6 +128,12 @@ export class StudentManagementComponent implements OnDestroy {
   private destroyed = false;
   private confirmingDelete = false;
   private confirmingRemoval = false;
+  private confirmingRotation = false;
+  private rotationGeneration = 0;
+  private rotationViewGeneration = 0;
+  private historyGeneration: Record<number, number> = {};
+  private needsRotationRefresh = false;
+  private readonly rotationTimer: ReturnType<typeof setInterval>;
 
   constructor(
     private readonly studentService: StudentService,
@@ -114,11 +157,191 @@ export class StudentManagementComponent implements OnDestroy {
         this.loadEncargados();
       }
     }, { allowSignalWrites: true });
+    effect(() => {
+      const sessionKey = this.authService.staffSessionKey();
+      const course = this.selectedCycle();
+      const scopeKey = this.rotationScopeKey();
+      untracked(() => {
+        this.rotationGeneration++;
+        this.rotationViewGeneration++;
+        this.rotationStatus.set(null);
+        this.rotationError.set(null);
+        this.rotationLoading.set(false);
+        this.rotating.set(false);
+        this.needsRotationRefresh = false;
+        if (sessionKey && scopeKey) this.loadRotationStatus(course);
+      });
+    }, { allowSignalWrites: true });
+    this.rotationTimer = setInterval(() => {
+      if (this.authService.staffSessionKey() && !this.rotating()) {
+        this.loadRotationStatus(this.selectedCycle());
+      }
+    }, 60_000);
   }
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    clearInterval(this.rotationTimer);
+    this.rotationGeneration++;
     this.clearConfirmationTimers();
+  }
+
+  loadRotationStatus(course = this.selectedCycle(), forceRefresh = false): void {
+    const session = this.authService.staffSessionKey();
+    const scope = this.currentRotationScope();
+    if (!session || !scope) return;
+    const generation = ++this.rotationGeneration;
+    this.rotationLoading.set(true);
+    this.studentService.getRotationStatus(course, scope).subscribe({
+      next: status => {
+        if (!this.isCurrentRotation(session, course, generation, scope.key)) return;
+        const previous = this.rotationStatus();
+        this.rotationStatus.set(status);
+        this.rotationError.set(null);
+        this.rotationLoading.set(false);
+        if (status.estado === 'realizada' && (forceRefresh || this.needsRotationRefresh
+          || (previous && JSON.stringify(previous) !== JSON.stringify(status)))) {
+          this.needsRotationRefresh = true;
+          this.refreshRotatedStudents(status, session);
+        }
+      },
+      error: () => {
+        if (!this.isCurrentRotation(session, course, generation, scope.key)) return;
+        this.rotationLoading.set(false);
+        this.rotationStatus.set(null);
+        this.needsRotationRefresh = true;
+        this.rotationError.set('ADMIN_STUDENTS.ROTATION.STATUS_ERROR');
+      }
+    });
+  }
+
+  async rotateNow(): Promise<void> {
+    if (this.rotationBlocked() || this.confirmingRotation) return;
+    const session = this.authService.staffSessionKey();
+    const course = this.selectedCycle();
+    const scope = this.currentRotationScope();
+    if (!session || !scope) return;
+    const viewGeneration = this.rotationViewGeneration;
+    this.confirmingRotation = true;
+    const accepted = await this.confirmations.confirm(
+      this.translate.instant('ADMIN_STUDENTS.ROTATION.CONFIRM', {
+        course, teacher: scope.teacher_id, center: scope.center_id
+      })
+    );
+    this.confirmingRotation = false;
+    if (!accepted || this.destroyed || session !== this.authService.staffSessionKey()
+      || viewGeneration !== this.rotationViewGeneration || course !== this.selectedCycle()
+      || scope.key !== this.currentRotationScope()?.key || this.rotationBlocked()) return;
+    const generation = ++this.rotationGeneration;
+    this.rotating.set(true);
+    this.rotationLoading.set(false);
+    this.rotationError.set(null);
+    this.studentService.rotateDuties(course, {
+      teacher_id: scope.teacher_id, center_id: scope.center_id
+    }).subscribe({
+      next: status => {
+        if (!this.isCurrentRotation(session, course, generation, scope.key)) return;
+        this.rotating.set(false);
+        this.rotationStatus.set(status);
+        this.needsRotationRefresh = true;
+        this.refreshRotatedStudents(status, session);
+      },
+      error: error => {
+        if (!this.isCurrentRotation(session, course, generation, scope.key)) return;
+        this.rotating.set(false);
+        this.rotationStatus.set(null);
+        this.needsRotationRefresh = true;
+        this.rotationError.set(this.getErrorMessage(error, 'ADMIN_STUDENTS.ROTATION.ROTATE_ERROR'));
+      }
+    });
+  }
+
+  rotationBlocked(): boolean {
+    return this.rotating() || this.savingEncargadoId() !== null || this.savingId() !== null
+      || this.adjustingId() !== null || this.deletingId() !== null
+      || this.savingInventoryId() !== null || this.assigningObjectsId() !== null;
+  }
+
+  private isCurrentRotation(session: string, course: number, generation: number, scopeKey: string): boolean {
+    return !this.destroyed && session === this.authService.staffSessionKey()
+      && course === this.selectedCycle() && scopeKey === this.rotationScopeKey()
+      && generation === this.rotationGeneration;
+  }
+
+  private refreshRotatedStudents(status: RotationStatus, session: string): void {
+    const viewGeneration = this.rotationViewGeneration;
+    this.studentService.getAdminStudents(status.curso).subscribe({
+      next: fresh => {
+        if (!this.isCurrentRotationView(session, status, viewGeneration)) return;
+        this.needsRotationRefresh = false;
+        const byId = new Map(fresh.filter(student => student.teacher_id === status.teacher_id
+          && student.center_id === status.center_id).map(student => [student.id, student]));
+        this.students.update(students => students.map(current => {
+          const updated = byId.get(current.id);
+          if (!updated) return current;
+          const hadUnchangedSelection = current.encargadoTipoDraft === (current.encargado?.tipo ?? '');
+          return {
+            ...current, rol_encargado: updated.rol_encargado, encargado: updated.encargado,
+            encargados: updated.encargados,
+            encargadoTipoDraft: hadUnchangedSelection ? (updated.encargado?.tipo ?? '') : current.encargadoTipoDraft
+          };
+        }));
+        for (const id of byId.keys()) {
+          if (this.histories()[id] || this.historyLoading()[id]) this.loadDutyHistory(id);
+        }
+      },
+      error: () => {
+        if (this.isCurrentRotationView(session, status, viewGeneration)) {
+          this.rotationError.set('ADMIN_STUDENTS.ROTATION.REFRESH_ERROR');
+        }
+      }
+    });
+  }
+
+  private isCurrentRotationView(session: string, status: RotationStatus, viewGeneration: number): boolean {
+    return !this.destroyed && session === this.authService.staffSessionKey()
+      && viewGeneration === this.rotationViewGeneration
+      && status.curso === this.selectedCycle()
+      && this.currentRotationScope()?.key === `${status.teacher_id}:${status.center_id}`
+      && JSON.stringify(status) === JSON.stringify(this.rotationStatus());
+  }
+
+  loadDutyHistory(id: number): void {
+    const session = this.authService.staffSessionKey();
+    if (!session) return;
+    const generation = (this.historyGeneration[id] ?? 0) + 1;
+    this.historyGeneration[id] = generation;
+    this.historyLoading.update(states => ({ ...states, [id]: true }));
+    this.historyErrors.update(states => ({ ...states, [id]: false }));
+    this.studentService.getDutyHistory(id).subscribe({
+      next: history => {
+        if (this.destroyed || session !== this.authService.staffSessionKey() || this.historyGeneration[id] !== generation) return;
+        this.histories.update(histories => ({ ...histories, [id]: history }));
+        this.historyLoading.update(states => ({ ...states, [id]: false }));
+      },
+      error: () => {
+        if (this.destroyed || session !== this.authService.staffSessionKey() || this.historyGeneration[id] !== generation) return;
+        this.historyLoading.update(states => ({ ...states, [id]: false }));
+        this.historyErrors.update(states => ({ ...states, [id]: true }));
+      }
+    });
+  }
+
+  dutyCycle(id: number, category: 'clase' | 'equipo'): { cycle: number; used: string[]; completed: boolean } {
+    const entries = (this.histories()[id] ?? []).filter(entry => entry.categoria === category);
+    let cycle = Math.max(1, ...entries.map(entry => entry.ciclo));
+    let used = entries.filter(entry => entry.ciclo === cycle).map(entry => entry.tipo);
+    const roles = this.encargados().filter(role => role.categoria === category);
+    const completed = roles.length > 0 && roles.every(role => used.includes(role.tipo));
+    if (completed) {
+      cycle++;
+      used = [];
+    }
+    return { cycle, used, completed };
+  }
+
+  dutyName(type: string): string {
+    return this.encargados().find(role => role.tipo === type)?.nombre ?? type;
   }
 
   loadStudents(): void {
@@ -188,7 +411,8 @@ export class StudentManagementComponent implements OnDestroy {
   }
 
   isEncargadoBlocked(studentId: number): boolean {
-    return this.savingEncargadoId() !== null
+    return this.rotating()
+      || this.savingEncargadoId() !== null
       || this.savingId() === studentId
       || this.adjustingId() === studentId
       || this.savingInventoryId() === studentId
@@ -214,10 +438,12 @@ export class StudentManagementComponent implements OnDestroy {
               ...current,
               rol_encargado: response.student.rol_encargado,
               encargado: response.student.encargado,
+              encargados: response.student.encargados,
               encargadoTipoDraft: response.student.encargado?.tipo ?? ''
             }
           : current));
         this.savingEncargadoId.set(null);
+        if (this.histories()[student.id]) this.loadDutyHistory(student.id);
         this.showSuccess('Encargo guardado.');
         this.successStudentName.set(student.nombre);
       },
@@ -298,7 +524,7 @@ export class StudentManagementComponent implements OnDestroy {
   }
 
   save(student: StudentDraft): void {
-    if (this.adjustingId() === student.id) return;
+    if (this.rotating() || this.adjustingId() === student.id) return;
     const changes = this.createUpdate(student);
     if (!changes) {
       return;
@@ -710,10 +936,9 @@ export class StudentManagementComponent implements OnDestroy {
       return;
     }
 
-    const url = new URL('/login', window.location.origin);
+    const url = new URL(`/acceso/${encodeURIComponent(student.access_token)}`, window.location.origin);
     url.searchParams.set('center_id', String(centerId));
     url.searchParams.set('student_id', String(student.id));
-    url.searchParams.set('access_token', student.access_token);
     void navigator.clipboard.writeText(url.toString()).then(
       () => {
         this.showPersonalLinkSuccess();
@@ -758,6 +983,11 @@ export class StudentManagementComponent implements OnDestroy {
   private resetForSession(): void {
     this.clearConfirmationTimers();
     this.studentLoadGeneration++;
+    this.historyGeneration = {};
+    this.selectedRotationScope.set('');
+    this.histories.set({});
+    this.historyLoading.set({});
+    this.historyErrors.set({});
     this.students.set([]);
     this.selectedCycle.set(1);
     this.isLoading.set(false);

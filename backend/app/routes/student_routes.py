@@ -277,6 +277,9 @@ def update_student(student_id):
     data, error = _validated_data(request.get_json(silent=True), partial=True)
     if error:
         return jsonify({'error': error}), 400
+    if student.teacher_id is not None:
+        from app.services.classroom_service import lock_classroom
+        lock_classroom(student.teacher_id)
     student = lock_student(student_id)
     get_managed_student(student_id)
     if request.method == 'PUT':

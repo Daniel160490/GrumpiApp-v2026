@@ -4,7 +4,9 @@ import { map, Observable } from 'rxjs';
 import {
   AdminStudentWrite,
   Encargado,
+  DutyHistoryEntry,
   EnergyInventory,
+  RotationStatus,
   Student,
   StudentGrumpi,
   StudentResponse,
@@ -54,6 +56,21 @@ export class StudentService {
 
   assignStudentEncargado(id: number, tipo: string | null): Observable<{ student: Student }> {
     return this.http.put<{ student: Student }>(`${this.adminEndpoint}/${id}/encargado`, { tipo });
+  }
+
+  getDutyHistory(id: number): Observable<DutyHistoryEntry[]> {
+    return this.http.get<{ historial: DutyHistoryEntry[] }>(`${this.adminEndpoint}/${id}/encargados/historial`)
+      .pipe(map(response => response.historial));
+  }
+
+  getRotationStatus(curso: number, scope: { teacher_id: number; center_id: number }): Observable<RotationStatus> {
+    return this.http.get<RotationStatus>(`${API_BASE_URL}/admin/encargados/rotacion`, {
+      params: new HttpParams().set('curso', curso).set('teacher_id', scope.teacher_id).set('center_id', scope.center_id)
+    });
+  }
+
+  rotateDuties(curso: number, scope: { teacher_id: number; center_id: number }): Observable<RotationStatus> {
+    return this.http.post<RotationStatus>(`${API_BASE_URL}/admin/encargados/rotacion`, { curso, ...scope });
   }
 
   getObjects(): Observable<ItemTienda[]> {

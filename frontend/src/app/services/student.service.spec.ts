@@ -28,6 +28,26 @@ describe('StudentService', () => {
     request.flush([]);
   });
 
+  it('uses the rotation and duty history endpoints', () => {
+    const scope = { teacher_id: 7, center_id: 2 };
+    service.getRotationStatus(3, scope).subscribe();
+    const status = http.expectOne(request => request.url === 'http://localhost:5000/api/admin/encargados/rotacion'
+      && request.params.get('curso') === '3');
+    expect(status.request.method).toBe('GET');
+    status.flush({});
+    expect(status.request.params.get('teacher_id')).toBe('7');
+    expect(status.request.params.get('center_id')).toBe('2');
+    service.rotateDuties(3, scope).subscribe();
+    const rotate = http.expectOne('http://localhost:5000/api/admin/encargados/rotacion');
+    expect(rotate.request.method).toBe('POST');
+    expect(rotate.request.body).toEqual({ curso: 3, ...scope });
+    rotate.flush({});
+    service.getDutyHistory(12).subscribe(history => expect(history).toEqual([]));
+    const history = http.expectOne('http://localhost:5000/api/admin/students/12/encargados/historial');
+    expect(history.request.method).toBe('GET');
+    history.flush({ historial: [] });
+  });
+
   it('loads a student by id and patches their data', () => {
     service.getStudent(12).subscribe();
     const getRequest = http.expectOne('http://localhost:5000/api/students/12');

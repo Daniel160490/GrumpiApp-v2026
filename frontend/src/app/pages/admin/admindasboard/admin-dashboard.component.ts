@@ -32,6 +32,6 @@ export class AdminDashboardComponent {
   
   logout(): void {
     this.authService.logout();
-    this.router.navigate(['/admin/login']);
+    this.router.navigate(['/admin']);
   }
 }

@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, Subject, throwError } from 'rxjs';
 import { StudentMenuComponent } from './student-menu.component';
@@ -48,7 +48,7 @@ describe('StudentMenuComponent', () => {
       providers: [
         { provide: StudentService, useValue: { getStudent: () => of({ nombre: 'Ada', rol_encargado: false }) } },
         { provide: AuthService, useValue: {
-          getStudentId: () => 1, logout: () => undefined,
+          getStudentId: () => 1, logout: () => '/acceso/personal-token?student_id=1',
           studentSessionKey: session, getAccessToken: () => session()
         } },
         { provide: BlogService, useValue: blog },
@@ -69,6 +69,12 @@ describe('StudentMenuComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.notification-dot')).toBeNull();
     expect(fixture.nativeElement.querySelector('[routerLink="/settings"]')).not.toBeNull();
+  });
+
+  it('returns to the personal student access on logout', () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    fixture.componentInstance.logOut();
+    expect(navigate).toHaveBeenCalledOnceWith('/acceso/personal-token?student_id=1');
   });
 
   it('reports notification errors and retries without inventing a badge', () => {

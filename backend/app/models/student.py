@@ -93,6 +93,11 @@ class StudentModel(db.Model):
     push_subscriptions = db.relationship(
         'PushSubscriptionModel', back_populates='student', cascade='all, delete-orphan',
     )
+    cooperative_membership = db.relationship(
+        'CooperativeMembershipModel', cascade='all, delete-orphan', uselist=False,
+    )
+    duties = db.relationship('StudentDutyModel', cascade='all, delete-orphan')
+    duty_history = db.relationship('StudentDutyHistoryModel', cascade='all, delete-orphan')
 
     def to_dict(self):
         from app.services.shop_service import serialize_inventory
@@ -113,6 +118,10 @@ class StudentModel(db.Model):
             'grumpis': [grumpi.to_dict() for grumpi in self.grumpis],
             'rol_encargado': self.rol_encargado,
             'encargado': get_encargado(self.encargado_tipo),
+            'grupo_cooperativo': (
+                self.cooperative_membership.grupo if self.cooperative_membership else None
+            ),
+            'encargados': {duty.categoria: duty.to_dict() for duty in self.duties},
             'notifications_enabled': self.notifications_enabled,
             'avatar_id': self.avatar_id,
             'center_id': self.center_id,

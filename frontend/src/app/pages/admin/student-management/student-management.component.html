@@ -22,6 +22,40 @@
     </div>
   </header>
 
+  <section class="rotation-panel" aria-labelledby="rotation-heading">
+    <h2 id="rotation-heading">{{ 'ADMIN_STUDENTS.ROTATION.TITLE' | translate }}</h2>
+    <p>{{ 'ADMIN_STUDENTS.ROTATION.SCOPE' | translate: { course: selectedCycle() } }}</p>
+    <label *ngIf="rotationScopes().length > 1">
+      {{ 'ADMIN_STUDENTS.ROTATION.SELECT_SCOPE' | translate }}
+      <select [ngModel]="selectedRotationScope()" (ngModelChange)="selectedRotationScope.set($event)">
+        <option value="">{{ 'ADMIN_STUDENTS.ROTATION.CHOOSE_SCOPE' | translate }}</option>
+        <option *ngFor="let scope of rotationScopes()" [value]="scope.key">
+          {{ 'ADMIN_STUDENTS.ROTATION.SCOPE_OPTION' | translate: { teacher: scope.teacher_id, center: scope.center_id, names: scope.names } }}
+        </option>
+      </select>
+    </label>
+    <p *ngIf="!isLoading() && rotationScopes().length === 0">{{ 'ADMIN_STUDENTS.ROTATION.NO_SCOPE' | translate }}</p>
+    <p *ngIf="rotationLoading() && !rotationStatus()" role="status">{{ 'ADMIN_STUDENTS.ROTATION.LOADING' | translate }}</p>
+    <ng-container *ngIf="rotationStatus() as rotation">
+      <p>{{ 'ADMIN_STUDENTS.ROTATION.WEEK' | translate: { week: rotation.semana } }} ·
+        {{ (rotation.estado === 'realizada' ? 'ADMIN_STUDENTS.ROTATION.DONE' : 'ADMIN_STUDENTS.ROTATION.PENDING') | translate }}
+      </p>
+      <p *ngIf="rotation.ultima_rotacion as last">
+        {{ ('ADMIN_STUDENTS.ROTATION.SOURCE_' + last.origen.toUpperCase()) | translate }}
+        <span *ngIf="last.fecha"> · {{ last.fecha | date:'short' }}</span>
+      </p>
+    </ng-container>
+    <p>{{ 'ADMIN_STUDENTS.ROTATION.AUTOMATIC_HELP' | translate }}</p>
+    <button class="btn-save" type="button" [disabled]="!currentRotationScope() || rotationBlocked()"
+      (click)="rotateNow()">
+      {{ (rotating() ? 'ADMIN_STUDENTS.ROTATION.ROTATING' : 'ADMIN_STUDENTS.ROTATION.ROTATE') | translate }}
+    </button>
+    <button class="btn-secondary" type="button" [disabled]="!currentRotationScope() || rotationLoading() || rotating()"
+      (click)="loadRotationStatus(selectedCycle(), true)">{{ 'ADMIN_STUDENTS.ROTATION.REFRESH' | translate }}</button>
+  </section>
+  <app-feedback-modal *ngIf="rotationError() as error" [message]="error | translate"
+    (closed)="rotationError.set(null)" />
+
   <form
     *ngIf="isCreateFormOpen()"
     class="create-student-card"
@@ -88,7 +122,15 @@
       <div class="student-summary">
         <span>{{ 'ADMIN_STUDENTS.ENERGY_TOTAL' | translate: { total: energyTotal(student) } }}</span>
         <span>{{ 'ADMIN_STUDENTS.MEDALS' | translate }}: {{ student.medallas.length }}</span>
-        <span>{{ student.encargado?.nombre || (student.rol_encargado ? ('ADMIN_STUDENTS.CARETAKER' | translate) : '-') }}</span>
+        <ng-container *ngIf="student.encargados; else legacyDuty">
+          <span *ngFor="let category of dutyCategories">
+            {{ ('ADMIN_STUDENTS.ROTATION.CATEGORY_' + category.toUpperCase()) | translate }}:
+            {{ student.encargados[category]?.nombre || '-' }}
+          </span>
+        </ng-container>
+        <ng-template #legacyDuty>
+          <span>{{ student.encargado?.nombre || (student.rol_encargado ? ('ADMIN_STUDENTS.CARETAKER' | translate) : '-') }}</span>
+        </ng-template>
       </div>
 
       <details class="student-editor">
@@ -164,8 +206,28 @@
         </button>
       </details>
 
+      <details class="student-editor" #history (toggle)="history.open && loadDutyHistory(student.id)">
+        <summary>{{ 'ADMIN_STUDENTS.ROTATION.HISTORY' | translate }}</summary>
+        <p *ngIf="historyLoading()[student.id]" role="status">{{ 'ADMIN_STUDENTS.ROTATION.LOADING' | translate }}</p>
+        <div *ngIf="historyErrors()[student.id]" role="alert">
+          <p>{{ 'ADMIN_STUDENTS.ROTATION.HISTORY_ERROR' | translate }}</p>
+          <button class="btn-secondary" type="button" (click)="loadDutyHistory(student.id)">{{ 'ADMIN_STUDENTS.RETRY' | translate }}</button>
+        </div>
+        <ng-container *ngIf="histories()[student.id] && !historyErrors()[student.id] && !historyLoading()[student.id] && !encargadosError() && !encargadosLoading()">
+          <div *ngFor="let category of dutyCategories" class="duty-history">
+            <h3>{{ ('ADMIN_STUDENTS.ROTATION.CATEGORY_' + category.toUpperCase()) | translate }}</h3>
+            <ng-container *ngIf="dutyCycle(student.id, category) as cycle">
+              <p>{{ 'ADMIN_STUDENTS.ROTATION.CYCLE' | translate: { cycle: cycle.cycle } }}</p>
+              <p *ngIf="cycle.completed">{{ 'ADMIN_STUDENTS.ROTATION.COMPLETED' | translate }}</p>
+              <p *ngIf="!cycle.used.length">{{ 'ADMIN_STUDENTS.ROTATION.NONE' | translate }}</p>
+              <ul *ngIf="cycle.used.length"><li *ngFor="let type of cycle.used">{{ dutyName(type) }}</li></ul>
+            </ng-container>
+          </div>
+        </ng-container>
+      </details>
+
       <div class="student-actions">
-        <button class="btn-save" type="button" [disabled]="savingId() === student.id || savingEncargadoId() === student.id || adjustingId() === student.id" (click)="save(student)">
+        <button class="btn-save" type="button" [disabled]="rotating() || savingId() === student.id || savingEncargadoId() === student.id || adjustingId() === student.id" (click)="save(student)">
           {{ 'ADMIN_STUDENTS.SAVE' | translate }}
         </button>
         <button class="btn-secondary" type="button" (click)="copyPersonalLink(student)">

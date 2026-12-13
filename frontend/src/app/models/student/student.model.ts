@@ -35,6 +35,23 @@ export interface Encargado {
   nombre: string;
   descripcion: string;
   imagen: string;
+  categoria?: 'clase' | 'equipo';
+}
+
+export interface DutyHistoryEntry {
+  categoria: 'clase' | 'equipo';
+  tipo: string;
+  ciclo: number;
+  fecha_asignacion: string;
+}
+
+export interface RotationStatus {
+  teacher_id: number;
+  center_id: number;
+  curso: number;
+  semana: string;
+  estado: 'realizada' | 'pendiente';
+  ultima_rotacion: { origen: 'manual' | 'automatica' | 'desconocido'; fecha: string | null } | null;
 }
 
 export interface Student {
@@ -53,6 +70,7 @@ export interface Student {
   avatar_id?: number | null;
   rol_encargado: boolean;
   encargado?: Encargado | null;
+  encargados?: Partial<Record<'clase' | 'equipo', Encargado>>;
   center_id: number | null;
   teacher_id?: number | null;
   access_code?: string | null;

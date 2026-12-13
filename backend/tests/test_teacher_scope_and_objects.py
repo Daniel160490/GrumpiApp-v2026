@@ -279,6 +279,10 @@ class TeacherScopeAndObjectsTest(unittest.TestCase):
             self.assertEqual(self.client.put(
                 path, json={'tipo': invalid}, headers=self.teacher_one_headers,
             ).status_code, 400)
+        self.assertEqual(self.client.put(
+            '/api/admin/students/{}/grupo'.format(student_id),
+            json={'grupo': 'Bosque'}, headers=self.teacher_one_headers,
+        ).status_code, 200)
         for role in roles:
             response = self.client.put(path, json={'tipo': role['tipo']}, headers=self.teacher_one_headers)
             self.assertEqual(response.status_code, 200)
@@ -301,7 +305,9 @@ class TeacherScopeAndObjectsTest(unittest.TestCase):
         )
         self.assertFalse(cleared.json['student']['rol_encargado'])
         self.assertIsNone(cleared.json['student']['encargado'])
-        self.client.put(path, json={'tipo': 'erudito'}, headers=self.teacher_one_headers)
+        self.assertEqual(self.client.put(
+            path, json={'tipo': 'responsable'}, headers=self.teacher_one_headers,
+        ).status_code, 200)
         cleared = self.client.put(path, json={'tipo': None}, headers=self.teacher_one_headers)
         self.assertFalse(cleared.json['student']['rol_encargado'])
         self.assertIsNone(cleared.json['student']['encargado'])

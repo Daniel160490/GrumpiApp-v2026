@@ -1,247 +1,157 @@
-import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { convertToParamMap } from '@angular/router';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { provideTranslateService, TranslateLoader, TranslateService } from '@ngx-translate/core';
-
 import { LoginComponent } from './login.component';
-import { AuthService } from '../../services/auth.service';
-import { CenterService } from '../../services/center.service';
+import { AuthService, LoginStudent } from '../../services/auth.service';
 import { expectDarkContrast } from '../../shared/theme-contrast-testing';
+import { routes } from '../../app.routes';
+import { studentGuard } from '../../core/guard/student.guard';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;
   let fixture: ComponentFixture<LoginComponent>;
   let authService: jasmine.SpyObj<AuthService>;
   let router: jasmine.SpyObj<Router>;
-  let centerService: jasmine.SpyObj<CenterService>;
   let queryParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let pathParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   beforeEach(async () => {
-    authService = jasmine.createSpyObj<AuthService>('AuthService', [
-      'getSetupStatus',
-      'setupFirstAdmin',
-      'getLoginStudents',
-      'quickLogin',
-      'linkLogin'
-    ]);
-    authService.getSetupStatus.and.returnValue(of({ has_admin: true }));
-    authService.setupFirstAdmin.and.returnValue(of(undefined));
+    authService = jasmine.createSpyObj<AuthService>('AuthService', ['getLoginStudents', 'quickLogin', 'linkLogin']);
     authService.getLoginStudents.and.returnValue(of([]));
     authService.quickLogin.and.returnValue(of(undefined));
     authService.linkLogin.and.returnValue(of(undefined));
-    centerService = jasmine.createSpyObj<CenterService>('CenterService', ['search']);
-    centerService.search.and.returnValue(of([]));
     queryParams = new BehaviorSubject(convertToParamMap({}));
+    pathParams = new BehaviorSubject(convertToParamMap({}));
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    router.navigate.and.returnValue(Promise.resolve(true));
+    router.navigate.and.resolveTo(true);
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
       providers: [
-        {
-          provide: AuthService,
-          useValue: authService
-        },
-        {
-          provide: Router,
-          useValue: router
-        },
-        {
-          provide: CenterService,
-          useValue: centerService
-        },
-        {
-          provide: ActivatedRoute,
-          useValue: { queryParamMap: queryParams.asObservable() }
-        },
+        { provide: AuthService, useValue: authService },
+        { provide: Router, useValue: router },
+        { provide: ActivatedRoute, useValue: { paramMap: pathParams, queryParamMap: queryParams } },
         provideTranslateService({
-          loader: {
-            provide: TranslateLoader,
-            useValue: {
-              getTranslation: () => of({
-                LOGIN: {
-                  SUBTITLE: 'Your classroom adventure starts here',
-                  CHOOSE_COURSE: 'Choose your grade',
-                  COURSE: 'Grade {{ course }}',
-                  STAFF_LINK: 'Teacher access'
-                }
-              })
-            }
-          }
+          loader: { provide: TranslateLoader, useValue: { getTranslation: () => of({
+            LOGIN: { SUBTITLE: 'Your classroom adventure starts here', CHOOSE_COURSE: 'Choose your grade', COURSE: 'Grade {{ course }}' }
+          }) } }
         })
       ]
-    })
-    .compileComponents();
-
+    }).compileComponents();
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
     TestBed.inject(TranslateService).use('en').subscribe();
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  it('keeps login labels and course buttons readable in dark mode', () => {
-    expectDarkContrast(fixture.nativeElement, ['.subtitle', '.step-title', '.staff-login-link', '.game-btn']);
-    component.toggleSetupForm();
-    fixture.detectChanges();
-    expectDarkContrast(fixture.nativeElement, ['.setup-form label', '.setup-form input', '.setup-submit']);
-    component.toggleSetupForm();
-    component.currentStep.set('pin');
-    component.selectedAlumno.set({ id: 1, nombre: 'Ada', curso: 3 });
-    fixture.detectChanges();
-    expectDarkContrast(fixture.nativeElement, ['.keypad .key-btn:not(.empty)']);
-  });
-
-  it('checks setup before loading the student login roster', () => {
-    const calls: string[] = [];
-    authService.getSetupStatus.calls.reset();
-    authService.getLoginStudents.calls.reset();
-    authService.getSetupStatus.and.callFake(() => {
-      calls.push('setup-status');
-      return of({ has_admin: true });
-    });
-    authService.getLoginStudents.and.callFake(() => {
-      calls.push('student-roster');
-      return of([]);
-    });
-
-    component.loadSetupStatus();
-
-    expect(authService.getSetupStatus).toHaveBeenCalled();
-    expect(calls).toEqual(['setup-status', 'student-roster']);
-  });
-
-  it('renders translated login labels and interpolates every course button', () => {
-    const buttons = fixture.nativeElement.querySelectorAll(
-      '.grid-buttons button'
-    ) as NodeListOf<HTMLButtonElement>;
-    const labels = Array.from(buttons).map(button => button.textContent?.trim());
-
-    expect(fixture.nativeElement.querySelector('.subtitle').textContent)
-      .toContain('Your classroom adventure starts here');
-    expect(fixture.nativeElement.querySelector('.step-title').textContent)
-      .toContain('Choose your grade');
-    expect(labels).toEqual([
-      'Grade 1',
-      'Grade 2',
-      'Grade 3',
-      'Grade 4',
-      'Grade 5',
-      'Grade 6'
-    ]);
-    const staffLinks = fixture.nativeElement.querySelectorAll('.staff-login-link');
-    expect(staffLinks[staffLinks.length - 1].textContent)
-      .toContain('Teacher access');
-  });
-
-  it('shows first setup and creates the admin session before navigating to the panel', () => {
-    authService.getSetupStatus.and.returnValue(of({ has_admin: false }));
-    component.loadSetupStatus();
-    expect(component.setupHasAdmin()).toBeFalse();
-    expect(authService.getLoginStudents).toHaveBeenCalledTimes(1);
-
-    component.setupName = ' Admin inicial ';
-    component.setupEmail = 'admin@example.test';
-    component.setupPassword = 'Abc12';
-    component.setupPasswordConfirmation = 'Abc12';
-    component.setupToken = 'setup-secret';
-    component.submitFirstSetup();
-
-    expect(authService.setupFirstAdmin).not.toHaveBeenCalled();
-    expect(component.setupErrorMessage()).toBe('LOGIN.SETUP.ERROR.PASSWORD_LENGTH');
-
-    component.setupPassword = 'Abc123';
-    component.setupPasswordConfirmation = 'Abc123';
-    component.submitFirstSetup();
-
-    expect(authService.setupFirstAdmin).not.toHaveBeenCalled();
-    expect(component.setupErrorMessage()).toBe('LOGIN.SETUP.ERROR.CENTER_REQUIRED');
-
-    component.selectCenter({
-      id: 7,
-      official_code: '28000029',
-      name: 'SAN BLAS',
-      municipality: 'Ajalvir',
-      district: null,
-      center_type: 'COLEGIO'
-    });
-    component.submitFirstSetup();
-
-    expect(authService.setupFirstAdmin).toHaveBeenCalledOnceWith(
-      'Admin inicial',
-      'admin@example.test',
-      'Abc123',
-      'setup-secret',
-      7
-    );
-    expect(router.navigate).toHaveBeenCalledWith(['/admin/overview']);
+  it('only shows student access on the root and legacy login routes', () => {
+    expect(routes.find(route => route.path === '')?.redirectTo).toBe('login');
+    expect(routes.find(route => route.path === 'acceso/:token')?.loadComponent).toBeDefined();
+    expect(authService.getLoginStudents).toHaveBeenCalledOnceWith(undefined, undefined);
+    expect(fixture.nativeElement.querySelectorAll('.grid-buttons button').length).toBe(6);
+    expect(fixture.nativeElement.querySelector('.staff-login-link')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.setup-form')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('LOGIN.ADD_TEACHER');
+    expect(fixture.nativeElement.textContent).not.toContain('LOGIN.STAFF_LINK');
+    expectDarkContrast(fixture.nativeElement, ['.subtitle', '.step-title', '.game-btn']);
   });
 
   it('sends the selected student and four-digit PIN to quick login', () => {
     component.selectCurso(2);
     component.selectAlumno({ id: 8, nombre: 'Ada', curso: 2, center_id: 7 });
-    for (const digit of ['0', '4', '2', '1']) {
-      component.pressKey(digit);
-    }
-
+    for (const digit of ['0', '4', '2', '1']) component.pressKey(digit);
     expect(authService.quickLogin).toHaveBeenCalledOnceWith(8, '0421');
+    expect(router.navigate).toHaveBeenCalledWith(['/menu']);
   });
 
-  it('opens a personal student link directly at its PIN step', () => {
+  it('opens legacy personal links without loading the roster', () => {
     authService.getLoginStudents.calls.reset();
-    queryParams.next(convertToParamMap({
-      center_id: '7',
-      student_id: '8',
-      access_token: 'personal-token'
-    }));
-
-    component.loadSetupStatus();
-
+    queryParams.next(convertToParamMap({ center_id: '7', student_id: '8', access_token: 'personal-token' }));
+    fixture.detectChanges();
     expect(authService.getLoginStudents).not.toHaveBeenCalled();
-    expect(component.selectedAlumno()?.id).toBe(8);
     expect(component.currentStep()).toBe('pin');
+    expect(fixture.nativeElement.querySelector('.grid-buttons')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.staff-login-link')).toBeNull();
     component.linkPin = '0421';
     component.verifyLink();
-    expect(authService.linkLogin).toHaveBeenCalledOnceWith(
-      8,
-      'personal-token',
-      '0421'
-    );
+    expect(authService.linkLogin).toHaveBeenCalledOnceWith(8, 'personal-token', '0421');
   });
 
-  it('shows a clear error when a direct-link PIN is rejected', () => {
-    authService.linkLogin.and.returnValue(
-      new Observable(observer => observer.error({ status: 401 }))
-    );
-    queryParams.next(convertToParamMap({
-      center_id: '7',
-      student_id: '8',
-      access_token: 'personal-token'
-    }));
-    component.loadSetupStatus();
+  it('opens new personal links at the PIN and reports rejected credentials', () => {
+    authService.getLoginStudents.calls.reset();
+    pathParams.next(convertToParamMap({ token: 'personal-token' }));
+    queryParams.next(convertToParamMap({ student_id: '8' }));
+    authService.linkLogin.and.returnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
     component.linkPin = '0000';
     component.verifyLink();
-
+    expect(authService.getLoginStudents).not.toHaveBeenCalled();
+    expect(authService.linkLogin).toHaveBeenCalledOnceWith(8, 'personal-token', '0000');
     expect(component.errorMessage()).toBe('LOGIN.ERROR.INVALID_LINK');
+    expect(component.linkPin).toBe('');
+    expect(component.isAuthenticating()).toBeFalse();
   });
 
-  it('allows registering another teacher when an admin already exists', () => {
-    component.toggleSetupForm();
+  it('rejects incomplete links without showing or fetching the student directory', () => {
+    authService.getLoginStudents.calls.reset();
+    pathParams.next(convertToParamMap({ token: 'personal-token' }));
     fixture.detectChanges();
-
-    expect(component.showSetupForm()).toBeTrue();
-    expect(fixture.nativeElement.querySelector('.setup-panel')).not.toBeNull();
+    expect(component.errorMessage()).toBe('LOGIN.ERROR.INVALID_LINK');
+    expect(fixture.nativeElement.querySelector('.grid-buttons')).toBeNull();
+    expect(authService.getLoginStudents).not.toHaveBeenCalled();
+    component.cargarAlumnos();
+    expect(authService.getLoginStudents).not.toHaveBeenCalled();
   });
 
-  it('debounces center searches before calling the API', fakeAsync(() => {
-    component.onCenterSearch('Alc');
-    tick(299);
-    expect(centerService.search).not.toHaveBeenCalled();
+  it('ignores a pending roster response when the route changes to a personal link', () => {
+    const pending = new Subject<LoginStudent[]>();
+    authService.getLoginStudents.and.returnValue(pending);
+    component.cargarAlumnos();
+    pathParams.next(convertToParamMap({ token: 'personal-token' }));
+    queryParams.next(convertToParamMap({ student_id: '8' }));
+    pending.next([{ id: 1, nombre: 'Other', curso: 2 }]);
+    expect(component.students()).toEqual([]);
+    expect(component.currentStep()).toBe('pin');
+  });
+});
 
-    tick(1);
-    expect(centerService.search).toHaveBeenCalledOnceWith('Alc');
-  }));
+@Component({ standalone: true, template: 'Student menu' })
+class TestStudentMenuComponent {}
+
+describe('Personal student access routing', () => {
+  it('authenticates, enters the protected menu, and returns to the personal PIN after logout', async () => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideTranslateService(),
+        provideRouter([
+          { path: 'login', component: LoginComponent },
+          { path: 'acceso/:token', component: LoginComponent },
+          { path: 'menu', component: TestStudentMenuComponent, canActivate: [studentGuard] }
+        ])
+      ]
+    });
+    const harness = await RouterTestingHarness.create();
+    const login = await harness.navigateByUrl('/acceso/personal-token?student_id=8&center_id=7', LoginComponent);
+    const http = TestBed.inject(HttpTestingController);
+    login.linkPin = '0421';
+    login.verifyLink();
+    const request = http.expectOne('http://localhost:5000/api/auth/students/link-login');
+    expect(request.request.body).toEqual({ student_id: 8, access_token: 'personal-token', pin: '0421' });
+    request.flush({
+      access_token: 'session-token', token_type: 'Bearer', expires_in: 3600,
+      student: { id: 8, nombre: 'Ada', curso: 2, rol_encargado: false, center_id: 7 }
+    });
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/menu');
+    const destination = TestBed.inject(AuthService).logout();
+    const reopened = await harness.navigateByUrl(destination, LoginComponent);
+    expect(reopened.currentStep()).toBe('pin');
+    expect(reopened.selectedAlumno()?.id).toBe(8);
+    expect(reopened.personalAccessToken()).toBe('personal-token');
+    http.verify();
+  });
 });

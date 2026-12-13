@@ -7,5 +7,5 @@ export const adminGuard = () => {
   const router = inject(Router);
   return authService.hasStaffSession()
     ? true
-    : router.createUrlTree(['/admin/login']);
+    : router.createUrlTree(['/admin']);
 };

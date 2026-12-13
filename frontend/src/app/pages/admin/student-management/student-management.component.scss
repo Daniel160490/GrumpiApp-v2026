@@ -6,6 +6,13 @@
 .heading-row h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 2rem); }
 .cycle-tabs, .assign-grumpi, .owned-grumpis li, .student-actions { flex-wrap: wrap; }
 .cycle-tabs { margin-bottom: 16px; }
+.rotation-panel { padding: 18px; margin: 16px 0; border: 1px solid var(--surface-border, #cbd5e1); border-radius: var(--radius-card); background: var(--surface-card, #fff); box-shadow: var(--shadow-sm); }
+.rotation-panel h2 { margin: 0; font-size: 1.1rem; }
+.rotation-panel p { margin: 8px 0; }
+.rotation-panel label { display: grid; gap: 6px; max-width: 100%; }
+.rotation-panel button { margin: 6px 8px 0 0; }
+.duty-history h3 { margin: 12px 0 4px; font-size: 1rem; }
+.duty-history p, .duty-history ul { margin: 4px 0; }
 .cycle-tabs button, .management-container button { padding: 8px 12px; border: 0; border-radius: var(--radius-pill); font: inherit; font-weight: 700; cursor: pointer; }
 .cycle-tabs button { background: white; color: var(--text-muted); box-shadow: var(--shadow-sm); }
 .cycle-tabs button.active, .btn-create, .btn-save { background: var(--color-blue); color: white; }

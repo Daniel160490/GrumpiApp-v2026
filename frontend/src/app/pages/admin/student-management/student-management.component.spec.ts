@@ -59,7 +59,10 @@ describe('StudentManagementComponent', () => {
       'getObjects',
       'assignStudentObjects',
       'getEncargados',
-      'assignStudentEncargado'
+      'assignStudentEncargado',
+      'getDutyHistory',
+      'getRotationStatus',
+      'rotateDuties'
     ]);
     authService = jasmine.createSpyObj<AuthService>('AuthService', [
       'getStaffCenterId'
@@ -68,6 +71,7 @@ describe('StudentManagementComponent', () => {
     Object.defineProperty(authService, 'staffSessionKey', {
       value: staffSessionKey
     });
+
     authService.getStaffCenterId.and.returnValue(7);
     studentService.getAdminStudents.and.returnValue(of([]));
     studentService.createAdminStudent.and.returnValue(of({ student: savedStudent }));
@@ -113,6 +117,15 @@ describe('StudentManagementComponent', () => {
       imagen: 'assets/encargados/_Encargado2_EruditoGrumpi._1.jpg'
     }]));
     studentService.assignStudentEncargado.and.returnValue(of({ student: savedStudent }));
+    studentService.getDutyHistory.and.returnValue(of([]));
+    studentService.getRotationStatus.and.callFake(course => of({
+      teacher_id: 7, center_id: 7, curso: course, semana: '2026-01-05',
+      estado: 'pendiente', ultima_rotacion: null
+    }));
+    studentService.rotateDuties.and.callFake(course => of({
+      teacher_id: 7, center_id: 7, curso: course, semana: '2026-01-05',
+      estado: 'realizada', ultima_rotacion: { origen: 'manual', fecha: '2026-01-05T00:00:00Z' }
+    }));
 
     TestBed.configureTestingModule({
       imports: [StudentManagementComponent],
@@ -131,6 +144,107 @@ describe('StudentManagementComponent', () => {
     fixture = TestBed.createComponent(StudentManagementComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('shows the next empty cycle after all five roles have been assigned', () => {
+    const roles = ['uno', 'dos', 'tres', 'cuatro', 'cinco'];
+    component.encargados.set(roles.map(tipo => ({
+      tipo, nombre: tipo, descripcion: '', imagen: '', categoria: 'clase'
+    })));
+    component.histories.set({ 15: roles.map(tipo => ({
+      categoria: 'clase', tipo, ciclo: 1, fecha_asignacion: '2026-01-05T00:00:00Z'
+    })) });
+    expect(component.dutyCycle(15, 'clase')).toEqual({ cycle: 2, used: [], completed: true });
+    expect(component.dutyCycle(15, 'equipo')).toEqual({ cycle: 1, used: [], completed: false });
+  });
+
+  it('rotates after confirmation without discarding unrelated edits', async () => {
+    const current = { ...savedStudent, teacher_id: 7, curso: 3, encargado: null };
+    studentService.getAdminStudents.and.returnValue(of([current]));
+    component.loadStudents();
+    component.selectedCycle.set(3);
+    fixture.detectChanges();
+    component.students()[0].nombre = 'Sin guardar';
+    const role = { tipo: 'erudito', nombre: 'Erudito', descripcion: '', imagen: '' };
+    studentService.getAdminStudents.and.returnValue(of([{ ...current, rol_encargado: true, encargado: role }]));
+    spyOn(TestBed.inject(ConfirmationService), 'confirm').and.resolveTo(true);
+    await component.rotateNow();
+    expect(studentService.rotateDuties).toHaveBeenCalledWith(3, { teacher_id: 7, center_id: 7 });
+    expect(component.students()[0].nombre).toBe('Sin guardar');
+    expect(component.students()[0].encargado?.tipo).toBe('erudito');
+  });
+
+  it('ignores a confirmation after the selected course changes', async () => {
+    studentService.getAdminStudents.and.returnValue(of([{ ...savedStudent, teacher_id: 7, curso: 1 }]));
+    component.loadStudents();
+    let resolve!: (value: boolean) => void;
+    spyOn(TestBed.inject(ConfirmationService), 'confirm').and.returnValue(
+      new Promise<boolean>(done => resolve = done)
+    );
+    const pending = component.rotateNow();
+    component.selectedCycle.set(2);
+    resolve(true);
+    await pending;
+    expect(studentService.rotateDuties).not.toHaveBeenCalled();
+  });
+
+  it('requires an explicit classroom when a course spans teachers', () => {
+    studentService.getAdminStudents.and.returnValue(of([
+      { ...savedStudent, id: 1, teacher_id: 7, curso: 3 },
+      { ...savedStudent, id: 2, teacher_id: 8, curso: 3 }
+    ]));
+    component.loadStudents();
+    component.selectedCycle.set(3);
+    fixture.detectChanges();
+    expect(component.currentRotationScope()).toBeNull();
+    component.selectedRotationScope.set('8:7');
+    fixture.detectChanges();
+    expect(component.currentRotationScope()?.teacher_id).toBe(8);
+    expect(studentService.getRotationStatus).toHaveBeenCalledWith(3, jasmine.objectContaining({
+      teacher_id: 8, center_id: 7
+    }));
+  });
+
+  it('refreshes duties after an automatic rotation without replacing edits', () => {
+    const current = { ...savedStudent, teacher_id: 7, curso: 3, encargado: null };
+    studentService.getAdminStudents.and.returnValue(of([current]));
+    component.loadStudents();
+    component.selectedCycle.set(3);
+    fixture.detectChanges();
+    component.students()[0].nombre = 'Sin guardar';
+    const role = { tipo: 'erudito', nombre: 'Erudito', descripcion: '', imagen: '' };
+    studentService.getAdminStudents.and.returnValue(of([{ ...current, rol_encargado: true, encargado: role }]));
+    studentService.getRotationStatus.and.returnValue(of({
+      teacher_id: 7, center_id: 7, curso: 3, semana: '2026-01-12',
+      estado: 'realizada', ultima_rotacion: { origen: 'automatica', fecha: '2026-01-12T00:00:00Z' }
+    }));
+    component.loadRotationStatus();
+    expect(component.students()[0].nombre).toBe('Sin guardar');
+    expect(component.students()[0].encargado?.tipo).toBe('erudito');
+  });
+
+  it('does not present a stale rotation status after a connection error', () => {
+    studentService.getAdminStudents.and.returnValue(of([{ ...savedStudent, teacher_id: 7, curso: 3 }]));
+    component.loadStudents();
+    component.selectedCycle.set(3);
+    fixture.detectChanges();
+    expect(component.rotationStatus()).not.toBeNull();
+    studentService.getRotationStatus.and.returnValue(throwError(() => new Error('offline')));
+    component.loadRotationStatus();
+    expect(component.rotationStatus()).toBeNull();
+    expect(component.rotationError()).toBe('ADMIN_STUDENTS.ROTATION.STATUS_ERROR');
+  });
+
+  it('copies a personal link with the student id for the dedicated access route', () => {
+    studentService.getAdminStudents.and.returnValue(of([savedStudent]));
+    component.loadStudents();
+    const write = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+    component.copyPersonalLink(component.students()[0]);
+    const url = new URL(write.calls.mostRecent().args[0]);
+    expect(url.pathname).toBe('/acceso/personal-token');
+    expect(url.searchParams.get('student_id')).toBe('15');
+    expect(url.searchParams.get('center_id')).toBe('7');
+    expect(url.searchParams.has('access_token')).toBeFalse();
   });
 
   it('assigns, previews and clears a caretaker without discarding other edits', () => {

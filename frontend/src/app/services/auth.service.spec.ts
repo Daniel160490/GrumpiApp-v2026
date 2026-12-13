@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpClient, provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting
@@ -154,6 +154,62 @@ describe('AuthService', () => {
 
     expect(service.getStudentId()).toBe(4);
     expect(service.hasStudentSession()).toBeTrue();
+    expect(sessionStorage.getItem('grumpisAuthSession')).not.toContain('0421');
+    const restored = new AuthService(TestBed.inject(HttpClient));
+    expect(restored.logout()).toBe('/acceso/personal-token?student_id=4&center_id=7');
+    expect(sessionStorage.getItem('grumpisAuthSession')).toBeNull();
+  });
+
+  it('does not reuse a personal link after another student or a teacher signs in', () => {
+    const student = { id: 4, nombre: 'Ada', curso: 2, rol_encargado: false, center_id: 7 };
+    service.linkLogin(4, 'personal-token', '0421').subscribe();
+    http.expectOne('http://localhost:5000/api/auth/students/link-login').flush({
+      access_token: 'student-session', token_type: 'Bearer', expires_in: 3600, student
+    });
+    service.quickLogin(5, '1234').subscribe();
+    http.expectOne('http://localhost:5000/api/auth/students/quick-login').flush({
+      access_token: 'other-student-session', token_type: 'Bearer', expires_in: 3600,
+      student: { ...student, id: 5 }
+    });
+    expect(service.logout()).toBe('/login');
+
+    service.linkLogin(4, 'personal-token', '0421').subscribe();
+    http.expectOne('http://localhost:5000/api/auth/students/link-login').flush({
+      access_token: 'student-session', token_type: 'Bearer', expires_in: 3600, student
+    });
+    service.loginAdmin('teacher@example.test', 'password').subscribe();
+    http.expectOne('http://localhost:5000/api/auth/login').flush({
+      access_token: 'staff-token', token_type: 'Bearer', expires_in: 3600,
+      user: { id: 8, nombre: 'Teacher', email: 'teacher@example.test', rol: 'profesor', center_id: 7 }
+    });
+    expect(service.logout()).toBe('/admin');
+  });
+
+  it('retains the personal access after a session expires, without retaining its bearer token', () => {
+    const now = spyOn(Date, 'now').and.returnValue(1_000_000);
+    service.linkLogin(4, 'personal-token', '0421').subscribe();
+    http.expectOne('http://localhost:5000/api/auth/students/link-login').flush({
+      access_token: 'student-session', token_type: 'Bearer', expires_in: 1,
+      student: { id: 4, nombre: 'Ada', curso: 2, rol_encargado: false, center_id: 7 }
+    });
+    now.and.returnValue(1_002_000);
+    expect(service.hasStudentSession()).toBeFalse();
+    expect(sessionStorage.getItem('grumpisAuthSession')).toBeNull();
+    const restored = new AuthService(TestBed.inject(HttpClient));
+    expect(restored.getStudentLoginUrl()).toBe('/acceso/personal-token?student_id=4&center_id=7');
+    expect(restored.logout()).toBe('/acceso/personal-token?student_id=4&center_id=7');
+    expect(restored.getStudentLoginUrl()).toBe('/login');
+  });
+
+  it('retains personal access when an expired session is first restored', () => {
+    sessionStorage.setItem('grumpisAuthSession', JSON.stringify({
+      accessToken: 'expired', expiresAt: Date.now() - 1, role: 'student',
+      principal: { id: 4, center_id: 7 }, personalAccessToken: 'personal-token'
+    }));
+    const restored = new AuthService(TestBed.inject(HttpClient));
+    expect(restored.hasStudentSession()).toBeFalse();
+    expect(restored.getStudentLoginUrl()).toBe('/acceso/personal-token?student_id=4&center_id=7');
+    expect(sessionStorage.getItem('grumpisAuthSession')).toBeNull();
   });
 
   it('changes the staff session key and clears previous session state', () => {

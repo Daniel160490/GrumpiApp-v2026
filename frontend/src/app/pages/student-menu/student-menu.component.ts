@@ -167,7 +167,6 @@ export class StudentMenuComponent implements OnInit {
   }
 
   logOut(): void {
-    this.authService.logout();
-    this.router.navigate(['/login']);
+    this.router.navigateByUrl(this.authService.logout());
   }
 }

@@ -17,7 +17,7 @@ describe('ProfileComponent', () => {
 
   beforeEach(async () => {
     session.set('student-1');
-    logout = jasmine.createSpy('logout');
+    logout = jasmine.createSpy('logout').and.returnValue('/acceso/personal-token?student_id=1');
     await TestBed.configureTestingModule({
       imports: [ProfileComponent],
       providers: [{
@@ -80,7 +80,7 @@ describe('ProfileComponent', () => {
   });
 
   it('only logs out the student who confirmed the dialog', () => {
-    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
     component.confirmLogout();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('dialog[open]')).not.toBeNull();
@@ -93,6 +93,7 @@ describe('ProfileComponent', () => {
     component.confirmLogout();
     component.finishLogout(true);
     expect(logout).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledOnceWith('/acceso/personal-token?student_id=1');
   });
 
   it('loads the real student-owned Grumpis and inventory from the API data', () => {

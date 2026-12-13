@@ -41,9 +41,11 @@ interface AuthSession {
   expiresAt: number;
   role: AuthRole;
   principal: AdminUser | StudentPrincipal;
+  personalAccessToken?: string;
 }
 
 const SESSION_STORAGE_KEY = 'grumpisAuthSession';
+const EXPIRED_STUDENT_LINK_KEY = 'grumpisExpiredStudentLink';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -127,7 +129,10 @@ export class AuthService {
         if (!response.student) {
           throw new Error('La respuesta de acceso no contiene el alumno.');
         }
-        this.saveSession(response, 'student', response.student);
+        if (response.student.id !== studentId) {
+          throw new Error('La respuesta de acceso no corresponde al alumno.');
+        }
+        this.saveSession(response, 'student', response.student, accessToken);
       }),
       map(() => undefined)
     );
@@ -210,7 +215,37 @@ export class AuthService {
     return session.principal.nombre;
   }
 
-  logout(): void {
+  logout(): string {
+    const session = this.currentSession();
+    const destination = session?.role === 'profesor' || session?.role === 'admin'
+      ? '/admin'
+      : this.getStudentLoginUrl();
+    sessionStorage.removeItem(EXPIRED_STUDENT_LINK_KEY);
+    this.clearSession();
+    return destination;
+  }
+
+  getStudentLoginUrl(): string {
+    const session = this.currentSession();
+    if (session?.role === 'student') {
+      return this.personalLoginUrl(session) ?? '/login';
+    }
+    if (session) return '/login';
+    const expiredLink = sessionStorage.getItem(EXPIRED_STUDENT_LINK_KEY);
+    return expiredLink?.startsWith('/acceso/') ? expiredLink : '/login';
+  }
+
+  private personalLoginUrl(session: AuthSession): string | null {
+    if (session.role !== 'student' || !session.personalAccessToken) return null;
+    const params = new URLSearchParams({ student_id: String(session.principal.id) });
+    const centerId = session.principal.center_id;
+    if (typeof centerId === 'number' && Number.isSafeInteger(centerId) && centerId > 0) {
+      params.set('center_id', String(centerId));
+    }
+    return `/acceso/${encodeURIComponent(session.personalAccessToken)}?${params.toString()}`;
+  }
+
+  private clearSession(): void {
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.removeItem('studentId');
     sessionStorage.removeItem('isAdmin');
@@ -222,7 +257,8 @@ export class AuthService {
   private saveSession<T extends AdminUser | StudentPrincipal>(
     response: AuthResponse<T>,
     role: AuthRole,
-    principal: T
+    principal: T,
+    personalAccessToken?: string
   ): void {
     if (
       typeof response.access_token !== 'string'
@@ -238,7 +274,8 @@ export class AuthService {
       accessToken: response.access_token,
       expiresAt: Date.now() + response.expires_in * 1000,
       role,
-      principal
+      principal,
+      ...(personalAccessToken ? { personalAccessToken } : {})
     };
     const previousSession = this.currentSession();
     const previousStaffKey = previousSession
@@ -256,6 +293,7 @@ export class AuthService {
     }
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    sessionStorage.removeItem(EXPIRED_STUDENT_LINK_KEY);
     this.currentSession.set(session);
   }
 
@@ -265,7 +303,9 @@ export class AuthService {
       return session;
     }
     if (session) {
-      this.logout();
+      const personalUrl = this.personalLoginUrl(session);
+      if (personalUrl) sessionStorage.setItem(EXPIRED_STUDENT_LINK_KEY, personalUrl);
+      this.clearSession();
     }
     return null;
   }
@@ -278,8 +318,10 @@ export class AuthService {
 
     try {
       const session: unknown = JSON.parse(stored);
-      if (isAuthSession(session) && session.expiresAt > Date.now()) {
-        return session;
+      if (isAuthSession(session)) {
+        if (session.expiresAt > Date.now()) return session;
+        const personalUrl = this.personalLoginUrl(session);
+        if (personalUrl) sessionStorage.setItem(EXPIRED_STUDENT_LINK_KEY, personalUrl);
       }
     } catch (error) {
       if (!(error instanceof SyntaxError)) {
@@ -300,6 +342,7 @@ export class AuthService {
       const accessToken = session['accessToken'];
       const expiresAt = session['expiresAt'];
       const role = session['role'];
+      const personalAccessToken = session['personalAccessToken'];
       return (
         typeof accessToken === 'string'
         && accessToken.length > 0
@@ -309,6 +352,8 @@ export class AuthService {
         && typeof principalId === 'number'
         && Number.isInteger(principalId)
         && principalId > 0
+        && (personalAccessToken === undefined
+          || (role === 'student' && typeof personalAccessToken === 'string' && personalAccessToken.length > 0))
       );
     }
 

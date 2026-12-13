@@ -3,7 +3,7 @@ from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 db = SQLAlchemy()
 limiter = Limiter(key_func=get_remote_address, default_limits=[])
@@ -37,6 +37,10 @@ def create_app(config_overrides=None):
     from app.models.admin_setup_guard import AdminSetupGuardModel
     from app.models.blog import BlogPostModel, BlogReadModel
     from app.models.center import CenterModel
+    from app.models.classroom import (
+        ClassroomRotationEventModel, ClassroomRotationModel, CooperativeMembershipModel,
+        StudentDutyHistoryModel, StudentDutyModel,
+    )
     from app.models.grumpi import GrumpiModel
     from app.models.notification import NotificationModel, PushSubscriptionModel
     from app.models.student import StudentModel
@@ -45,6 +49,7 @@ def create_app(config_overrides=None):
     from app.models.student_object_acquisition import StudentObjectAcquisitionModel
     from app.services.grumpi_catalog_service import seed_grumpi_catalog
     from app.services.center_service import ensure_center_relations, seed_public_centers
+    from app.services.classroom_service import migrate_legacy_duties, rotate_due_classrooms
 
     from app.routes.admin_routes import admin_bp
     from app.routes.auth_routes import auth_bp
@@ -90,6 +95,7 @@ def create_app(config_overrides=None):
     with app.app_context():
         db.create_all()
         ensure_center_relations()
+        migrate_legacy_duties()
         if db.session.get(AdminSetupGuardModel, 1) is None:
             db.session.add(AdminSetupGuardModel(id=1, lock_version=0))
             try:
@@ -133,5 +139,16 @@ def create_app(config_overrides=None):
                 user.rol,
             )
         )
+
+    @app.cli.command('rotate-classroom-duties')
+    def rotate_classroom_duties_command():
+        """Rotate each classroom at most once in the current Madrid week."""
+        try:
+            count = rotate_due_classrooms()
+        except (SQLAlchemyError, APIError) as error:
+            db.session.rollback()
+            app.logger.exception('No se pudo completar la rotación semanal')
+            raise click.ClickException(str(error))
+        click.echo('Cursos rotados: {}'.format(count))
 
     return app

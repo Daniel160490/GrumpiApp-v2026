@@ -230,13 +230,21 @@ def normalize_student_payload(data, mode):
 
 
 def apply_student_changes(student, changes):
+    from app.services.classroom_service import clear_duty
+
+    if (
+        ('curso' in changes and changes['curso'] != student.curso)
+        or ('center_id' in changes and changes['center_id'] != student.center_id)
+    ):
+        clear_duty(student)
+        student.cooperative_membership = None
     if 'objetos' in changes:
         from app.services.shop_service import record_inventory_acquisitions
         record_inventory_acquisitions(student, student.objetos, changes['objetos'])
     for field, value in changes.items():
         setattr(student, field, value)
     if changes.get('rol_encargado') is False:
-        student.encargado_tipo = None
+        clear_duty(student)
 
 
 def lock_student(student_id):
