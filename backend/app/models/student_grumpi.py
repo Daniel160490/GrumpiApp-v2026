@@ -1,4 +1,5 @@
 from app import db
+from app.models.blog import utc_now
 
 
 class StudentGrumpiModel(db.Model):
@@ -19,17 +20,17 @@ class StudentGrumpiModel(db.Model):
         db.ForeignKey('grumpis.id', ondelete='RESTRICT'),
         nullable=False,
     )
+    acquired_at = db.Column(db.DateTime, nullable=True, default=utc_now)
     student = db.relationship('StudentModel', back_populates='grumpis')
     grumpi = db.relationship('GrumpiModel')
 
     def to_dict(self):
-        return {
-            'id': self.id,
-            'student_id': self.student_id,
-            'n_grumpidex': self.grumpi.n_grumpidex,
-            'nombre': self.grumpi.nombre,
-            'tipo': self.grumpi.tipo,
-            'PS': self.grumpi.ps,
-            'clase': self.grumpi.clase,
-            'img_general': self.grumpi.img_general,
-        }
+        data = self.grumpi.to_dict()
+        data.update({
+            'id': self.id, 'grumpi_id': self.grumpi_id, 'student_id': self.student_id,
+            'fecha_obtencion': (
+                self.acquired_at.isoformat(timespec='microseconds') + 'Z'
+                if self.acquired_at else None
+            ),
+        })
+        return data

@@ -12,6 +12,13 @@
         <a routerLink="/admin/overview" routerLinkActive="active" (click)="closeMenu()">🏠 Resumen</a>
         <a routerLink="/admin/blog" routerLinkActive="active" (click)="closeMenu()">📢 Crear Post</a>
         <a routerLink="/admin/students" routerLinkActive="active" (click)="closeMenu()">🎓 Gestionar Alumnos</a>
+        <section class="admin-settings" [attr.aria-label]="'ADMIN_THEME.SETTINGS' | translate">
+            <h3>{{ 'ADMIN_THEME.SETTINGS' | translate }}</h3>
+            <button type="button" class="theme-toggle" [attr.aria-pressed]="theme.adminDark()"
+                (click)="theme.toggleAdmin()">
+                {{ 'ADMIN_THEME.DARK' | translate }}: {{ (theme.adminDark() ? 'ADMIN_THEME.ON' : 'ADMIN_THEME.OFF') | translate }}
+            </button>
+        </section>
     </nav>
 
     <section class="admin-content">

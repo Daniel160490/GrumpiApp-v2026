@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { effect, Injectable, signal } from '@angular/core';
 import { firstValueFrom, Observable, Subscription, timer } from 'rxjs';
 import { AuthService } from './auth.service';
@@ -19,6 +19,19 @@ interface NotificationPage {
   notifications: StudentNotification[];
   unread_count: number;
   next_before_id: number | null;
+}
+
+type PushFailure =
+  | 'SETTINGS.PUSH_CONFIG_ERROR'
+  | 'SETTINGS.PUSH_KEY_LOAD_ERROR'
+  | 'SETTINGS.PUSH_WORKER_ERROR'
+  | 'SETTINGS.PUSH_SUBSCRIBE_ERROR'
+  | 'SETTINGS.PUSH_SAVE_ERROR';
+
+class PushSetupError extends Error {
+  constructor(readonly messageKey: PushFailure) {
+    super(messageKey);
+  }
 }
 
 @Injectable({ providedIn: 'root' })
@@ -84,14 +97,15 @@ export class NotificationService {
     this.busy.set(true);
     this.error.set(null);
     this.pushMessage.set(null);
-    let permission: NotificationPermission | 'unsupported' = 'unsupported';
+    const unavailable = enabled ? this.pushUnavailableReason() : null;
+    let permission: NotificationPermission | 'error' = 'default';
     try {
-      if (enabled && this.pushSupported()) {
+      if (enabled && !unavailable) {
         try {
           permission = await Notification.requestPermission();
         } catch (error) {
           console.error('No se pudo solicitar el permiso de notificaciones.', error);
-          permission = 'denied';
+          permission = 'error';
         }
       }
       if (session !== this.auth.studentSessionKey()) return;
@@ -100,17 +114,26 @@ export class NotificationService {
       ));
       if (session !== this.auth.studentSessionKey()) return;
       this.enabled.set(result.notifications_enabled);
+      if (result.notifications_enabled !== enabled) {
+        this.error.set('SETTINGS.NOTIFICATION_SAVE_ERROR');
+        return;
+      }
       if (enabled) {
-        if (permission === 'granted') {
+        if (unavailable) {
+          this.pushMessage.set(unavailable);
+        } else if (permission === 'granted') {
           try {
             await this.registerPush(session);
             if (session === this.auth.studentSessionKey()) this.pushMessage.set('SETTINGS.PUSH_ENABLED');
           } catch (error) {
             console.error('No se pudo activar Web Push.', error);
-            if (session === this.auth.studentSessionKey()) this.pushMessage.set('SETTINGS.PUSH_ERROR');
+            if (session === this.auth.studentSessionKey()) {
+              this.pushMessage.set(error instanceof PushSetupError ? error.messageKey : 'SETTINGS.PUSH_ERROR');
+            }
           }
         } else {
-          this.pushMessage.set(permission === 'unsupported' ? 'SETTINGS.PUSH_UNSUPPORTED' : 'SETTINGS.PUSH_DENIED');
+          this.pushMessage.set(permission === 'denied' ? 'SETTINGS.PUSH_DENIED'
+            : permission === 'default' ? 'SETTINGS.PUSH_PERMISSION_DEFAULT' : 'SETTINGS.PUSH_PERMISSION_ERROR');
         }
       } else {
         try {
@@ -247,26 +270,98 @@ export class NotificationService {
     }
   }
 
-  private pushSupported(): boolean {
-    return window.isSecureContext && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+  private pushUnavailableReason(): string | null {
+    const ios = /iPad|iPhone|iPod/i.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone = ('standalone' in navigator && navigator.standalone === true)
+      || window.matchMedia('(display-mode: standalone)').matches;
+    if (ios && !standalone) return 'SETTINGS.PUSH_IOS_INSTALL';
+    if (!window.isSecureContext) return 'SETTINGS.PUSH_SECURE_CONTEXT';
+    if (!('serviceWorker' in navigator)) return 'SETTINGS.PUSH_WORKER_UNAVAILABLE';
+    if (!('Notification' in window) || !('PushManager' in window)) return 'SETTINGS.PUSH_UNSUPPORTED';
+    return null;
   }
 
   private async registerPush(session: string): Promise<void> {
-    const { public_key } = await firstValueFrom(this.http.get<{ public_key: string }>(`${this.endpoint}/push/public-key`));
+    let publicKey: string;
+    try {
+      const result = await firstValueFrom(this.http.get<{ public_key: string }>(`${this.endpoint}/push/public-key`));
+      publicKey = result?.public_key;
+    } catch (error) {
+      throw new PushSetupError(this.isPushNotConfigured(error)
+        ? 'SETTINGS.PUSH_CONFIG_ERROR' : 'SETTINGS.PUSH_KEY_LOAD_ERROR');
+    }
     if (session !== this.auth.studentSessionKey()) return;
-    const key = this.decodeKey(public_key);
-    const registration = await navigator.serviceWorker.register(new URL('push-worker.js', document.baseURI).toString());
-    await navigator.serviceWorker.ready;
-    let subscription = await registration.pushManager.getSubscription();
+    let key: Uint8Array;
+    try {
+      key = this.decodeKey(publicKey);
+    } catch {
+      throw new PushSetupError('SETTINGS.PUSH_CONFIG_ERROR');
+    }
+    let registration: ServiceWorkerRegistration;
+    try {
+      registration = await navigator.serviceWorker.register(new URL('push-worker.js', document.baseURI).toString());
+      const activeRegistration = await this.waitForWorker();
+      if (activeRegistration.scope !== registration.scope) throw new Error('Unexpected service worker scope');
+      if (!registration.pushManager) throw new Error('PushManager unavailable');
+    } catch {
+      throw new PushSetupError('SETTINGS.PUSH_WORKER_ERROR');
+    }
+    if (session !== this.auth.studentSessionKey()) return;
+    let subscription: PushSubscription | null;
+    try {
+      subscription = await registration.pushManager.getSubscription();
+    } catch {
+      throw new PushSetupError('SETTINGS.PUSH_SUBSCRIBE_ERROR');
+    }
+    if (session !== this.auth.studentSessionKey()) return;
     if (subscription && !this.sameKey(subscription.options.applicationServerKey, key)) {
-      await firstValueFrom(this.http.delete(`${this.endpoint}/push/subscription`, { body: { endpoint: subscription.endpoint } }));
-      if (!await subscription.unsubscribe()) throw new Error('Unable to remove previous push subscription');
+      try {
+        await firstValueFrom(this.http.delete(`${this.endpoint}/push/subscription`, { body: { endpoint: subscription.endpoint } }));
+      } catch (error) {
+        throw new PushSetupError(this.isPushNotConfigured(error)
+          ? 'SETTINGS.PUSH_CONFIG_ERROR' : 'SETTINGS.PUSH_SAVE_ERROR');
+      }
+      if (session !== this.auth.studentSessionKey()) return;
+      try {
+        if (!await subscription.unsubscribe()) throw new Error('Unable to remove previous push subscription');
+      } catch {
+        throw new PushSetupError('SETTINGS.PUSH_SUBSCRIBE_ERROR');
+      }
       subscription = null;
     }
     if (session !== this.auth.studentSessionKey()) return;
-    subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    try {
+      subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    } catch {
+      throw new PushSetupError('SETTINGS.PUSH_SUBSCRIBE_ERROR');
+    }
     if (session !== this.auth.studentSessionKey()) return;
-    await firstValueFrom(this.http.put(`${this.endpoint}/push/subscription`, subscription.toJSON()));
+    try {
+      await firstValueFrom(this.http.put(`${this.endpoint}/push/subscription`, subscription.toJSON()));
+    } catch (error) {
+      throw new PushSetupError(this.isPushNotConfigured(error)
+        ? 'SETTINGS.PUSH_CONFIG_ERROR' : 'SETTINGS.PUSH_SAVE_ERROR');
+    }
+  }
+
+  private isPushNotConfigured(error: unknown): boolean {
+    return error instanceof HttpErrorResponse
+      && error.status === 503 && error.error?.error?.code === 'PUSH_NOT_CONFIGURED';
+  }
+
+  private async waitForWorker(): Promise<ServiceWorkerRegistration> {
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<never>((_, reject) => {
+          timeout = setTimeout(() => reject(new Error('Service worker timeout')), 10000);
+        })
+      ]);
+    } finally {
+      if (timeout !== undefined) clearTimeout(timeout);
+    }
   }
 
   private async removePush(session: string): Promise<void> {
@@ -279,9 +374,14 @@ export class NotificationService {
   }
 
   private decodeKey(value: string): Uint8Array {
+    if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+={0,2}$/.test(value)) {
+      throw new Error('Invalid VAPID public key');
+    }
     const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
     const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
-    return Uint8Array.from(binary, char => char.charCodeAt(0));
+    const key = Uint8Array.from(binary, char => char.charCodeAt(0));
+    if (key.length !== 65 || key[0] !== 4) throw new Error('Invalid VAPID public key');
+    return key;
   }
 
   private sameKey(existing: ArrayBuffer | null, expected: Uint8Array): boolean {

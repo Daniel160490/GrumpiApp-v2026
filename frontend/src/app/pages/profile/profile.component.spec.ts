@@ -110,6 +110,23 @@ describe('ProfileComponent', () => {
       .toBe('assets/avatars/grumpi-3.svg');
   });
 
+  it('limits each profile preview to two and links to the full collections', () => {
+    const base = component.studentGrumpis()[0];
+    component.studentGrumpis.set([base, { ...base, id: 8 }, { ...base, id: 9 }]);
+    component.student.set({
+      ...component.student()!,
+      mochila: ['1', '2', '3'].map(id => ({
+        id, nombre: `Objeto ${id}`, cantidad: 1, descripcion: null, icono: null
+      }))
+    });
+    fixture.detectChanges();
+    const cards: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.collection-card');
+    expect(cards[0].querySelectorAll('.owned-grumpis li').length).toBe(2);
+    expect(cards[1].querySelectorAll('.inventory li').length).toBe(2);
+    expect(cards[0].querySelector('a')?.getAttribute('href')).toBe('/profile/grumpis');
+    expect(cards[1].querySelector('a')?.getAttribute('href')).toBe('/profile/objects');
+  });
+
   it('shows the assigned caretaker image and task, and handles legacy roles', () => {
     const student = component.student()!;
     component.student.set({

@@ -127,6 +127,11 @@ que la registra. `DELETE /api/notifications/push/subscription` recibe
 de otro alumno. No se admiten tokens FCM aislados: se requiere la suscripción
 Web Push completa. Solo se aceptan endpoints HTTPS de FCM, Mozilla, Apple y WNS;
 no se siguen redirecciones.
+El modelo `student_push_subscriptions` se registra al arrancar la aplicación;
+`db.create_all()` crea la tabla si aún no existe sin borrar datos existentes.
+Para guardar suscripciones en una instalación anterior, el usuario de base de
+datos debe disponer de permisos de creación de tablas durante el arranque.
+Los endpoints de Apple como `https://web.push.apple.com/...` están admitidos.
 Al rotar las claves VAPID, el navegador debe cancelar la suscripción anterior y
 registrar una nueva con la nueva clave pública.
 

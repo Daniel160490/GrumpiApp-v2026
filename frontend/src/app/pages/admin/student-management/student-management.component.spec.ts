@@ -162,6 +162,43 @@ describe('StudentManagementComponent', () => {
     expect(component.students()[0].encargado).toBeNull();
   });
 
+  it('submits one validated energy batch and keeps failed drafts for retry', () => {
+    studentService.getAdminStudents.and.returnValue(of([savedStudent]));
+    component.loadStudents();
+    component.selectedCycle.set(3);
+    const student = component.students()[0];
+    component.setEnergyDraft(student.id, 'Agua', 3);
+    component.setEnergyDraft(student.id, 'Fuego', 2);
+    studentService.adjustAdminStudent.and.returnValue(throwError(() => new Error('offline')));
+    component.saveEnergyBatch(student);
+    expect(studentService.adjustAdminStudent).toHaveBeenCalledOnceWith(15, {
+      energias_delta: { Agua: 3, Fuego: 2 }
+    });
+    expect(component.energyDraft(15, 'Agua')).toBe(3);
+    expect(component.errorMessage()).toBeTruthy();
+
+    studentService.adjustAdminStudent.and.returnValue(of({
+      student: { ...savedStudent, energias: { ...savedStudent.energias, Agua: 3, Fuego: 2 } }
+    }));
+    component.saveEnergyBatch(student);
+    expect(component.students()[0].energias.Agua).toBe(3);
+    expect(component.energyDraft(15, 'Agua')).toBe(0);
+    expect(component.energyDraft(15, 'Fuego')).toBe(0);
+  });
+
+  it('rejects empty, negative, fractional and blank energy batches without sending them', () => {
+    studentService.getAdminStudents.and.returnValue(of([savedStudent]));
+    component.loadStudents();
+    const student = component.students()[0];
+    component.saveEnergyBatch(student);
+    for (const invalid of [-1, 1.5, null, Number.MAX_SAFE_INTEGER + 1]) {
+      component.setEnergyDraft(student.id, 'Agua', invalid);
+      component.saveEnergyBatch(student);
+    }
+    expect(studentService.adjustAdminStudent).not.toHaveBeenCalled();
+    expect(component.errorMessage()).toBe('COLLECTION.INVALID_ENERGY_BATCH');
+  });
+
   it('keeps student management controls and summaries readable in dark mode', () => {
     studentService.getAdminStudents.and.returnValue(of([savedStudent]));
     component.loadStudents();
@@ -241,8 +278,6 @@ describe('StudentManagementComponent', () => {
       medallasTexto: '2, 2',
       pinDraft: '',
       currencyAdjustmentDraft: 1,
-      energyAdjustmentDraft: 1,
-      energyAdjustmentType: 'Agua',
       inventoryJsonDraft: '[]',
       encargadoTipoDraft: ''
     }]);
@@ -271,14 +306,12 @@ describe('StudentManagementComponent', () => {
       medallasTexto: '',
       pinDraft: '',
       currencyAdjustmentDraft: 4,
-      energyAdjustmentDraft: 2,
-      energyAdjustmentType: 'Agua' as const,
       inventoryJsonDraft: '[{"id":"sombrero","cantidad":1}]',
       encargadoTipoDraft: ''
     };
     component.students.set([draft]);
 
-    component.adjustBalance(draft, 'currency', -1);
+    component.adjustBalance(draft, -1);
     expect(studentService.adjustAdminStudent).toHaveBeenCalledWith(15, {
       grumpidolares_delta: -4
     });
@@ -296,8 +329,6 @@ describe('StudentManagementComponent', () => {
       medallasTexto: '',
       pinDraft: '',
       currencyAdjustmentDraft: 1,
-      energyAdjustmentDraft: 1,
-      energyAdjustmentType: 'Agua' as const,
       inventoryJsonDraft: '{invalid',
       encargadoTipoDraft: ''
     };
@@ -314,8 +345,6 @@ describe('StudentManagementComponent', () => {
       medallasTexto: '',
       pinDraft: '',
       currencyAdjustmentDraft: 1,
-      energyAdjustmentDraft: 1,
-      energyAdjustmentType: 'Agua' as const,
       inventoryJsonDraft: '[]',
       encargadoTipoDraft: ''
     };
@@ -336,8 +365,6 @@ describe('StudentManagementComponent', () => {
       medallasTexto: '',
       pinDraft: '1234',
       currencyAdjustmentDraft: 1,
-      energyAdjustmentDraft: 1,
-      energyAdjustmentType: 'Agua' as const,
       inventoryJsonDraft: '[]',
       encargadoTipoDraft: ''
     };
@@ -358,8 +385,6 @@ describe('StudentManagementComponent', () => {
       medallasTexto: '',
       pinDraft: '',
       currencyAdjustmentDraft: 1,
-      energyAdjustmentDraft: 1,
-      energyAdjustmentType: 'Agua',
       inventoryJsonDraft: '[]',
       encargadoTipoDraft: ''
     }]);
@@ -380,8 +405,6 @@ describe('StudentManagementComponent', () => {
       medallasTexto: '',
       pinDraft: '1234',
       currencyAdjustmentDraft: 1,
-      energyAdjustmentDraft: 1,
-      energyAdjustmentType: 'Agua',
       inventoryJsonDraft: '[]',
       encargadoTipoDraft: ''
     }]);
@@ -405,8 +428,6 @@ describe('StudentManagementComponent', () => {
       medallasTexto: '',
       pinDraft: '',
       currencyAdjustmentDraft: 1,
-      energyAdjustmentDraft: 1,
-      energyAdjustmentType: 'Agua' as const,
       inventoryJsonDraft: '[]',
       encargadoTipoDraft: ''
     };

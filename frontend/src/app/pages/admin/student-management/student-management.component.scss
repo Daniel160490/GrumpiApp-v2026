@@ -45,6 +45,13 @@
 .adjustment-editor summary { cursor: pointer; font-weight: 700; }
 .adjustment-editor label { display: grid; gap: 4px; font-size: .8rem; }
 .adjustment-buttons { display: flex; gap: 5px; }
+.energy-batch { margin-top: 16px; }
+.energy-batch h3 { font-size: .95rem; }
+.energy-batch table { width: 100%; border-collapse: collapse; }
+.energy-batch th, .energy-batch td { padding: 6px; text-align: left; border-bottom: 1px solid var(--border-color, #cbd5e1); }
+.energy-batch th img { width: 24px; height: 24px; object-fit: contain; vertical-align: middle; }
+.energy-batch td input { width: 100%; }
+.energy-batch .btn-save { margin-top: 12px; }
 .inventory-editor { display: grid; }
 .inventory-editor p { flex-basis: 100%; margin: 0; color: var(--text-muted); }
 .inventory-editor textarea { width: 100%; min-width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 12px; font: 0.9rem/1.5 monospace; }

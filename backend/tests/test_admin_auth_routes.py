@@ -1,4 +1,8 @@
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Barrier
 
 from app import create_app, db
 from app.models.grumpi import GrumpiModel
@@ -297,6 +301,62 @@ class AdminAuthRoutesTest(unittest.TestCase):
         self.assertEqual(unchanged['grumpidolares'], 6)
         self.assertEqual(unchanged['energias']['Agua'], 1)
 
+        batch = self.client.post(endpoint, json={
+            'energias_delta': {'Agua': 1_000_000, 'Fuego': 4, 'Tierra': 2},
+        }, headers=headers)
+        self.assertEqual(batch.status_code, 200)
+        energies = batch.json['student']['energias']
+        self.assertEqual((energies['Agua'], energies['Fuego'], energies['Tierra']),
+                         (1_000_001, 4, 2))
+        rejected = self.client.post(endpoint, json={
+            'grumpidolares_delta': 100,
+            'energias_delta': {'Agua': 8, 'Fuego': -5},
+        }, headers=headers)
+        self.assertEqual(rejected.status_code, 400)
+        unchanged = self.client.get(
+            '/api/admin/students/{}'.format(self.student_id), headers=headers,
+        ).json['student']
+        self.assertEqual(unchanged['energias'], energies)
+        self.assertEqual(unchanged['grumpidolares'], 6)
+
+    def test_concurrent_energy_batches_do_not_lose_updates(self):
+        from app.services.student_service import adjust_student_balances
+
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'concurrent.db'
+            app = create_app({
+                'TESTING': True,
+                'SECRET_KEY': 'test-only-secret-key-for-unit-tests-32chars',
+                'SQLALCHEMY_DATABASE_URI': 'sqlite:///{}'.format(path.as_posix()),
+                'RATELIMIT_STORAGE_URI': 'memory://',
+            })
+            with app.app_context():
+                student = StudentModel(nombre='Alumno', curso=1)
+                db.session.add(student)
+                db.session.commit()
+                student_id = student.id
+                db.session.remove()
+            barrier = Barrier(2)
+
+            def update():
+                with app.app_context():
+                    barrier.wait(timeout=10)
+                    for _ in range(10):
+                        adjust_student_balances(student_id, energias_delta={'Agua': 1, 'Fuego': 2})
+                        db.session.commit()
+                    db.session.remove()
+
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                futures = [executor.submit(update) for _ in range(2)]
+                for future in futures:
+                    future.result(timeout=30)
+            with app.app_context():
+                student = db.session.get(StudentModel, student_id)
+                self.assertEqual(student.energias['Agua'], 20)
+                self.assertEqual(student.energias['Fuego'], 40)
+                db.session.remove()
+                db.engine.dispose()
+
     def test_assign_and_evolve_use_owned_instance_not_catalog_trainer_id(self):
         headers = self.admin_headers()
         empty_collection = self.client.get(
@@ -313,6 +373,10 @@ class AdminAuthRoutesTest(unittest.TestCase):
         self.assertEqual(assigned.status_code, 201)
         owned = assigned.get_json()['grumpi']
         self.assertEqual(owned['student_id'], self.student_id)
+        self.assertEqual(owned['grumpi_id'], self.first_grumpi_id)
+        self.assertTrue(owned['fecha_obtencion'].endswith('Z'))
+        self.assertIn('ataques', owned)
+        self.assertIn('descripcion', owned)
         owned_id = owned['id']
         self.assertEqual(
             self.client.get(
@@ -359,7 +423,12 @@ class AdminAuthRoutesTest(unittest.TestCase):
         self.assertEqual(evolved.status_code, 200)
         evolved_grumpi = evolved.get_json()['grumpi']
         self.assertEqual(evolved_grumpi['n_grumpidex'], 'E1')
+        self.assertTrue(evolved_grumpi['fecha_obtencion'].endswith('Z'))
         self.assertNotEqual(evolved_grumpi['id'], owned_id)
+        profile = self.client.get(
+            '/api/students/{}'.format(self.student_id), headers=student_headers,
+        ).json
+        self.assertEqual(profile['grumpis'], [owned, evolved_grumpi])
         for collection_headers in (headers, student_headers):
             collection = self.client.get(
                 '/api/students/{}/grumpis'.format(self.student_id),

@@ -42,6 +42,7 @@ def create_app(config_overrides=None):
     from app.models.student import StudentModel
     from app.models.student_credential import StudentCredentialModel
     from app.models.student_grumpi import StudentGrumpiModel
+    from app.models.student_object_acquisition import StudentObjectAcquisitionModel
     from app.services.grumpi_catalog_service import seed_grumpi_catalog
     from app.services.center_service import ensure_center_relations, seed_public_centers
 

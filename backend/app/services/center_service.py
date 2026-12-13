@@ -90,6 +90,19 @@ def ensure_center_relations():
             ))
             changed = True
 
+    if inspector.has_table('student_grumpis'):
+        grumpi_columns = {
+            column['name'] for column in inspector.get_columns('student_grumpis')
+        }
+        if 'acquired_at' not in grumpi_columns:
+            if_not_exists = 'IF NOT EXISTS ' if db.engine.dialect.name == 'postgresql' else ''
+            db.session.execute(db.text(
+                'ALTER TABLE student_grumpis ADD COLUMN {}acquired_at TIMESTAMP'.format(
+                    if_not_exists,
+                )
+            ))
+            changed = True
+
     if changed:
         db.session.commit()
 

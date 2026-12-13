@@ -27,8 +27,6 @@ interface StudentDraft extends Student {
   medallasTexto: string;
   pinDraft: string;
   currencyAdjustmentDraft: number;
-  energyAdjustmentDraft: number;
-  energyAdjustmentType: EnergyType;
   inventoryJsonDraft: string;
   encargadoTipoDraft: string;
 }
@@ -51,6 +49,7 @@ export class StudentManagementComponent implements OnDestroy {
   readonly canRetry = signal(false);
   readonly savingId = signal<number | null>(null);
   readonly adjustingId = signal<number | null>(null);
+  readonly energyDrafts = signal<Record<number, Partial<Record<EnergyType, number | null>>>>({});
   readonly savingInventoryId = signal<number | null>(null);
   readonly selectedInventoryStudentId = signal<number | null>(null);
   readonly deletingId = signal<number | null>(null);
@@ -299,6 +298,7 @@ export class StudentManagementComponent implements OnDestroy {
   }
 
   save(student: StudentDraft): void {
+    if (this.adjustingId() === student.id) return;
     const changes = this.createUpdate(student);
     if (!changes) {
       return;
@@ -326,7 +326,7 @@ export class StudentManagementComponent implements OnDestroy {
   }
 
   async deleteStudent(student: StudentDraft): Promise<void> {
-    if (this.deletingId() !== null || this.confirmingDelete) return;
+    if (this.deletingId() !== null || this.confirmingDelete || this.adjustingId() === student.id) return;
     const session = this.authService.staffSessionKey();
     const confirmation = this.translate.instant('ADMIN_STUDENTS.CONFIRM_DELETE', {
       name: student.nombre
@@ -335,7 +335,7 @@ export class StudentManagementComponent implements OnDestroy {
     const accepted = await this.confirmations.confirm(confirmation);
     this.confirmingDelete = false;
     if (!accepted || this.destroyed || !session || session !== this.authService.staffSessionKey() ||
-        this.deletingId() !== null) return;
+        this.deletingId() !== null || this.adjustingId() === student.id) return;
 
     this.deletingId.set(student.id);
     this.errorMessage.set(null);
@@ -363,6 +363,7 @@ export class StudentManagementComponent implements OnDestroy {
   }
 
   savePin(student: StudentDraft): void {
+    if (this.adjustingId() === student.id) return;
     if (!/^[0-9]{4}$/.test(student.pinDraft)) {
       this.errorMessage.set('ADMIN_STUDENTS.ERROR.PIN');
       return;
@@ -389,18 +390,15 @@ export class StudentManagementComponent implements OnDestroy {
     });
   }
 
-  adjustBalance(student: StudentDraft, target: 'currency' | 'energy', direction: 1 | -1): void {
-    const amount = target === 'currency'
-      ? student.currencyAdjustmentDraft
-      : student.energyAdjustmentDraft;
-    if (!Number.isInteger(amount) || amount <= 0 || this.adjustingId() !== null) {
+  adjustBalance(student: StudentDraft, direction: 1 | -1): void {
+    const amount = student.currencyAdjustmentDraft;
+    if (this.adjustingId() !== null || this.isEncargadoBlocked(student.id)) return;
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
       this.errorMessage.set('ADMIN_STUDENTS.ERROR.ADJUSTMENT_AMOUNT');
       return;
     }
 
-    const adjustment = target === 'currency'
-      ? { grumpidolares_delta: amount * direction }
-      : { energias_delta: { [student.energyAdjustmentType]: amount * direction } };
+    const adjustment = { grumpidolares_delta: amount * direction };
     this.adjustingId.set(student.id);
     this.errorMessage.set(null);
     this.canRetry.set(false);
@@ -416,6 +414,60 @@ export class StudentManagementComponent implements OnDestroy {
         this.adjustingId.set(null);
       },
       error: error => {
+        this.errorMessage.set(this.getErrorMessage(error, 'ADMIN_STUDENTS.ERROR.ADJUST'));
+        this.adjustingId.set(null);
+      }
+    });
+  }
+
+  setEnergyDraft(studentId: number, type: EnergyType, value: number | null): void {
+    this.energyDrafts.update(drafts => ({
+      ...drafts, [studentId]: { ...drafts[studentId], [type]: value }
+    }));
+  }
+
+  energyDraft(studentId: number, type: EnergyType): number | null {
+    const value = this.energyDrafts()[studentId]?.[type];
+    return value === undefined ? 0 : value;
+  }
+
+  saveEnergyBatch(student: StudentDraft): void {
+    if (this.adjustingId() !== null || this.isEncargadoBlocked(student.id)) return;
+    const draft = this.energyDrafts()[student.id] ?? {};
+    const deltas: Partial<EnergyInventory> = {};
+    for (const type of this.energyTypes) {
+      const amount = draft[type] === undefined ? 0 : draft[type];
+      if (amount === null || !Number.isSafeInteger(amount) || amount < 0) {
+        this.errorMessage.set('COLLECTION.INVALID_ENERGY_BATCH');
+        return;
+      }
+      if (amount > 0) deltas[type] = amount;
+    }
+    if (!Object.keys(deltas).length) {
+      this.errorMessage.set('COLLECTION.EMPTY_ENERGY_BATCH');
+      return;
+    }
+    const session = this.authService.staffSessionKey();
+    this.adjustingId.set(student.id);
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
+    this.successMessage.set(null);
+    this.studentService.adjustAdminStudent(student.id, { energias_delta: deltas }).subscribe({
+      next: response => {
+        if (session !== this.authService.staffSessionKey()) return;
+        this.students.update(students => students.map(current => current.id === student.id
+          ? { ...current, energias: { ...response.student.energias } } : current));
+        this.energyDrafts.update(drafts => {
+          const next = { ...drafts };
+          delete next[student.id];
+          return next;
+        });
+        this.adjustingId.set(null);
+        this.showSuccess('ADMIN_STUDENTS.SUCCESS.ADJUSTED');
+        this.successStudentName.set(student.nombre);
+      },
+      error: error => {
+        if (session !== this.authService.staffSessionKey()) return;
         this.errorMessage.set(this.getErrorMessage(error, 'ADMIN_STUDENTS.ERROR.ADJUST'));
         this.adjustingId.set(null);
       }
@@ -452,7 +504,7 @@ export class StudentManagementComponent implements OnDestroy {
 
   assignObjects(student: StudentDraft): void {
     const itemIds = this.selectedObjectIds()[student.id] ?? [];
-    if (itemIds.length === 0 || this.assigningObjectsId() !== null) {
+    if (itemIds.length === 0 || this.assigningObjectsId() !== null || this.adjustingId() === student.id) {
       return;
     }
 
@@ -483,6 +535,7 @@ export class StudentManagementComponent implements OnDestroy {
   }
 
   saveInventory(student: StudentDraft): void {
+    if (this.adjustingId() === student.id) return;
     let parsed: unknown;
     try {
       parsed = JSON.parse(student.inventoryJsonDraft);
@@ -711,6 +764,7 @@ export class StudentManagementComponent implements OnDestroy {
     this.canRetry.set(false);
     this.savingId.set(null);
     this.adjustingId.set(null);
+    this.energyDrafts.set({});
     this.savingInventoryId.set(null);
     this.selectedInventoryStudentId.set(null);
     this.deletingId.set(null);
@@ -839,8 +893,6 @@ export class StudentManagementComponent implements OnDestroy {
       medallasTexto: student.medallas.join(', '),
       pinDraft: '',
       currencyAdjustmentDraft: 1,
-      energyAdjustmentDraft: 1,
-      energyAdjustmentType: this.energyTypes[0],
       inventoryJsonDraft: JSON.stringify(student.objetos, null, 2),
       encargadoTipoDraft: student.encargado?.tipo ?? ''
     };

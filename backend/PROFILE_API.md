@@ -34,6 +34,38 @@ objetos heredados o personalizados conservan su nombre, descripción e icono si
 están disponibles; si falta el nombre se usa el ID, y los datos desconocidos se
 devuelven como `null`. Esta representación no modifica el inventario almacenado.
 
+El perfil y las respuestas que incluyen el alumno también devuelven
+`obtenciones_objetos`, un historial de entregas, por ejemplo:
+
+```json
+[
+  {"clave_objeto":"1","cantidad":2,"fecha_obtencion":"2026-01-02T10:30:00.000000Z"},
+  {"clave_objeto":"1","cantidad":1,"fecha_obtencion":"2026-01-03T10:30:00.000000Z"}
+]
+```
+
+`clave_objeto` corresponde al `id` de `mochila`; para objetos personalizados
+sin ID se usa su nombre, o una representación JSON si tampoco tienen nombre.
+Cada aumento en una asignación, compra o edición crea
+un lote por objeto en la misma transacción. Las reducciones no borran el
+historial: sus cantidades indican entregas históricas, no existencias actuales.
+Los objetos anteriores a esta función no tienen fechas conocidas y no generan
+lotes retrospectivos. El historial puede contener objetos que ya no están en
+la mochila.
+
+## Ajustes de energías
+
+`POST /api/admin/students/<id>/adjustments` acepta varias variaciones a la vez:
+
+```json
+{"energias_delta":{"Agua":3,"Fuego":2},"grumpidolares_delta":5}
+```
+
+La respuesta es `{"student":{...}}`. Los valores son enteros, pueden ser
+negativos para descontar y se aplican conjuntamente. Si algún resultado sería
+negativo, se rechaza toda la operación. No existe un máximo de energías.
+Las modificaciones concurrentes se serializan sobre el alumno.
+
 ## Encargados
 
 Cada alumno puede tener un tipo de encargado asignado. El profesor consulta
@@ -65,3 +97,9 @@ registro. La forma anterior conserva su ID y permanece en la colección:
 ambas se consultan en `GET /api/students/<id>/grumpis` o
 `GET /api/admin/students/<id>/grumpis`. Una especie que ya está en la
 colección devuelve `409` y no modifica las formas existentes.
+
+El perfil también incluye `grumpis`. Cada registro conserva `id` como ID de
+posesión y añade `grumpi_id` para el ID del catálogo, `fecha_obtencion` UTC
+en formato ISO 8601, y los detalles del catálogo (descripción, imágenes,
+ataques y requisitos). Las evoluciones reciben su propia fecha; los registros
+anteriores a la migración devuelven `fecha_obtencion: null`.

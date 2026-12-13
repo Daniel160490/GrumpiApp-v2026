@@ -20,6 +20,7 @@ from app.services.student_service import (
     assign_grumpi,
     evolve_grumpi,
     hash_pin,
+    lock_student,
     normalize_student_payload,
 )
 from app.services.encargados import ENCARGADOS, validate_encargado_type
@@ -111,7 +112,9 @@ def get_student(student_id):
 @admin_bp.route('/students/<int:student_id>', methods=['PUT'])
 @require_roles('profesor', 'admin')
 def replace_student(student_id):
-    student = get_managed_student(student_id)
+    get_managed_student(student_id)
+    student = lock_student(student_id)
+    get_managed_student(student_id)
 
     request_data = request.get_json(silent=True)
     center_id = (
@@ -146,7 +149,9 @@ def replace_student(student_id):
 @admin_bp.route('/students/<int:student_id>', methods=['PATCH'])
 @require_roles('profesor', 'admin')
 def patch_student(student_id):
-    student = get_managed_student(student_id)
+    get_managed_student(student_id)
+    student = lock_student(student_id)
+    get_managed_student(student_id)
 
     request_data = request.get_json(silent=True)
     center_id = (
@@ -242,6 +247,8 @@ def adjust_student(student_id):
             {'energias_delta': 'Valor no válido.'},
         )
 
+    get_managed_student(student_id)
+    lock_student(student_id)
     get_managed_student(student_id)
     student = adjust_student_balances(
         student_id,
@@ -396,7 +403,9 @@ def assign_student_objects(student_id):
             'item_ids debe ser una lista no vacía de identificadores.',
         )
 
-    student = get_managed_student(student_id)
+    get_managed_student(student_id)
+    student = lock_student(student_id)
+    get_managed_student(student_id)
     from app.services.shop_service import assign_objects_to_student
     previous = snapshot_student(student)
     assign_objects_to_student(student, data['item_ids'])

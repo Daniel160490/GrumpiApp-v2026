@@ -80,6 +80,18 @@ export const routes: Routes = [
     ]
   },
   {
+    path: 'profile/grumpis',
+    canActivate: [studentGuard],
+    data: { section: 'grumpis' },
+    loadComponent: () => import('./pages/bag/bag.component').then(m => m.BagComponent)
+  },
+  {
+    path: 'profile/objects',
+    canActivate: [studentGuard],
+    data: { section: 'objects' },
+    loadComponent: () => import('./pages/bag/bag.component').then(m => m.BagComponent)
+  },
+  {
     path: 'profile/bag',
     canActivate: [studentGuard],
     loadComponent: () => import('./pages/bag/bag.component').then(m => m.BagComponent)

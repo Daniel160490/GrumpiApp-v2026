@@ -57,18 +57,8 @@ def queue_blog_notifications(post):
 
 
 def _inventory_counts(inventory):
-    from app.services.shop_service import serialize_inventory
-
-    counts = {}
-    for item in serialize_inventory(inventory):
-        key = item['id'] or item['nombre']
-        if not isinstance(key, str):
-            key = json.dumps(item, sort_keys=True, ensure_ascii=False)
-        amount = item['cantidad']
-        amount = 1 if amount is None else amount
-        if type(amount) is int and amount > 0:
-            counts[key] = counts.get(key, 0) + amount
-    return counts
+    from app.services.shop_service import inventory_counts
+    return inventory_counts(inventory)
 
 
 def snapshot_student(student):

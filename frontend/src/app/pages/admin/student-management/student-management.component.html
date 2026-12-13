@@ -165,7 +165,7 @@
       </details>
 
       <div class="student-actions">
-        <button class="btn-save" type="button" [disabled]="savingId() === student.id || savingEncargadoId() === student.id" (click)="save(student)">
+        <button class="btn-save" type="button" [disabled]="savingId() === student.id || savingEncargadoId() === student.id || adjustingId() === student.id" (click)="save(student)">
           {{ 'ADMIN_STUDENTS.SAVE' | translate }}
         </button>
         <button class="btn-secondary" type="button" (click)="copyPersonalLink(student)">
@@ -177,7 +177,7 @@
         <button class="btn-secondary" type="button" [attr.aria-expanded]="selectedGrumpisStudentId() === student.id" (click)="toggleStudentGrumpis(student.id)">
           {{ 'ADMIN_STUDENTS.MANAGE_GRUMPIS' | translate }}
         </button>
-        <button class="btn-delete" type="button" [disabled]="deletingId() === student.id || savingEncargadoId() === student.id" (click)="deleteStudent(student)">
+        <button class="btn-delete" type="button" [disabled]="deletingId() === student.id || savingEncargadoId() === student.id || adjustingId() === student.id" (click)="deleteStudent(student)">
           {{ 'ADMIN_STUDENTS.DELETE' | translate }}
         </button>
       </div>
@@ -190,20 +190,27 @@
             <input type="number" min="1" step="1" [(ngModel)]="student.currencyAdjustmentDraft" [name]="'currency-adjustment-' + student.id">
           </label>
           <div class="adjustment-buttons">
-            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null || savingEncargadoId() === student.id" (click)="adjustBalance(student, 'currency', 1)">{{ 'ADMIN_STUDENTS.ADD' | translate }}</button>
-            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null || savingEncargadoId() === student.id" (click)="adjustBalance(student, 'currency', -1)">{{ 'ADMIN_STUDENTS.SUBTRACT' | translate }}</button>
+            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null || savingEncargadoId() === student.id" (click)="adjustBalance(student, 1)">{{ 'ADMIN_STUDENTS.ADD' | translate }}</button>
+            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null || savingEncargadoId() === student.id" (click)="adjustBalance(student, -1)">{{ 'ADMIN_STUDENTS.SUBTRACT' | translate }}</button>
           </div>
-          <label>
-            {{ 'ADMIN_STUDENTS.ENERGY_ADJUSTMENT' | translate }}
-            <select [(ngModel)]="student.energyAdjustmentType" [name]="'energy-adjustment-type-' + student.id">
-              <option *ngFor="let energy of energyTypes" [ngValue]="energy">{{ energy | translate }}</option>
-            </select>
-            <input type="number" min="1" step="1" [(ngModel)]="student.energyAdjustmentDraft" [name]="'energy-adjustment-amount-' + student.id">
-          </label>
-          <div class="adjustment-buttons">
-            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null || savingEncargadoId() === student.id" (click)="adjustBalance(student, 'energy', 1)">{{ 'ADMIN_STUDENTS.ADD' | translate }}</button>
-            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null || savingEncargadoId() === student.id" (click)="adjustBalance(student, 'energy', -1)">{{ 'ADMIN_STUDENTS.SUBTRACT' | translate }}</button>
-          </div>
+        </div>
+        <div class="energy-batch">
+          <h3>{{ 'COLLECTION.ENERGY_BATCH' | translate }}</h3>
+          <table>
+            <thead><tr><th scope="col">{{ 'COLLECTION.ENERGY_TYPE' | translate }}</th><th scope="col">{{ 'COLLECTION.ADD_AMOUNT' | translate }}</th></tr></thead>
+            <tbody><tr *ngFor="let energy of energyTypes">
+              <th scope="row"><img [src]="getEnergyIconPath(energy)" alt="" appImageFallback> {{ energy | translate }}</th>
+              <td><input type="number" min="0" step="1" inputmode="numeric"
+                [attr.aria-label]="'COLLECTION.ADD_ENERGY' | translate: { energy: energy | translate }"
+                [name]="'energy-batch-' + student.id + '-' + energy"
+                [ngModel]="energyDraft(student.id, energy)"
+                (ngModelChange)="setEnergyDraft(student.id, energy, $event)"
+                [disabled]="adjustingId() !== null || isEncargadoBlocked(student.id)"></td>
+            </tr></tbody>
+          </table>
+          <button class="btn-save" type="button" [disabled]="adjustingId() !== null || isEncargadoBlocked(student.id)" (click)="saveEnergyBatch(student)">
+            {{ (adjustingId() === student.id ? 'COLLECTION.SAVING_BATCH' : 'COLLECTION.SAVE_BATCH') | translate }}
+          </button>
         </div>
       </details>
 
@@ -221,7 +228,7 @@
           [(ngModel)]="student.pinDraft"
           [name]="'pin-' + student.id"
           [placeholder]="'ADMIN_STUDENTS.PIN_PLACEHOLDER' | translate">
-        <button class="btn-secondary" type="button" [disabled]="savingId() === student.id || savingEncargadoId() === student.id" (click)="savePin(student)">
+        <button class="btn-secondary" type="button" [disabled]="savingId() === student.id || savingEncargadoId() === student.id || adjustingId() === student.id" (click)="savePin(student)">
           {{ 'ADMIN_STUDENTS.SAVE_PIN' | translate }}
         </button>
       </div>
@@ -243,7 +250,7 @@
         <button
           class="btn-save"
           type="button"
-          [disabled]="!hasSelectedObjects(student.id) || assigningObjectsId() === student.id || savingEncargadoId() === student.id"
+          [disabled]="!hasSelectedObjects(student.id) || assigningObjectsId() === student.id || savingEncargadoId() === student.id || adjustingId() === student.id"
           (click)="assignObjects(student)">
           {{ 'ADMIN_STUDENTS.ASSIGN_OBJECTS' | translate }}
         </button>

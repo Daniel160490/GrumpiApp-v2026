@@ -82,6 +82,10 @@ class StudentModel(db.Model):
         cascade='all, delete-orphan',
         order_by='StudentGrumpiModel.id',
     )
+    object_acquisitions = db.relationship(
+        'StudentObjectAcquisitionModel', back_populates='student',
+        cascade='all, delete-orphan', order_by='StudentObjectAcquisitionModel.id',
+    )
     blog_reads = db.relationship('BlogReadModel', cascade='all, delete-orphan')
     notifications = db.relationship(
         'NotificationModel', back_populates='student', cascade='all, delete-orphan',
@@ -105,6 +109,8 @@ class StudentModel(db.Model):
             'medallas': self.medallas,
             'objetos': self.objetos,
             'mochila': serialize_inventory(self.objetos),
+            'obtenciones_objetos': [entry.to_dict() for entry in self.object_acquisitions],
+            'grumpis': [grumpi.to_dict() for grumpi in self.grumpis],
             'rol_encargado': self.rol_encargado,
             'encargado': get_encargado(self.encargado_tipo),
             'notifications_enabled': self.notifications_enabled,

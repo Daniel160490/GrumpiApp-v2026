@@ -1,3 +1,5 @@
+import { Ataque } from '../grumpi/grumpi.model';
+
 export const ENERGY_TYPES = [
   'Agua',
   'Fuego',
@@ -22,6 +24,12 @@ export interface BackpackItem {
   icono: string | null;
 }
 
+export interface ObjectAcquisition {
+  clave_objeto: string;
+  cantidad: number;
+  fecha_obtencion: string;
+}
+
 export interface Encargado {
   tipo: string;
   nombre: string;
@@ -40,6 +48,8 @@ export interface Student {
   medallas: number[];
   objetos: unknown[] | Record<string, unknown>;
   mochila?: BackpackItem[];
+  obtenciones_objetos?: ObjectAcquisition[];
+  grumpis?: StudentGrumpi[];
   avatar_id?: number | null;
   rol_encargado: boolean;
   encargado?: Encargado | null;
@@ -70,6 +80,14 @@ export interface StudentGrumpi {
   PS: number;
   clase: string;
   img_general: string | null;
+  grumpi_id?: number;
+  fecha_obtencion?: string | null;
+  descripcion?: string | null;
+  img_conseguir?: string | null;
+  ataques?: Ataque[];
+  Ciclo1?: string | null;
+  Ciclo2?: string | null;
+  Ciclo3?: string | null;
 }
 
 export type StudentUpdate = Partial<

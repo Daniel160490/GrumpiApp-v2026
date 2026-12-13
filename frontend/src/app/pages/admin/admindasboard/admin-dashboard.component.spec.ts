@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { AdminDashboardComponent } from './admin-dashboard.component';
+import { provideTranslateService } from '@ngx-translate/core';
 
 describe('AdminDashboardComponent', () => {
   let fixture: ComponentFixture<AdminDashboardComponent>;
@@ -9,7 +10,7 @@ describe('AdminDashboardComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [AdminDashboardComponent],
-      providers: [provideRouter([]), { provide: AuthService, useValue: { logout: () => undefined } }]
+      providers: [provideRouter([]), provideTranslateService(), { provide: AuthService, useValue: { logout: () => undefined } }]
     });
     fixture = TestBed.createComponent(AdminDashboardComponent);
     fixture.detectChanges();

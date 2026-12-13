@@ -230,10 +230,26 @@ def normalize_student_payload(data, mode):
 
 
 def apply_student_changes(student, changes):
+    if 'objetos' in changes:
+        from app.services.shop_service import record_inventory_acquisitions
+        record_inventory_acquisitions(student, student.objetos, changes['objetos'])
     for field, value in changes.items():
         setattr(student, field, value)
     if changes.get('rol_encargado') is False:
         student.encargado_tipo = None
+
+
+def lock_student(student_id):
+    # An UPDATE acquires a write lock on SQLite as well as a row lock on PostgreSQL.
+    result = db.session.execute(
+        db.update(StudentModel).where(StudentModel.id == student_id)
+        .values(id=StudentModel.id).execution_options(synchronize_session=False)
+    )
+    if result.rowcount != 1:
+        raise APIError(404, 'NOT_FOUND', 'Alumno no encontrado.')
+    student = db.session.get(StudentModel, student_id)
+    db.session.refresh(student)
+    return student
 
 
 def adjust_student_balances(
@@ -279,9 +295,7 @@ def adjust_student_balances(
             'Indica al menos una variación de moneda o energía.',
         )
 
-    student = db.session.get(StudentModel, student_id)
-    if student is None:
-        raise APIError(404, 'NOT_FOUND', 'Alumno no encontrado.')
+    student = lock_student(student_id)
 
     new_balance = student.grumpidolares + (grumpidolares_delta or 0)
     current_energies = dict(student.energias or {})

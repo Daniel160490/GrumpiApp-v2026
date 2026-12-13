@@ -12,7 +12,7 @@ from app.services.auth_service import (
     get_managed_students_query,
     require_roles,
 )
-from app.services.student_service import apply_student_changes
+from app.services.student_service import apply_student_changes, lock_student
 from app.services.notification_service import (
     deliver_push_notifications, queue_student_changes, snapshot_student,
 )
@@ -277,6 +277,8 @@ def update_student(student_id):
     data, error = _validated_data(request.get_json(silent=True), partial=True)
     if error:
         return jsonify({'error': error}), 400
+    student = lock_student(student_id)
+    get_managed_student(student_id)
     if request.method == 'PUT':
         missing_fields = _STUDENT_FIELDS - data.keys()
         if missing_fields:

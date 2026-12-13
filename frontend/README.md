@@ -38,6 +38,22 @@ servidor. Para recibir push, el backend debe tener configuradas las claves VAPID
 el navegador necesita HTTPS (o localhost), permiso del usuario y soporte Web Push.
 En iPhone/iPad puede ser necesario instalar la app en la pantalla de inicio.
 El service worker gestiona avisos, pero no proporciona funcionamiento sin conexión.
+En iOS/iPadOS 16.4 o posterior, añade la web a la pantalla de inicio desde
+Safari y ábrela desde su icono antes de solicitar permiso push. Ajustes indica
+si falta la configuración VAPID, el navegador no admite push, falla el service
+worker o el servidor no puede guardar la suscripción. Los avisos dentro de la
+app permanecen activos aunque push falle; se puede reintentar desde Ajustes.
+
+## Colecciones y ajustes
+
+El perfil muestra hasta dos Grumpis y dos objetos; «Ver todos» abre cada
+colección y permite consultar sus detalles. Las fechas antiguas desconocidas
+se indican como no disponibles. Las entregas de objetos son un historial, no
+una lista de las unidades que aún quedan.
+
+El profesorado puede añadir varias energías en una sola operación desde la
+tabla de ajustes de cada alumno. El modo oscuro del panel del profesor se
+guarda por separado del modo oscuro del alumno en ese navegador.
 
 ## 👤 Creador
 El proyecto es una iniciativa de **Daniel García Díaz**, Full-stack Developer apasionado por la intersección entre la tecnología y la educación. 

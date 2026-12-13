@@ -1,36 +1,91 @@
 <main class="premium-layout">
   <nav class="top-bar">
     <button class="pill-btn btn-back" routerLink="/profile">◀ {{ "BACK" | translate }}</button>
-    <h1 class="page-title">{{ "BAG.TITLE" | translate }}</h1>
+    <h1 class="page-title">{{ (section === 'objects' ? 'COLLECTION.OBJECTS' : section === 'grumpis' ? 'COLLECTION.GRUMPIS' : 'BAG.TITLE') | translate }}</h1>
     <div class="spacer"></div>
   </nav>
 
   <p *ngIf="isLoading()" class="bag-state" role="status">Cargando tus datos…</p>
   <app-feedback-modal *ngIf="errorMessage() as error" [message]="error" [retryable]="true" (retry)="loadBag()" />
 
-  <section class="collection-card">
+  <section *ngIf="section !== 'grumpis'" class="collection-card">
     <h2>🎒 Objetos ({{ inventoryItems().length }})</h2>
-    <p *ngIf="!isLoading() && inventoryItems().length === 0" class="empty-bag">
+    <p *ngIf="!isLoading() && !errorMessage() && inventoryItems().length === 0" class="empty-bag">
       Tu inventario está vacío.
     </p>
-    <app-inventory-list *ngIf="inventoryItems().length > 0" [items]="inventoryItems()" />
+    <ul class="collection-list">
+      <li *ngFor="let item of inventoryItems()">
+        <button type="button" class="collection-item" (click)="openItem(item)">
+          <img *ngIf="item.imagePath; else itemIcon" [src]="item.imagePath" alt="" appImageFallback>
+          <ng-template #itemIcon><span class="item-icon" aria-hidden="true">{{ item.icono || '🎁' }}</span></ng-template>
+          <span class="item-info"><strong>{{ item.nombre || ('BAG.UNKNOWN_ITEM' | translate) }}</strong>
+            <span *ngIf="item.descripcion">{{ item.descripcion }}</span></span>
+          <span *ngIf="item.cantidad !== null" class="quantity">×{{ item.cantidad }}</span>
+        </button>
+      </li>
+    </ul>
   </section>
 
-  <section class="collection-card">
+  <section *ngIf="section !== 'objects'" class="collection-card">
     <h2>👾 Grumpis ({{ studentGrumpis().length }})</h2>
     <p *ngIf="isLoadingGrumpis()" class="bag-state" role="status">Cargando tu colección…</p>
     <app-feedback-modal *ngIf="grumpisError() as error" [message]="error" [retryable]="true" (retry)="loadStudentGrumpis()" />
-    <p *ngIf="!isLoadingGrumpis() && !grumpisError() && studentGrumpis().length === 0" class="empty-bag">
+    <p *ngIf="!isLoading() && !errorMessage() && !isLoadingGrumpis() && !grumpisError() && studentGrumpis().length === 0" class="empty-bag">
       Aún no tienes Grumpis asignados.
     </p>
-    <ul *ngIf="studentGrumpis().length > 0" class="owned-grumpis">
+    <ul *ngIf="studentGrumpis().length > 0" class="collection-list">
       <li *ngFor="let grumpi of studentGrumpis()">
-        <img [src]="getGrumpiImagePath(grumpi.n_grumpidex)" [alt]="grumpi.nombre" appImageFallback>
-        <div>
+        <button type="button" class="collection-item" (click)="openGrumpi(grumpi)">
+          <img [src]="getGrumpiImagePath(grumpi)" [alt]="grumpi.nombre" appImageFallback>
+          <span class="item-info">
           <strong>{{ grumpi.n_grumpidex }} — {{ grumpi.nombre }}</strong>
           <span>{{ grumpi.tipo | translate }} · {{ grumpi.clase }} · PS {{ grumpi.PS }}</span>
-        </div>
+          </span>
+        </button>
       </li>
     </ul>
   </section>
 </main>
+
+<dialog #detailDialog class="detail-dialog" aria-labelledby="collection-detail-title" (close)="clearDetail()">
+  <div class="detail-content">
+    <button class="detail-close" type="button" (click)="closeDetail()" [attr.aria-label]="'CLOSE' | translate">×</button>
+    <ng-container *ngIf="selectedGrumpi() as grumpi">
+      <h2 id="collection-detail-title">#{{ grumpi.n_grumpidex }} — {{ grumpi.nombre }}</h2>
+      <img class="detail-image" [src]="getGrumpiImagePath(grumpi)" [alt]="grumpi.nombre" appImageFallback>
+      <p>{{ grumpi.tipo | translate }} · {{ grumpi.clase }} · PS {{ grumpi.PS }}</p>
+      <p *ngIf="grumpi.descripcion">{{ grumpi.descripcion }}</p>
+      <p><strong>{{ 'COLLECTION.ACQUIRED' | translate }}:</strong>
+        <ng-container *ngIf="validDate(grumpi.fecha_obtencion) as date; else unknownDate">{{ date | date:'dd/MM/yyyy HH:mm' }}</ng-container>
+      </p>
+      <section *ngIf="grumpi.ataques?.length">
+        <h3>{{ 'GRUMPIDEX_COMPONENT.ATTACKS' | translate }}</h3>
+        <p *ngFor="let attack of grumpi.ataques"><strong>{{ attack.nombre }}</strong> · {{ attack.efecto }}
+          <span *ngIf="attack.tipo"> ({{ attack.tipo | translate }})</span></p>
+      </section>
+      <section *ngIf="grumpi.Ciclo1 || grumpi.Ciclo2 || grumpi.Ciclo3">
+        <h3>{{ 'GRUMPIDEX_COMPONENT.HOW_TO_GET' | translate }}</h3>
+        <p *ngIf="grumpi.Ciclo1">1: {{ grumpi.Ciclo1 }}</p>
+        <p *ngIf="grumpi.Ciclo2">2: {{ grumpi.Ciclo2 }}</p>
+        <p *ngIf="grumpi.Ciclo3">3: {{ grumpi.Ciclo3 }}</p>
+      </section>
+    </ng-container>
+    <ng-container *ngIf="selectedItem() as item">
+      <h2 id="collection-detail-title">{{ item.nombre || ('BAG.UNKNOWN_ITEM' | translate) }}</h2>
+      <img *ngIf="item.imagePath; else detailIcon" class="detail-image" [src]="item.imagePath" alt="" appImageFallback>
+      <ng-template #detailIcon><span class="detail-icon" aria-hidden="true">{{ item.icono || '🎁' }}</span></ng-template>
+      <p *ngIf="item.descripcion">{{ item.descripcion }}</p>
+      <p *ngIf="item.cantidad !== null">{{ 'BAG.QUANTITY' | translate: { count: item.cantidad } }}</p>
+      <h3>{{ 'COLLECTION.DELIVERIES' | translate }}</h3>
+      <p>{{ 'COLLECTION.HISTORY_NOTE' | translate }}</p>
+      <ul *ngIf="itemAcquisitions(item).length; else unknownDate">
+        <li *ngFor="let batch of itemAcquisitions(item)">
+          ×{{ batch.cantidad }} ·
+          <ng-container *ngIf="validDate(batch.fecha_obtencion) as date; else unknownDate">{{ date | date:'dd/MM/yyyy HH:mm' }}</ng-container>
+        </li>
+      </ul>
+    </ng-container>
+    <ng-template #unknownDate>{{ 'COLLECTION.UNKNOWN_DATE' | translate }}</ng-template>
+    <button class="close-button" type="button" (click)="closeDetail()">{{ 'CLOSE' | translate }}</button>
+  </div>
+</dialog>

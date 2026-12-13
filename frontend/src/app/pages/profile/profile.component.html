@@ -72,7 +72,7 @@
         Aún no tienes Grumpis asignados.
       </p>
       <ul *ngIf="studentGrumpis().length > 0" class="owned-grumpis">
-        <li *ngFor="let grumpi of studentGrumpis()">
+        <li *ngFor="let grumpi of studentGrumpis().slice(0, 2)">
           <img [src]="getGrumpiImagePath(grumpi.n_grumpidex)" [alt]="grumpi.nombre" appImageFallback>
           <div>
             <strong>{{ grumpi.n_grumpidex }} — {{ grumpi.nombre }}</strong>
@@ -80,12 +80,14 @@
           </div>
         </li>
       </ul>
+      <a class="view-all" routerLink="/profile/grumpis" [attr.aria-label]="'COLLECTION.VIEW_ALL_GRUMPIS' | translate">{{ 'COLLECTION.VIEW_ALL' | translate }}</a>
     </section>
 
     <section class="collection-card">
       <h2 class="collection-title">🎒 Mis objetos ({{ inventoryItems().length }})</h2>
       <p *ngIf="inventoryItems().length === 0" class="empty-msg">Tu inventario está vacío.</p>
-      <app-inventory-list *ngIf="inventoryItems().length > 0" [items]="inventoryItems()" />
+      <app-inventory-list *ngIf="inventoryItems().length > 0" [items]="inventoryItems().slice(0, 2)" />
+      <a class="view-all" routerLink="/profile/objects" [attr.aria-label]="'COLLECTION.VIEW_ALL_OBJECTS' | translate">{{ 'COLLECTION.VIEW_ALL' | translate }}</a>
     </section>
 
     <section class="vault-card">

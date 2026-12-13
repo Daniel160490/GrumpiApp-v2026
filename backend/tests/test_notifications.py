@@ -1,12 +1,15 @@
 import base64
 import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from pywebpush import WebPushException
 from requests import Response
+from sqlalchemy import inspect
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import create_app, db
@@ -330,6 +333,81 @@ class NotificationsTest(unittest.TestCase):
                                             headers=self.students[1]).status_code, 204)
         with self.app.app_context():
             self.assertEqual(PushSubscriptionModel.query.count(), 0)
+
+    def test_apple_subscription_persists_after_legacy_database_upgrade_and_restart(self):
+        private, public = keys()
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'push-test.db'
+            config = {
+                'TESTING': True,
+                'SECRET_KEY': 'test-only-secret-key-for-unit-tests-32chars',
+                'SQLALCHEMY_DATABASE_URI': 'sqlite:///{}'.format(path.as_posix()),
+                'RATELIMIT_STORAGE_URI': 'memory://',
+                'VAPID_PRIVATE_KEY': private,
+                'VAPID_PUBLIC_KEY': public,
+                'VAPID_SUBJECT': 'mailto:test@example.test',
+            }
+            legacy_app = create_app(config)
+            with legacy_app.app_context():
+                student = StudentModel(nombre='Alumno legado', curso=3)
+                db.session.add(student)
+                db.session.commit()
+                student_id = student.id
+                PushSubscriptionModel.__table__.drop(db.engine)
+                self.assertFalse(inspect(db.engine).has_table('student_push_subscriptions'))
+                db.session.remove()
+                db.engine.dispose()
+
+            upgraded_app = create_app(config)
+            with upgraded_app.app_context():
+                self.assertTrue(inspect(db.engine).has_table('student_push_subscriptions'))
+                headers = self.headers('student', student_id, 'student')
+                db.session.remove()
+            payload = {
+                'endpoint': 'https://web.push.apple.com/QTest/iphone-token',
+                'keys': self.subscription['keys'],
+            }
+            client = upgraded_app.test_client()
+            response = client.put(
+                '/api/notifications/push/subscription', json=payload, headers=headers,
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json, {'registered': True})
+            with upgraded_app.app_context():
+                db.session.remove()
+                db.engine.dispose()
+
+            restarted_app = create_app(config)
+            with restarted_app.app_context():
+                subscription = PushSubscriptionModel.query.filter_by(student_id=student_id).one()
+                self.assertEqual(subscription.endpoint, payload['endpoint'])
+                self.assertEqual(subscription.p256dh, payload['keys']['p256dh'])
+                self.assertEqual(subscription.auth, payload['keys']['auth'])
+                from app.services.notification_service import deliver_push_notifications, queue_notification
+                notification = queue_notification(db.session.get(StudentModel, student_id), 'objeto')
+                db.session.commit()
+                response = Response()
+                response.status_code = 201
+                response._content = b''
+                with patch('requests.sessions.Session.request', return_value=response) as send:
+                    deliver_push_notifications([notification])
+                self.assertEqual(send.call_count, 1)
+                self.assertEqual(send.call_args.args[1], payload['endpoint'])
+                db.session.remove()
+                db.engine.dispose()
+
+    def test_subscription_save_rolls_back_and_can_be_retried(self):
+        path = '/api/notifications/push/subscription'
+        with patch('app.routes.notification_routes.db.session.commit', side_effect=SQLAlchemyError('error')):
+            with self.assertLogs(self.app.logger, level='ERROR'):
+                failed = self.client.put(path, json=self.subscription, headers=self.students[0])
+        self.assertEqual(failed.status_code, 500)
+        self.assertEqual(failed.json['error']['code'], 'DATABASE_ERROR')
+        with self.app.app_context():
+            self.assertEqual(PushSubscriptionModel.query.count(), 0)
+        retried = self.client.put(path, json=self.subscription, headers=self.students[0])
+        self.assertEqual(retried.status_code, 200)
+        self.assertEqual(retried.json, {'registered': True})
 
     def test_push_is_sent_only_after_commit_with_generic_payload(self):
         self.client.put('/api/notifications/push/subscription', json=self.subscription, headers=self.students[0])

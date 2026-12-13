@@ -1,6 +1,6 @@
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationStart, Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { InstallService } from './services/install.service';
 import { ThemeService } from './services/theme.service';
 import { FeedbackModalComponent } from './shared/feedback-modal.component';
@@ -22,6 +22,9 @@ export class AppComponent {
   constructor() {
     inject(Router).events.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(event => {
       if (event instanceof NavigationStart) this.confirmations.cancelAll();
+      if (event instanceof NavigationEnd) {
+        this.themeService.setArea(/^\/admin(?:\/|\?|#|$)/.test(event.urlAfterRedirects) ? 'admin' : 'student');
+      }
     });
   }
 }

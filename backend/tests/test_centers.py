@@ -104,12 +104,18 @@ class CentersTest(unittest.TestCase):
                     pin_hash VARCHAR(255) NOT NULL,
                     FOREIGN KEY (student_id) REFERENCES students(id)
                 );
+                CREATE TABLE student_grumpis (
+                    id INTEGER PRIMARY KEY,
+                    student_id INTEGER NOT NULL,
+                    grumpi_id INTEGER NOT NULL
+                );
                 INSERT INTO students (
                     nombre, curso, grumpidolares, energias, medallas,
                     objetos, rol_encargado
                 ) VALUES (
                     'Alumno legado', 3, 0, '{}', '[]', '[]', 1
                 );
+                INSERT INTO student_grumpis (id, student_id, grumpi_id) VALUES (1, 1, 1);
             """)
             connection.close()
 
@@ -151,6 +157,9 @@ class CentersTest(unittest.TestCase):
                     for column in inspector.get_columns('student_credentials')
                 }
                 self.assertIn('pin_encrypted', credential_columns)
+                self.assertIn('acquired_at', {
+                    column['name'] for column in inspector.get_columns('student_grumpis')
+                })
                 from app.models.student import StudentModel
                 legacy = StudentModel.query.filter_by(
                     nombre='Alumno legado'
@@ -161,6 +170,8 @@ class CentersTest(unittest.TestCase):
                 self.assertTrue(legacy.rol_encargado)
                 self.assertIsNone(legacy.encargado_tipo)
                 self.assertTrue(legacy.notifications_enabled)
+                self.assertIsNone(legacy.grumpis[0].to_dict()['fecha_obtencion'])
+                self.assertEqual(legacy.to_dict()['obtenciones_objetos'], [])
                 legacy.encargado_tipo = 'erudito'
                 legacy.notifications_enabled = False
                 db.session.commit()

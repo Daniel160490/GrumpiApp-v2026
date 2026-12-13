@@ -73,6 +73,21 @@ describe('SettingsComponent', () => {
     expectDarkContrast(fixture.nativeElement, ['.settings-card h2', '.settings-card p', '.install-card li']);
   });
 
+  it('shows the push failure while keeping in-app notifications enabled and retryable', () => {
+    const notifications = TestBed.inject(NotificationService);
+    const retry = spyOn(notifications, 'setEnabled');
+    notifications.pushMessage.set('SETTINGS.PUSH_IOS_INSTALL');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('dialog[open]').textContent)
+      .toContain('SETTINGS.PUSH_IOS_INSTALL');
+    expect(fixture.nativeElement.querySelector('[aria-pressed="true"].toggle-btn')).not.toBeNull();
+    const retryButton = Array.from(fixture.nativeElement.querySelectorAll('button'))
+      .find(button => (button as HTMLButtonElement).textContent?.includes('SETTINGS.PUSH_RETRY')) as HTMLButtonElement;
+    expect(retryButton).toBeDefined();
+    retryButton.click();
+    expect(retry).toHaveBeenCalledOnceWith(true);
+  });
+
   it('keeps the previous selection and reports a failed save', () => {
     students.updateAvatar.and.returnValue(throwError(() => new Error('offline')));
     fixture.componentInstance.selectAvatar(4);

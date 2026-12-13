@@ -1,6 +1,9 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from sqlalchemy.exc import SQLAlchemyError
 
 from app import create_app, db
 from app.models.grumpi import GrumpiModel
@@ -194,6 +197,54 @@ class StudentShopAndCatalogTest(unittest.TestCase):
              'descripcion': 'Restaura vitalidad de tu Grumpi.', 'icono': '🧪'},
             {'id': 'custom', 'nombre': 'Mapa', 'cantidad': 3, 'descripcion': 'Pista', 'icono': None},
         ])
+        self.assertEqual(profile['obtenciones_objetos'], [])
+
+    def test_inventory_acquisition_batches_cover_all_write_paths(self):
+        admin_path = '/api/admin/students/{}'.format(self.student_id)
+        student_path = '/api/students/{}'.format(self.student_id)
+        self.assertEqual(self.client.patch(
+            admin_path, json={'objetos': {'1': 2}, 'grumpidolares': 20},
+            headers=self.admin_headers,
+        ).status_code, 200)
+        self.assertEqual(self.client.post(
+            admin_path + '/objects', json={'item_ids': ['1', '1', '2']},
+            headers=self.admin_headers,
+        ).status_code, 200)
+        self.assertEqual(self.client.post(
+            '/api/shop/purchases', json={'item_id': '1'}, headers=self.student_headers,
+        ).status_code, 200)
+        self.assertEqual(self.client.patch(
+            student_path, json={'objetos': {'1': 1}}, headers=self.admin_headers,
+        ).status_code, 200)
+        self.assertEqual(self.client.patch(
+            student_path, json={'objetos': {'1': 3}}, headers=self.admin_headers,
+        ).status_code, 200)
+        profile = self.client.get(student_path, headers=self.student_headers).json
+        batches = profile['obtenciones_objetos']
+        self.assertEqual([(batch['clave_objeto'], batch['cantidad']) for batch in batches],
+                         [('1', 2), ('1', 2), ('2', 1), ('1', 1), ('1', 2)])
+        self.assertTrue(all(batch['fecha_obtencion'].endswith('Z') for batch in batches))
+        self.assertEqual(profile['mochila'][0]['cantidad'], 3)
+        self.assertEqual(self.client.post(
+            admin_path + '/objects', json={'item_ids': ['1', 'bad']},
+            headers=self.admin_headers,
+        ).status_code, 404)
+        self.assertEqual(self.client.get(
+            student_path, headers=self.student_headers,
+        ).json['obtenciones_objetos'], batches)
+
+    def test_inventory_acquisition_rolls_back_with_failed_save(self):
+        with patch.object(db.session, 'commit', side_effect=SQLAlchemyError('test')):
+            result = self.client.post(
+                '/api/admin/students/{}/objects'.format(self.student_id),
+                json={'item_ids': ['1']}, headers=self.admin_headers,
+            )
+        self.assertEqual(result.status_code, 500)
+        profile = self.client.get(
+            '/api/students/{}'.format(self.student_id), headers=self.student_headers,
+        ).json
+        self.assertEqual(profile['objetos'], [])
+        self.assertEqual(profile['obtenciones_objetos'], [])
 
     def test_catalog_returns_every_grumpi_field_and_acquisition_requirements(self):
         for index, code in enumerate(('Z1', 'Z2')):

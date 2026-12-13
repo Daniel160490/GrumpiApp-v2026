@@ -1,9 +1,12 @@
+import json
+
 from flask import current_app
 from sqlalchemy import update
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import db
 from app.models.student import StudentModel
+from app.models.student_object_acquisition import StudentObjectAcquisitionModel
 from app.services.api_errors import APIError
 
 
@@ -87,6 +90,29 @@ def serialize_inventory(inventory):
     return result
 
 
+def inventory_counts(inventory):
+    counts = {}
+    for item in serialize_inventory(inventory):
+        key = item['id'] or item['nombre']
+        if not isinstance(key, str):
+            key = json.dumps(item, sort_keys=True, ensure_ascii=False)
+        amount = item['cantidad']
+        amount = 1 if amount is None else amount
+        if type(amount) is int and amount > 0:
+            counts[key] = counts.get(key, 0) + amount
+    return counts
+
+
+def record_inventory_acquisitions(student, previous, current):
+    old_counts = inventory_counts(previous)
+    for key, quantity in inventory_counts(current).items():
+        increase = quantity - old_counts.get(key, 0)
+        if increase > 0:
+            db.session.add(StudentObjectAcquisitionModel(
+                student=student, item_key=key, quantity=increase,
+            ))
+
+
 def get_shop_state(student_id):
     student = db.session.get(StudentModel, student_id)
     if student is None:
@@ -130,7 +156,9 @@ def purchase_shop_item(student_id, item_id):
 
         try:
             from app.services.notification_service import queue_notification
-            student.objetos = _add_shop_item(student.objetos, item)
+            inventory = _add_shop_item(student.objetos, item)
+            record_inventory_acquisitions(student, student.objetos, inventory)
+            student.objetos = inventory
             notification = queue_notification(student, 'objeto')
         except APIError:
             db.session.rollback()
@@ -170,6 +198,7 @@ def assign_objects_to_student(student, item_ids):
                 'nombre': item['name'],
                 'cantidad': 1,
             })
+    record_inventory_acquisitions(student, student.objetos, inventory)
     student.objetos = inventory
 
 
