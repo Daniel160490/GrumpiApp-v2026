@@ -304,7 +304,30 @@
   },
   "ADMIN_BLOG": {
     "TITLE": "Publicaciones del aula",
-    "UNAVAILABLE": "La publicación todavía no está conectada al servidor. No se guardará ningún borrador ni se mostrará como publicado."
+    "CREATE": "Crear publicación",
+    "EDIT": "Editar publicación",
+    "COURSE": "Curso",
+    "POST_TITLE": "Título",
+    "DESCRIPTION": "Descripción",
+    "IMAGES": "Imágenes opcionales",
+    "IMAGE_HINT": "Añade hasta dos enlaces HTTP o HTTPS de imágenes alojadas en Internet. No se suben archivos.",
+    "IMAGE_URL": "Enlace de imagen",
+    "PREVIEW": "Vista previa de la imagen",
+    "ADD_IMAGE": "Añadir imagen",
+    "REMOVE_IMAGE": "Quitar imagen",
+    "SAVE": "Guardar publicación",
+    "CANCEL": "Cancelar edición",
+    "POSTS": "Publicaciones por curso",
+    "EMPTY": "Todavía no hay publicaciones en este curso.",
+    "EDIT_BUTTON": "Editar",
+    "DELETE": "Eliminar",
+    "CONFIRM_DELETE": "¿Eliminar esta publicación?",
+    "SAVED": "Publicación guardada.",
+    "DELETED": "Publicación eliminada.",
+    "INVALID": "Revisa el curso, el título, la descripción y los enlaces de imagen.",
+    "LOAD_ERROR": "No se pudieron cargar las publicaciones.",
+    "SAVE_ERROR": "No se pudo guardar la publicación. Inténtalo de nuevo.",
+    "DELETE_ERROR": "No se pudo eliminar la publicación. Inténtalo de nuevo."
   },
   "GRUMPIDEX_COMPONENT": {
     "CLASS": "Clase:",
@@ -319,8 +342,14 @@
   },
   "BLOG": {
     "TITLE": "Grumpi Blog",
-    "UNAVAILABLE_TITLE": "El tablón de noticias aún no está disponible",
-    "UNAVAILABLE_BODY": "Las publicaciones del aula todavía no están conectadas al servidor."
+    "LOADING": "Cargando publicaciones…",
+    "RETRY": "Reintentar",
+    "EMPTY_TITLE": "Aún no hay publicaciones",
+    "EMPTY_BODY": "Las noticias de tu curso aparecerán aquí.",
+    "LOAD_ERROR": "No se pudieron cargar las publicaciones de tu curso.",
+    "READ_ERROR": "No se pudieron marcar todas las publicaciones como leídas. Vuelve a intentarlo.",
+    "NOTIFICATION_ERROR": "No se pudieron comprobar las novedades del blog.",
+    "UNREAD": "{{ count }} publicaciones nuevas"
   },
   "GUIDE": {
     "TITLE": "Guía Grumpi"

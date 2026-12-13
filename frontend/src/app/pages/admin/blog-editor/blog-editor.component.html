@@ -1,6 +1,61 @@
 <section class="editor-container">
   <h1>📢 {{ 'ADMIN_BLOG.TITLE' | translate }}</h1>
-  <div class="service-unavailable" role="status">
-    <p>{{ 'ADMIN_BLOG.UNAVAILABLE' | translate }}</p>
+  <p *ngIf="error" class="message error" role="alert">{{ error | translate }}</p>
+  <p *ngIf="success" class="message success" role="status">{{ success | translate }}</p>
+
+  <form (ngSubmit)="save()" #postForm="ngForm">
+    <h2>{{ (editingId === null ? 'ADMIN_BLOG.CREATE' : 'ADMIN_BLOG.EDIT') | translate }}</h2>
+    <div class="form-group">
+      <label for="post-course">{{ 'ADMIN_BLOG.COURSE' | translate }}</label>
+      <select id="post-course" name="curso" [(ngModel)]="draft.curso" [disabled]="saving">
+        <option *ngFor="let course of courses" [ngValue]="course">{{ course }}º</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="post-title">{{ 'ADMIN_BLOG.POST_TITLE' | translate }}</label>
+      <input id="post-title" name="titulo" [(ngModel)]="draft.titulo" maxlength="200" required [disabled]="saving">
+    </div>
+    <div class="form-group">
+      <label for="post-description">{{ 'ADMIN_BLOG.DESCRIPTION' | translate }}</label>
+      <textarea id="post-description" name="descripcion" [(ngModel)]="draft.descripcion" rows="5" required [disabled]="saving"></textarea>
+    </div>
+    <fieldset>
+      <legend>{{ 'ADMIN_BLOG.IMAGES' | translate }}</legend>
+      <p>{{ 'ADMIN_BLOG.IMAGE_HINT' | translate }}</p>
+      <div *ngFor="let image of draft.imagenes; let i = index; trackBy: trackIndex" class="image-input">
+        <label [for]="'post-image-' + i">{{ 'ADMIN_BLOG.IMAGE_URL' | translate }} {{ i + 1 }}</label>
+        <input [id]="'post-image-' + i" [name]="'image' + i" type="url" maxlength="2048"
+               [(ngModel)]="draft.imagenes[i]" [disabled]="saving" placeholder="https://...">
+        <img *ngIf="validImage(draft.imagenes[i])" [src]="draft.imagenes[i]" [alt]="'ADMIN_BLOG.PREVIEW' | translate">
+        <button type="button" class="secondary" (click)="removeImage(i)" [disabled]="saving">{{ 'ADMIN_BLOG.REMOVE_IMAGE' | translate }}</button>
+      </div>
+      <button type="button" class="secondary" (click)="addImage()" [disabled]="saving || draft.imagenes.length >= 2">
+        {{ 'ADMIN_BLOG.ADD_IMAGE' | translate }}
+      </button>
+    </fieldset>
+    <div class="actions">
+      <button type="submit" class="primary" [disabled]="saving || postForm.invalid">{{ 'ADMIN_BLOG.SAVE' | translate }}</button>
+      <button *ngIf="editingId !== null" type="button" class="secondary" (click)="cancelEdit()" [disabled]="saving">{{ 'ADMIN_BLOG.CANCEL' | translate }}</button>
+    </div>
+  </form>
+
+  <div class="list-header">
+    <h2>{{ 'ADMIN_BLOG.POSTS' | translate }}</h2>
+    <label for="filter-course">{{ 'ADMIN_BLOG.COURSE' | translate }}</label>
+    <select id="filter-course" [(ngModel)]="selectedCourse" (ngModelChange)="loadPosts()">
+      <option *ngFor="let course of courses" [ngValue]="course">{{ course }}º</option>
+    </select>
   </div>
+  <p *ngIf="loading" role="status">{{ 'BLOG.LOADING' | translate }}</p>
+  <button *ngIf="error === 'ADMIN_BLOG.LOAD_ERROR'" type="button" class="secondary" (click)="loadPosts()">{{ 'BLOG.RETRY' | translate }}</button>
+  <p *ngIf="!loading && !error && !posts.length">{{ 'ADMIN_BLOG.EMPTY' | translate }}</p>
+  <article *ngFor="let post of posts" class="post">
+    <h3>{{ post.titulo }}</h3>
+    <p class="date">{{ post.created_at | date:'mediumDate' }}</p>
+    <p class="description">{{ post.descripcion }}</p>
+    <div class="actions">
+      <button type="button" class="secondary" (click)="edit(post)" [disabled]="saving">{{ 'ADMIN_BLOG.EDIT_BUTTON' | translate }}</button>
+      <button type="button" class="danger" (click)="delete(post)" [disabled]="saving">{{ 'ADMIN_BLOG.DELETE' | translate }}</button>
+    </div>
+  </article>
 </section>

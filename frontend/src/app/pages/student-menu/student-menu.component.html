@@ -6,6 +6,10 @@
       <p>{{ error }}</p>
       <button type="button" (click)="loadStudent()">Reintentar</button>
     </div>
+    <div *ngIf="blogError()" class="menu-error" role="alert">
+      <p>{{ 'BLOG.NOTIFICATION_ERROR' | translate }}</p>
+      <button type="button" (click)="checkBlog()">{{ 'BLOG.RETRY' | translate }}</button>
+    </div>
     <img 
       class="logo" 
       src="assets/logo/logoApp.png" 
@@ -27,7 +31,10 @@
         ⭐ Encargado
       </div>
 
-      <span class="icon">{{ option.icon }}</span>
+      <span class="icon">{{ option.icon }}
+        <span *ngIf="option.route === '/blog' && blogUnreadCount() > 0" class="notification-dot"
+              [attr.aria-label]="'BLOG.UNREAD' | translate: { count: blogUnreadCount() }" role="status"></span>
+      </span>
       <h2 class="card-title">{{ option.title }}</h2>
     </div>
   </section>

@@ -304,7 +304,30 @@
   },
   "ADMIN_BLOG": {
     "TITLE": "Classroom posts",
-    "UNAVAILABLE": "Post publishing is not connected to the server yet. No draft will be saved or shown as published."
+    "CREATE": "Create post",
+    "EDIT": "Edit post",
+    "COURSE": "Grade",
+    "POST_TITLE": "Title",
+    "DESCRIPTION": "Description",
+    "IMAGES": "Optional images",
+    "IMAGE_HINT": "Add up to two HTTP or HTTPS links to images hosted online. Files are not uploaded.",
+    "IMAGE_URL": "Image link",
+    "PREVIEW": "Image preview",
+    "ADD_IMAGE": "Add image",
+    "REMOVE_IMAGE": "Remove image",
+    "SAVE": "Save post",
+    "CANCEL": "Cancel editing",
+    "POSTS": "Posts by grade",
+    "EMPTY": "There are no posts in this grade yet.",
+    "EDIT_BUTTON": "Edit",
+    "DELETE": "Delete",
+    "CONFIRM_DELETE": "Delete this post?",
+    "SAVED": "Post saved.",
+    "DELETED": "Post deleted.",
+    "INVALID": "Check the grade, title, description and image links.",
+    "LOAD_ERROR": "Could not load posts.",
+    "SAVE_ERROR": "Could not save the post. Please try again.",
+    "DELETE_ERROR": "Could not delete the post. Please try again."
   },
   "GRUMPIDEX_COMPONENT": {
     "CLASS": "Class:",
@@ -319,8 +342,14 @@
   },
   "BLOG": {
     "TITLE": "Grumpi Blog",
-    "UNAVAILABLE_TITLE": "The news board is not available yet",
-    "UNAVAILABLE_BODY": "Classroom posts are not connected to the server yet."
+    "LOADING": "Loading posts…",
+    "RETRY": "Try again",
+    "EMPTY_TITLE": "No posts yet",
+    "EMPTY_BODY": "News for your grade will appear here.",
+    "LOAD_ERROR": "Could not load posts for your grade.",
+    "READ_ERROR": "Could not mark every post as read. Please try again.",
+    "NOTIFICATION_ERROR": "Could not check for blog updates.",
+    "UNREAD": "{{ count }} new posts"
   },
   "GUIDE": {
     "TITLE": "Grumpi Guide"

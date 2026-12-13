@@ -58,6 +58,10 @@ export class AuthService {
     }
     return `${session.role}:${session.principal.id}:${session.principal.center_id ?? ''}:${session.expiresAt}`;
   });
+  readonly studentSessionKey = computed(() => {
+    const session = this.currentSession();
+    return session?.role === 'student' ? session.accessToken : null;
+  });
   private readonly endpoint = `${API_BASE_URL}/auth`;
 
   constructor(private readonly http: HttpClient) {}

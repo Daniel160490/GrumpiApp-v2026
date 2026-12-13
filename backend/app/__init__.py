@@ -35,6 +35,7 @@ def create_app(config_overrides=None):
 
     from app.models.admin_user import AdminUserModel
     from app.models.admin_setup_guard import AdminSetupGuardModel
+    from app.models.blog import BlogPostModel, BlogReadModel
     from app.models.center import CenterModel
     from app.models.grumpi import GrumpiModel
     from app.models.student import StudentModel
@@ -45,6 +46,7 @@ def create_app(config_overrides=None):
 
     from app.routes.admin_routes import admin_bp
     from app.routes.auth_routes import auth_bp
+    from app.routes.blog_routes import blog_bp
     from app.routes.center_routes import center_bp
     from app.routes.student_routes import student_bp
     from app.routes.grumpi_routes import grumpi_bp
@@ -53,6 +55,7 @@ def create_app(config_overrides=None):
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(admin_bp, url_prefix='/api/admin')
+    app.register_blueprint(blog_bp, url_prefix='/api/blog')
     app.register_blueprint(center_bp, url_prefix='/api/centers')
     app.register_blueprint(student_bp, url_prefix='/api/students')
     app.register_blueprint(grumpi_bp, url_prefix='/api/grumpis')

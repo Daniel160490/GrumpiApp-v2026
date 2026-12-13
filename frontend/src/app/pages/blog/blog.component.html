@@ -1,18 +1,28 @@
 <main class="premium-layout">
-  
   <nav class="top-bar">
-    <button class="pill-btn btn-back" routerLink="/menu">
-      ◀ {{ "BACK" | translate }}
-    </button>
-    <h1 class="page-title">{{ "BLOG.TITLE" | translate }}</h1>
+    <button class="pill-btn btn-back" routerLink="/menu">◀ {{ 'BACK' | translate }}</button>
+    <h1 class="page-title">{{ 'BLOG.TITLE' | translate }}</h1>
     <div class="spacer"></div>
   </nav>
 
   <section class="blog-feed">
-    <div class="blog-empty-state" role="status">
-      <h2>{{ 'BLOG.UNAVAILABLE_TITLE' | translate }}</h2>
-      <p>{{ 'BLOG.UNAVAILABLE_BODY' | translate }}</p>
+    <div *ngIf="loading" class="blog-empty-state" role="status">{{ 'BLOG.LOADING' | translate }}</div>
+    <div *ngIf="error" class="blog-empty-state" role="alert">
+      <p>{{ error | translate }}</p>
+      <button type="button" class="retry" (click)="loadPosts()">{{ 'BLOG.RETRY' | translate }}</button>
     </div>
+    <div *ngIf="!loading && !error && !posts.length" class="blog-empty-state" role="status">
+      <h2>{{ 'BLOG.EMPTY_TITLE' | translate }}</h2>
+      <p>{{ 'BLOG.EMPTY_BODY' | translate }}</p>
+    </div>
+    <article *ngFor="let post of posts" class="post-card">
+      <div class="post-meta">
+        <span>{{ post.curso }}º</span>
+        <time [attr.datetime]="post.created_at">{{ post.created_at | date:'mediumDate' }}</time>
+      </div>
+      <h2 class="post-title">{{ post.titulo }}</h2>
+      <p class="post-content">{{ post.descripcion }}</p>
+      <img *ngFor="let image of post.imagenes" class="post-image" [src]="image" [alt]="post.titulo" loading="lazy">
+    </article>
   </section>
-
 </main>

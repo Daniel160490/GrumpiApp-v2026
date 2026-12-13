@@ -1,0 +1,72 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { map, Observable, Subject, tap } from 'rxjs';
+import { API_BASE_URL } from './api-config';
+
+export interface BlogPost {
+  id: number;
+  teacher_id: number;
+  center_id: number | null;
+  curso: number;
+  titulo: string;
+  descripcion: string;
+  imagenes: string[];
+  created_at: string;
+}
+
+export interface StudentBlogPost extends BlogPost {
+  leida: boolean;
+}
+
+export interface BlogPostWrite {
+  curso: number;
+  titulo: string;
+  descripcion: string;
+  imagenes: string[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class BlogService {
+  private readonly endpoint = `${API_BASE_URL}/blog`;
+  private readonly readChanges = new Subject<void>();
+  readonly readChanges$ = this.readChanges.asObservable();
+
+  constructor(private readonly http: HttpClient) {}
+
+  getPosts(curso: number): Observable<BlogPost[]> {
+    return this.http.get<{ posts: BlogPost[] }>(`${this.endpoint}/posts`, {
+      params: new HttpParams().set('curso', curso)
+    }).pipe(map(response => response.posts));
+  }
+
+  createPost(post: BlogPostWrite): Observable<BlogPost> {
+    return this.http.post<{ post: BlogPost }>(`${this.endpoint}/posts`, post)
+      .pipe(map(response => response.post));
+  }
+
+  updatePost(id: number, post: BlogPostWrite): Observable<BlogPost> {
+    return this.http.put<{ post: BlogPost }>(`${this.endpoint}/posts/${id}`, post)
+      .pipe(map(response => response.post));
+  }
+
+  deletePost(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.endpoint}/posts/${id}`);
+  }
+
+  getStudentPosts(): Observable<StudentBlogPost[]> {
+    return this.http.get<{ posts: StudentBlogPost[] }>(`${this.endpoint}/student/posts`)
+      .pipe(map(response => response.posts));
+  }
+
+  getUnread(): Observable<{ unread_count: number; has_unread: boolean }> {
+    return this.http.get<{ unread_count: number; has_unread: boolean }>(
+      `${this.endpoint}/student/unread`
+    );
+  }
+
+  markRead(id: number): Observable<{ post_id: number; leida: boolean }> {
+    return this.http.post<{ post_id: number; leida: boolean }>(
+      `${this.endpoint}/student/posts/${id}/read`, {}
+    ).pipe(tap(() => this.readChanges.next()));
+  }
+}

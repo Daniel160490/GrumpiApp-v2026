@@ -73,6 +73,7 @@ class StudentModel(db.Model):
         cascade='all, delete-orphan',
         order_by='StudentGrumpiModel.id',
     )
+    blog_reads = db.relationship('BlogReadModel', cascade='all, delete-orphan')
 
     def to_dict(self):
         return {
