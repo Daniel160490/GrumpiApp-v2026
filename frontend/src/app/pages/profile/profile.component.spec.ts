@@ -7,6 +7,7 @@ import { ProfileComponent } from './profile.component';
 import { StudentService } from '../../services/student.service';
 import { AuthService } from '../../services/auth.service';
 import { signal } from '@angular/core';
+import { expectDarkContrast } from '../../shared/theme-contrast-testing';
 
 describe('ProfileComponent', () => {
   let component: ProfileComponent;
@@ -119,6 +120,7 @@ describe('ProfileComponent', () => {
         imagen: 'assets/encargados/_Encargado2_EruditoGrumpi._1.jpg'
       }
     });
+
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Erudito/a');
     expect(fixture.nativeElement.textContent).toContain('Cuida la biblioteca.');
@@ -127,6 +129,22 @@ describe('ProfileComponent', () => {
     component.student.set({ ...student, rol_encargado: true, encargado: null });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('aún no ha elegido');
+  });
+
+  it('keeps caretaker, inventory and energy text readable in dark mode', () => {
+    component.student.set({
+      ...component.student()!,
+      rol_encargado: true,
+      encargado: { tipo: 'erudito', nombre: 'Erudito/a', descripcion: 'Cuida la biblioteca.',
+        imagen: 'assets/encargados/_Encargado2_EruditoGrumpi._1.jpg' }
+    });
+    fixture.detectChanges();
+    expectDarkContrast(fixture.nativeElement, [
+      '.role-label', '.role-info h3', '.role-description', '.inventory strong', '.inventory .details span',
+      '.inventory .quantity', '.energy-count.bg-blue', '.energy-count.bg-red', '.energy-count.bg-orange',
+      '.energy-count.bg-gray', '.energy-count.bg-yellow', '.energy-count.bg-purple', '.energy-count.bg-green',
+      '.collection-title'
+    ]);
   });
 
 });

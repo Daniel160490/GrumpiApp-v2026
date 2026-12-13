@@ -217,6 +217,91 @@ class NotificationsTest(unittest.TestCase):
                 '/api/notifications?' + query, headers=self.students[0],
             ).status_code, 400)
 
+    def test_mark_unread_and_delete_one_are_persistent_and_private(self):
+        self.create_post()
+        notification_id = self.notifications()['notifications'][0]['id']
+        path = '/api/notifications/{}'.format(notification_id)
+        for action in ('read', 'unread'):
+            self.assertEqual(self.client.post(path + '/' + action).status_code, 401)
+            self.assertEqual(self.client.post(path + '/' + action, headers=self.teacher).status_code, 403)
+            self.assertEqual(self.client.post(path + '/' + action, headers=self.students[4]).status_code, 404)
+        self.assertEqual(self.client.delete(path, headers=self.students[4]).status_code, 404)
+        self.assertEqual(self.client.delete(path).status_code, 401)
+        self.assertEqual(self.client.delete(path, headers=self.teacher).status_code, 403)
+        self.assertTrue(self.client.post(path + '/read', headers=self.students[0]).json['notification']['leida'])
+        for _ in range(2):
+            response = self.client.post(path + '/unread', headers=self.students[0])
+            self.assertEqual(response.status_code, 200)
+            self.assertFalse(response.json['notification']['leida'])
+        self.assertEqual(self.notifications()['unread_count'], 1)
+        with self.app.app_context():
+            self.assertIsNone(db.session.get(NotificationModel, notification_id).read_at)
+        self.assertEqual(self.client.delete(path, headers=self.students[0]).status_code, 204)
+        self.assertEqual(self.client.delete(path, headers=self.students[0]).status_code, 404)
+        self.assertEqual(self.client.post(path + '/unread', headers=self.students[0]).status_code, 404)
+        self.assertEqual(self.notifications()['unread_count'], 0)
+        with self.app.app_context():
+            self.assertIsNone(db.session.get(NotificationModel, notification_id))
+        self.assertEqual(self.notifications(self.students[4])['unread_count'], 1)
+
+    def test_delete_all_includes_hidden_notifications_and_preserves_others(self):
+        self.create_post()
+        notification_id = self.notifications()['notifications'][0]['id']
+        with self.app.app_context():
+            db.session.get(StudentModel, self.ids[0]).curso = 4
+            db.session.commit()
+        path = '/api/notifications/{}'.format(notification_id)
+        self.assertEqual(self.notifications()['notifications'], [])
+        self.assertEqual(self.client.post(path + '/unread', headers=self.students[0]).status_code, 404)
+        self.assertEqual(self.client.delete(path, headers=self.students[0]).status_code, 404)
+        self.assertEqual(self.client.delete('/api/notifications').status_code, 401)
+        self.assertEqual(self.client.delete('/api/notifications', headers=self.teacher).status_code, 403)
+        self.assertEqual(self.set_preference(False).status_code, 200)
+        self.assertEqual(
+            self.client.delete('/api/notifications/', headers=self.students[0]).json,
+            {'deleted_count': 1},
+        )
+        self.assertEqual(
+            self.client.delete('/api/notifications', headers=self.students[0]).json,
+            {'deleted_count': 0},
+        )
+        with self.app.app_context():
+            db.session.get(StudentModel, self.ids[0]).curso = 3
+            db.session.commit()
+            self.assertIsNone(db.session.get(NotificationModel, notification_id))
+        self.assertEqual(self.notifications()['notifications'], [])
+        self.assertEqual(self.notifications(self.students[4])['unread_count'], 1)
+        self.assertEqual(self.client.get(
+            '/api/blog/student/unread', headers=self.students[0],
+        ).json['unread_count'], 1)
+
+    def test_notification_changes_roll_back_when_commit_fails(self):
+        self.create_post()
+        notification_id = self.notifications()['notifications'][0]['id']
+        path = '/api/notifications/{}'.format(notification_id)
+        for method, route in (
+            ('post', path + '/read'),
+            ('delete', path),
+            ('delete', '/api/notifications'),
+        ):
+            with patch('app.routes.notification_routes.db.session.commit', side_effect=SQLAlchemyError('error')):
+                with self.assertLogs(self.app.logger, level='ERROR'):
+                    response = getattr(self.client, method)(route, headers=self.students[0])
+            self.assertEqual(response.status_code, 500)
+            self.assertEqual(self.notifications()['unread_count'], 1)
+            with self.app.app_context():
+                self.assertIsNotNone(db.session.get(NotificationModel, notification_id))
+
+        self.client.post(path + '/read', headers=self.students[0])
+        with patch('app.routes.notification_routes.db.session.commit', side_effect=SQLAlchemyError('error')):
+            with self.assertLogs(self.app.logger, level='ERROR'):
+                self.assertEqual(self.client.post(path + '/unread', headers=self.students[0]).status_code, 500)
+        self.assertTrue(self.notifications()['notifications'][0]['leida'])
+        with patch('sqlalchemy.orm.query.Query.delete', side_effect=SQLAlchemyError('error')):
+            with self.assertLogs(self.app.logger, level='ERROR'):
+                self.assertEqual(self.client.delete('/api/notifications', headers=self.students[0]).status_code, 500)
+        self.assertEqual(len(self.notifications()['notifications']), 1)
+
     def test_subscription_validation_scope_and_transfer_between_students(self):
         path = '/api/notifications/push/subscription'
         self.assertEqual(self.client.get('/api/notifications/push/public-key', headers=self.students[0]).json,

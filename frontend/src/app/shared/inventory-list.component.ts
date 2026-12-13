@@ -24,12 +24,14 @@ import { InventoryViewItem } from './inventory-items';
   `,
   styles: [`
     .inventory { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
-    li { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: #f7f9fc; }
+    li { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px;
+      background: var(--surface-muted, #f7f9fc); color: var(--text-main); }
     img, .icon { width: 52px; height: 52px; flex: 0 0 52px; object-fit: contain; }
     .icon { display: grid; place-items: center; font-size: 2rem; }
     .details { display: grid; gap: 4px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
-    .details span { color: #64748b; font-size: .9rem; }
-    .quantity { color: #1d4ed8; background: #dbeafe; border-radius: 20px; padding: 5px 10px; font-weight: 700; }
+    .details span { color: var(--text-muted); font-size: .9rem; }
+    .quantity { color: var(--info-text, #1d4ed8); background: var(--info-surface, #dbeafe);
+      border-radius: 20px; padding: 5px 10px; font-weight: 700; }
   `]
 })
 export class InventoryListComponent {

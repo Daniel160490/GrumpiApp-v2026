@@ -8,6 +8,7 @@ import { AuthService } from '../../../services/auth.service';
 import { Student } from '../../../models/student/student.model';
 import { StudentManagementComponent } from './student-management.component';
 import { ConfirmationService } from '../../../shared/confirmation.service';
+import { expectDarkContrast } from '../../../shared/theme-contrast-testing';
 
 describe('StudentManagementComponent', () => {
   let component: StudentManagementComponent;
@@ -159,6 +160,17 @@ describe('StudentManagementComponent', () => {
     component.saveEncargado(updated);
     expect(studentService.assignStudentEncargado).toHaveBeenCalledWith(15, null);
     expect(component.students()[0].encargado).toBeNull();
+  });
+
+  it('keeps student management controls and summaries readable in dark mode', () => {
+    studentService.getAdminStudents.and.returnValue(of([savedStudent]));
+    component.loadStudents();
+    component.selectedCycle.set(3);
+    fixture.detectChanges();
+    expectDarkContrast(fixture.nativeElement, [
+      '.student-card-header h2', '.student-summary span', '.student-editor summary',
+      '.student-actions .btn-save', '.student-actions .btn-secondary', '.student-actions .btn-delete'
+    ]);
   });
 
   it('reports caretaker assignment errors without changing the saved role', () => {

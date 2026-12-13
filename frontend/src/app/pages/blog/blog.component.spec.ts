@@ -6,6 +6,7 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { BlogService, StudentBlogPost } from '../../services/blog.service';
 import { BlogComponent } from './blog.component';
+import { expectDarkContrast } from '../../shared/theme-contrast-testing';
 
 describe('BlogComponent', () => {
   let fixture: ComponentFixture<BlogComponent>;
@@ -41,6 +42,12 @@ describe('BlogComponent', () => {
     expect(blog.markRead).toHaveBeenCalledOnceWith(1);
     expect(fixture.componentInstance.posts.every(post => post.leida)).toBeTrue();
     expect(fixture.nativeElement.textContent).toContain('Hola');
+  });
+
+  it('keeps blog posts readable in dark mode', () => {
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expectDarkContrast(fixture.nativeElement, ['.post-title', '.post-content', '.post-meta']);
   });
 
   it('shows a retryable error if acknowledging posts fails', () => {

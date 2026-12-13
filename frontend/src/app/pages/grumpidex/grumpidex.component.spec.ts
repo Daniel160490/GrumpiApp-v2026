@@ -9,6 +9,7 @@ import { GrumpiService } from '../../services/grumpi.service';
 import { AuthService } from '../../services/auth.service';
 import { StudentService } from '../../services/student.service';
 import { StudentGrumpi } from '../../models/student/student.model';
+import { expectDarkContrast } from '../../shared/theme-contrast-testing';
 
 describe('GrumpidexComponent', () => {
   let component: GrumpidexComponent;
@@ -124,6 +125,24 @@ describe('GrumpidexComponent', () => {
     fixture.detectChanges();
     expect(getStudentProfileGrumpis).toHaveBeenCalledWith(2);
     expect(fixture.nativeElement.querySelectorAll('.is-owned').length).toBe(0);
+  });
+
+  it('keeps owned cards, elemental labels and details readable in dark mode', () => {
+    fixture.nativeElement.querySelector('.grumpi-card').click();
+    fixture.detectChanges();
+    expectDarkContrast(fixture.nativeElement, [
+      '.is-owned .card-number', '.is-owned .grumpi-name', '.is-owned .owned-badge',
+      '.is-owned .type-badge', '.requirement-card strong', '.requirement-card p',
+      '.attack-name', '.attack-effect'
+    ]);
+  });
+
+  it('keeps every elemental label readable in dark mode', () => {
+    const badge: HTMLElement = fixture.nativeElement.querySelector('.type-badge');
+    for (const type of ['vida', 'agua', 'fuego', 'rayo', 'aire', 'tierra', 'luz', 'oscuridad', 'normal']) {
+      badge.className = `type-badge bg-${type}`;
+      expectDarkContrast(fixture.nativeElement, ['.type-badge']);
+    }
   });
 
   it('reports collection errors and retries without marking unknown species', () => {

@@ -7,6 +7,7 @@ import { provideTranslateService, TranslateLoader, TranslateService } from '@ngx
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../services/auth.service';
 import { CenterService } from '../../services/center.service';
+import { expectDarkContrast } from '../../shared/theme-contrast-testing';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;
@@ -80,6 +81,18 @@ describe('LoginComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('keeps login labels and course buttons readable in dark mode', () => {
+    expectDarkContrast(fixture.nativeElement, ['.subtitle', '.step-title', '.staff-login-link', '.game-btn']);
+    component.toggleSetupForm();
+    fixture.detectChanges();
+    expectDarkContrast(fixture.nativeElement, ['.setup-form label', '.setup-form input', '.setup-submit']);
+    component.toggleSetupForm();
+    component.currentStep.set('pin');
+    component.selectedAlumno.set({ id: 1, nombre: 'Ada', curso: 3 });
+    fixture.detectChanges();
+    expectDarkContrast(fixture.nativeElement, ['.keypad .key-btn:not(.empty)']);
   });
 
   it('checks setup before loading the student login roster', () => {

@@ -49,10 +49,22 @@ def preferences():
     return jsonify({'notifications_enabled': student.notifications_enabled}), 200
 
 
-@notification_bp.route('', methods=['GET'], strict_slashes=False)
+@notification_bp.route('', methods=['GET', 'DELETE'], strict_slashes=False)
 @require_roles('student')
 def list_notifications():
     student = _student()
+    if request.method == 'DELETE':
+        try:
+            deleted_count = NotificationModel.query.filter_by(student_id=student.id).delete(
+                synchronize_session=False,
+            )
+        except SQLAlchemyError as error:
+            db.session.rollback()
+            current_app.logger.error('No se pudieron eliminar las notificaciones (%s)', type(error).__name__)
+            raise APIError(500, 'DATABASE_ERROR', 'No se pudieron eliminar las notificaciones.')
+        _commit()
+        return jsonify({'deleted_count': deleted_count}), 200
+
     query = visible_notifications(student)
     limit = request.args.get('limit', '50')
     before_id = request.args.get('before_id')
@@ -77,16 +89,28 @@ def list_notifications():
     }), 200
 
 
-@notification_bp.route('/<int:notification_id>/read', methods=['POST'])
+@notification_bp.route('/<int:notification_id>/read', methods=['POST'], defaults={'read': True})
+@notification_bp.route('/<int:notification_id>/unread', methods=['POST'], defaults={'read': False})
 @require_roles('student')
-def mark_read(notification_id):
+def mark_read(notification_id, read):
     notification = visible_notifications(_student()).filter_by(id=notification_id).first()
     if notification is None:
         raise APIError(404, 'NOT_FOUND', 'Notificación no encontrada.')
-    if notification.read_at is None:
-        notification.read_at = utc_now()
+    if read != (notification.read_at is not None):
+        notification.read_at = utc_now() if read else None
         _commit()
     return jsonify({'notification': notification.to_dict()}), 200
+
+
+@notification_bp.route('/<int:notification_id>', methods=['DELETE'])
+@require_roles('student')
+def delete_notification(notification_id):
+    notification = visible_notifications(_student()).filter_by(id=notification_id).first()
+    if notification is None:
+        raise APIError(404, 'NOT_FOUND', 'Notificación no encontrada.')
+    db.session.delete(notification)
+    _commit()
+    return '', 204
 
 
 @notification_bp.route('/read-all', methods=['POST'])

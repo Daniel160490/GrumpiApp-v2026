@@ -6,6 +6,7 @@ import { AuthService } from '../../../services/auth.service';
 import { BlogPost, BlogService } from '../../../services/blog.service';
 import { BlogEditorComponent } from './blog-editor.component';
 import { ConfirmationService } from '../../../shared/confirmation.service';
+import { expectDarkContrast } from '../../../shared/theme-contrast-testing';
 
 describe('BlogEditorComponent', () => {
   let fixture: ComponentFixture<BlogEditorComponent>;
@@ -52,6 +53,15 @@ describe('BlogEditorComponent', () => {
       imagenes: ['https://example.test/a.png', 'https://example.test/b.png']
     }, []);
     expect(blog.getPosts).toHaveBeenCalledWith(3);
+  });
+
+  it('keeps form labels, fields and actions readable in dark mode', () => {
+    component.addImage();
+    fixture.detectChanges();
+    expectDarkContrast(fixture.nativeElement, [
+      '.editor-container h1', '.form-group label', '.form-group input', '.form-group select',
+      'fieldset legend', 'fieldset p', 'fieldset .secondary'
+    ]);
   });
 
   it('rejects invalid images and preserves the draft on a save error', () => {

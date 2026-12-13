@@ -77,6 +77,11 @@ html[data-theme='dark'] {
   --text-muted: #b7c5d6;
   --surface-card: #202e40;
   --surface-muted: #293a4f;
+  --surface-border: #52657b;
+  --info-surface: #1e3a5f;
+  --info-text: #bfdbfe;
+  --primary-button: #1d4ed8;
+  --color-blue: #1d4ed8;
   --shadow-sm: 0 4px 12px rgba(0, 0, 0, .25);
   --shadow-md: 0 10px 25px rgba(0, 0, 0, .3);
 }
@@ -139,7 +144,7 @@ html[data-theme='dark'] :is(input, textarea, select) {
 html[data-theme='dark'] :is(.login-box) { background: #202e40; color: #edf3fa; }
 html[data-theme='dark'] .login-page { background-blend-mode: multiply; }
 html[data-theme='dark'] :is(.login-box .subtitle, .login-box .step-title, .login-box label,
-  .login-box .avatar-name, .login-box .setup-cancel, .login-box .login-message) { color: #edf3fa; }
+  .login-box .avatar-name, .login-box .setup-cancel, .login-box .login-message) { color: #edf3fa !important; }
 html[data-theme='dark'] :is(.center-results button) { background: #293a4f; color: #edf3fa; }
 html[data-theme='dark'] :is(.dashboard .card-title) { color: #edf3fa; }
 html[data-theme='dark'] :is(.dashboard .icon) { background: rgba(255, 255, 255, .13); }
@@ -150,4 +155,131 @@ html[data-theme='dark'] :is(.admin-content table, .admin-content th, .admin-cont
   background: #202e40; color: #edf3fa; border-color: #52657b;
 }
 html[data-theme='dark'] :is(.top-bar .btn-back, .pill-btn.btn-back) { background: #293a4f; color: #edf3fa; }
+
+/* Superficies interiores, tarjetas y etiquetas que conservaban fondos claros. */
+html[data-theme='dark'] :is(
+  .encargado-card, .student-summary span, .management-container .owned-grumpis li,
+  .requirement-card, .attack-card, .content-card .info-grid .info-block,
+  .content-card .legend-block, .energy-info-box, .card-preview, .card-preview .card-body,
+  .legend-container .pointer
+) {
+  background: #293a4f !important;
+  color: #edf3fa;
+  border-color: #52657b;
+}
+
+html[data-theme='dark'] :is(
+  .encargado-card .role-info h3, .encargado-card .role-label,
+  .content-card .info-block h3, .content-card .legend-block h3,
+  .content-card .energy-block h3, .energy-info-box h3, .stat-card .hint
+) { color: #bfdbfe !important; }
+
+html[data-theme='dark'] :is(
+  .content-card .info-block ul, .content-card .description,
+  .editor-container fieldset p, .student-directory .empty-msg,
+  .center-results span, .login-card p
+) { color: #b7c5d6 !important; }
+
+html[data-theme='dark'] :is(.login-card h1, .login-card label, .staff-login-link, .link-code-field) {
+  color: #edf3fa !important;
+}
+
+html[data-theme='dark'] :is(
+  .student-editor, .adjustment-editor, .object-option, .student-pill, .wallet-badge,
+  .product-card, .guide-card, .editor-container fieldset, .editor-container .post,
+  .student-directory .directory-header, .setting-item + .setting-item
+) { border-color: #52657b !important; }
+
+html[data-theme='dark'] :is(input, textarea, select)::placeholder { color: #b7c5d6; opacity: 1; }
+html[data-theme='dark'] :is(input, textarea, select):focus-visible {
+  outline: 2px solid #bfdbfe;
+  outline-offset: 2px;
+}
+html[data-theme='dark'] :is(.keypad .key-btn:not(.empty), .pin-display .pin-dot, .login-page .btn-back) {
+  background: #293a4f !important;
+  border-color: #71859d !important;
+  color: #edf3fa !important;
+  box-shadow: 0 4px 0 #101827;
+}
+html[data-theme='dark'] .pin-display .pin-dot.filled { background: #f97316 !important; }
+html[data-theme='dark'] :is(.center-results button:hover, .center-results button:focus-visible) {
+  background: #384b63 !important;
+  border-color: #c4b5fd !important;
+}
+html[data-theme='dark'] .selected-center { background: #173c30; color: #bbf7d0; }
+
+html[data-theme='dark'] :is(.btn-secondary, .editor-container .secondary) {
+  background: #44305b !important;
+  color: #e9d5ff !important;
+}
+html[data-theme='dark'] :is(
+  .btn-delete, .editor-container .danger, .notice-actions .delete-notice,
+  .notification-footer .delete-all, .footer .btn-logout, .account-actions button,
+  .keypad .key-btn.delete-btn, .top-bar .btn-logout
+) { background: #4c1d2b !important; color: #fda4af !important; }
+html[data-theme='dark'] :is(.actions-row .btn-bag, .selected-center) {
+  background: #173c30 !important;
+  color: #bbf7d0 !important;
+}
+html[data-theme='dark'] :is(.actions-row .btn-game, .check-btn, .product-card .btn-buy) {
+  background: #1e3a5f !important;
+  color: #bfdbfe !important;
+}
+html[data-theme='dark'] .product-card .btn-buy:hover:not(:disabled) {
+  background: #315783 !important;
+  color: #fff !important;
+}
+html[data-theme='dark'] .product-card .btn-buy:disabled {
+  background: #334155 !important;
+  color: #b7c5d6 !important;
+}
+html[data-theme='dark'] .toggle-btn:not(.active) { background: #52657b; }
+html[data-theme='dark'] :is(
+  .editor-container .primary, .login-card .btn-login, .install-btn,
+  .actions-grid .action-btn, .grade-selector button.active, .category-nav button.active
+) { background: #1d4ed8 !important; color: #fff !important; }
+html[data-theme='dark'] .game-btn.btn-purple { background: #6d28d9; color: #fff; }
+html[data-theme='dark'] :is(.footer .btn-help:hover, .footer .btn-admin:hover) {
+  background: #384b63 !important;
+  color: #edf3fa;
+}
+
+html[data-theme='dark'] :is(.dashboard .icon, .product-icon-wrapper) {
+  background: #e6f2ff !important;
+}
+html[data-theme='dark'] :is(.modal .btn-close) { filter: invert(1) grayscale(1); opacity: .9; }
+html[data-theme='dark'] .accordion-button::after { filter: invert(1); }
+html[data-theme='dark'] :is(.table-container th, .table-container td) {
+  background: #293a4f !important;
+  color: #edf3fa !important;
+  border-color: #52657b !important;
+}
+html[data-theme='dark'] .card-preview .health-badge { background: #4a263c !important; color: #fce7f3; }
+html[data-theme='dark'] .legend-container .pointer::after { background: #86efac; }
+html[data-theme='dark'] :is(.modal-overlay .modal-content, .modal-overlay .close-btn) {
+  background: #293a4f !important;
+  color: #edf3fa;
+}
+
+/* Los colores elementales conservan su identidad con texto claro legible. */
+html[data-theme='dark'] .bg-vida { background: #166534; color: #fff; }
+html[data-theme='dark'] .bg-agua { background: #1d4ed8; color: #fff; }
+html[data-theme='dark'] .bg-fuego { background: #b91c1c; color: #fff; }
+html[data-theme='dark'] .bg-rayo, html[data-theme='dark'] .bg-luz { background: #854d0e; color: #fff; }
+html[data-theme='dark'] .bg-aire { background: #075985; color: #fff; }
+html[data-theme='dark'] .bg-tierra { background: #92400e; color: #fff; }
+html[data-theme='dark'] .bg-oscuridad { background: #6d28d9; color: #fff; }
+html[data-theme='dark'] .bg-normal { background: #475569; color: #fff; }
+html[data-theme='dark'] .energies-list .energy-count.bg-blue { background: #1d4ed8 !important; }
+html[data-theme='dark'] .energies-list .energy-count.bg-red { background: #b91c1c !important; }
+html[data-theme='dark'] .energies-list .energy-count.bg-gray { background: #475569 !important; }
+html[data-theme='dark'] .energies-list .energy-count.bg-orange { background: #92400e !important; }
+html[data-theme='dark'] .energies-list .energy-count.bg-yellow { background: #854d0e !important; color: #fff !important; }
+html[data-theme='dark'] .energies-list .energy-count.bg-purple { background: #6d28d9 !important; }
+html[data-theme='dark'] .energies-list .energy-count.bg-green { background: #166534 !important; }
+html[data-theme='dark'] .grumpi-card.is-owned {
+  background: #383829 !important;
+  box-shadow: inset 0 0 0 3px #f4bf35, 0 8px 20px rgba(0, 0, 0, .3);
+}
+html[data-theme='dark'] .owned-badge { background: #59451a !important; color: #fef08a !important; }
 

@@ -120,8 +120,79 @@ describe('NotificationService', () => {
     http.expectOne(`${endpoint}?before_id=10`).flush({ notifications: [{ ...notice, id: 9 }], unread_count: 1, next_before_id: null });
     expect(service.notifications().length).toBe(2);
     service.markRead(notice);
-    http.expectOne(`${endpoint}/10/read`).flush({});
-    http.expectOne(endpoint).flush({ notifications: [{ ...notice, leida: true }], unread_count: 0, next_before_id: null });
+    http.expectOne(`${endpoint}/10/read`).flush({ notification: { ...notice, leida: true } });
+    expect(service.notifications().length).toBe(2);
+    expect(service.unreadCount()).toBe(0);
+    session.set(null);
+    TestBed.flushEffects();
+  }));
+
+  it('marks notices unread and deletes individual or all notices only after success', fakeAsync(() => {
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: false });
+    service.refresh();
+    const notice: StudentNotification = { id: 10, tipo: 'objeto', titulo: 'Objeto', mensaje: 'Nuevo', destino: '/profile', blog_post_id: null, created_at: '2026-01-01', leida: true };
+    http.expectOne(endpoint).flush({ notifications: [notice, { ...notice, id: 9, leida: false }], unread_count: 1, next_before_id: 9 });
+    service.setRead(notice, false);
+    const unread = http.expectOne(`${endpoint}/10/unread`);
+    expect(unread.request.method).toBe('POST');
+    expect(service.notifications()[0].leida).toBeTrue();
+    unread.flush({ notification: { ...notice, leida: false } });
+    expect(service.notifications()[0].leida).toBeFalse();
+    expect(service.unreadCount()).toBe(2);
+
+    service.deleteNotification(service.notifications()[0]);
+    const deletion = http.expectOne(`${endpoint}/10`);
+    expect(deletion.request.method).toBe('DELETE');
+    deletion.flush(null, { status: 204, statusText: 'No Content' });
+    expect(service.notifications().map(item => item.id)).toEqual([9]);
+    expect(service.unreadCount()).toBe(1);
+
+    service.deleteAll();
+    const all = http.expectOne(endpoint);
+    expect(all.request.method).toBe('DELETE');
+    all.flush({ deleted_count: 3 });
+    expect(service.notifications()).toEqual([]);
+    expect(service.unreadCount()).toBe(0);
+    expect(service.nextBeforeId()).toBeNull();
+    session.set(null);
+    TestBed.flushEffects();
+  }));
+
+  it('preserves state on failure and does not apply an old session response', fakeAsync(() => {
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: true });
+    service.refresh();
+    const notice: StudentNotification = { id: 10, tipo: 'objeto', titulo: 'Objeto', mensaje: 'Nuevo', destino: '/profile', blog_post_id: null, created_at: '2026-01-01', leida: false };
+    http.expectOne(endpoint).flush({ notifications: [notice], unread_count: 1, next_before_id: null });
+    service.deleteNotification(notice);
+    service.refresh();
+    http.expectOne(`${endpoint}/10`).flush({}, { status: 500, statusText: 'Error' });
+    expect(service.actionError()).toBeTrue();
+    expect(service.notifications()).toEqual([notice]);
+    http.expectOne(endpoint).flush({ notifications: [notice], unread_count: 1, next_before_id: null });
+    service.deleteAll();
+    const oldRequest = http.expectOne(endpoint);
+    session.set('second');
+    TestBed.flushEffects();
+    oldRequest.flush({ deleted_count: 1 });
+    expect(service.notifications()).toEqual([]);
+    expect(service.actionBusy()).toBeFalse();
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: true });
+    session.set(null);
+    TestBed.flushEffects();
+  }));
+
+  it('discards a stale list response when deletion finishes first', fakeAsync(() => {
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: true });
+    const notice: StudentNotification = { id: 10, tipo: 'objeto', titulo: 'Objeto', mensaje: 'Nuevo', destino: '/profile', blog_post_id: null, created_at: '2026-01-01', leida: false };
+    service.refresh();
+    http.expectOne(endpoint).flush({ notifications: [notice], unread_count: 1, next_before_id: null });
+    service.refresh();
+    const stale = http.expectOne(endpoint);
+    service.deleteAll();
+    http.expectOne(endpoint).flush({ deleted_count: 1 });
+    stale.flush({ notifications: [notice], unread_count: 1, next_before_id: null });
+    expect(service.notifications()).toEqual([]);
+    http.expectOne(endpoint).flush({ notifications: [], unread_count: 0, next_before_id: null });
     expect(service.unreadCount()).toBe(0);
     session.set(null);
     TestBed.flushEffects();

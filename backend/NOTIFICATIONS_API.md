@@ -60,7 +60,26 @@ para los demás tipos. `unread_count` cuenta todos los avisos visibles sin leer,
 no solo la página. Si hay más resultados, `next_before_id` contiene el cursor.
 `POST /api/notifications/<id>/read` devuelve `{"notification":{...}}` y es
 idempotente; un aviso ajeno o no visible devuelve `404`.
+`POST /api/notifications/<id>/unread` devuelve la misma estructura con
+`"leida":false`; también es idempotente y aplica el mismo filtro de acceso.
 `POST /api/notifications/read-all` devuelve `{"marked_count":1}`.
+
+`DELETE /api/notifications/<id>` elimina un aviso visible y devuelve `204` sin
+cuerpo. Los avisos ajenos, inexistentes o no visibles devuelven `404`.
+`DELETE /api/notifications` (también con `/` final) elimina todos los avisos
+almacenados del alumno autenticado, incluidos los temporalmente no visibles por
+un cambio de curso, centro o profesor, y devuelve `200` con
+`{"deleted_count":1}`. No afecta a otros alumnos ni a suscripciones push;
+el contador del blog es independiente. La eliminación se confirma en la base
+de datos y no depende de la preferencia de notificaciones.
+
+Ejemplos (sustituir el token y el ID):
+
+```bash
+curl -X POST -H "Authorization: Bearer <token_alumno>" http://localhost:5000/api/notifications/123/unread
+curl -X DELETE -H "Authorization: Bearer <token_alumno>" http://localhost:5000/api/notifications/123
+curl -X DELETE -H "Authorization: Bearer <token_alumno>" http://localhost:5000/api/notifications
+```
 
 ## Web Push
 

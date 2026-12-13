@@ -1,4 +1,4 @@
-import { Component, DestroyRef, effect, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, effect, ElementRef, HostListener, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
@@ -8,8 +8,9 @@ import { BlogService } from '../../services/blog.service';
 import { NotificationService, StudentNotification } from '../../services/notification.service';
 import { interval } from 'rxjs';
 import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeedbackModalComponent } from '../../shared/feedback-modal.component';
+import { ConfirmationService } from '../../shared/confirmation.service';
 
 @Component({
   selector: 'app-student-menu',
@@ -27,8 +28,11 @@ export class StudentMenuComponent implements OnInit {
   blogUnreadCount = signal(0);
   blogError = signal(false);
   showNotifications = signal(false);
+  @ViewChild('notificationsToggle') private notificationsToggle?: ElementRef<HTMLButtonElement>;
+  private confirmingDeleteAll = false;
   private checkingBlog = false;
   private checkBlogAgain = false;
+  private destroyed = false;
   private readonly destroyRef = inject(DestroyRef);
   
   menuOptions = [
@@ -44,16 +48,50 @@ export class StudentMenuComponent implements OnInit {
     private readonly studentService: StudentService,
     private readonly blogService: BlogService,
     readonly notifications: NotificationService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly confirmations: ConfirmationService,
+    private readonly translate: TranslateService
   ) {
+    this.destroyRef.onDestroy(() => { this.destroyed = true; });
     effect(() => {
       const session = this.authService.studentSessionKey();
       this.blogUnreadCount.set(0);
       this.blogError.set(false);
       this.checkingBlog = false;
       this.checkBlogAgain = false;
+      this.showNotifications.set(false);
       if (session) this.checkBlog();
     }, { allowSignalWrites: true });
+  }
+
+  toggleNotifications(): void {
+    const open = !this.showNotifications();
+    this.showNotifications.set(open);
+    if (open) this.notifications.refresh();
+  }
+
+  closeNotifications(): void {
+    this.showNotifications.set(false);
+    this.notificationsToggle?.nativeElement.focus();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.showNotifications() && !document.querySelector('dialog[open]')) this.closeNotifications();
+  }
+
+  async deleteAllNotifications(): Promise<void> {
+    const session = this.authService.studentSessionKey();
+    if (!session || this.confirmingDeleteAll || this.notifications.actionBusy() || this.notifications.listLoading()) return;
+    this.confirmingDeleteAll = true;
+    try {
+      const accepted = await this.confirmations.confirm(this.translate.instant('NOTICES.CONFIRM_DELETE_ALL'));
+      if (accepted && !this.destroyed && session === this.authService.studentSessionKey()) {
+        this.notifications.deleteAll();
+      }
+    } finally {
+      this.confirmingDeleteAll = false;
+    }
   }
 
   openNotification(notification: StudentNotification): void {

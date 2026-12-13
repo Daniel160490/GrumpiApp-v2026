@@ -1,5 +1,65 @@
 <main class="dashboard">
   <header class="header">
+    <section class="notifications-panel">
+      <button #notificationsToggle type="button" class="notifications-toggle"
+              [attr.aria-expanded]="showNotifications()" aria-controls="notification-list"
+              (click)="toggleNotifications()">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 20a2 2 0 0 0 4 0" />
+        </svg>
+        <span>{{ 'SETTINGS.NOTIFICATIONS' | translate }}</span>
+        <span *ngIf="notifications.unreadCount() > 0" class="notification-count"
+              [attr.aria-label]="'NOTICES.UNREAD_COUNT' | translate: { count: notifications.unreadCount() }">{{ notifications.unreadCount() }}</span>
+      </button>
+      <section *ngIf="showNotifications()" id="notification-list" class="notification-list"
+               [attr.aria-label]="'SETTINGS.NOTIFICATIONS' | translate">
+        <div class="notification-header">
+          <h2>{{ 'SETTINGS.NOTIFICATIONS' | translate }}</h2>
+          <button type="button" class="close-panel" (click)="closeNotifications()"
+                  [attr.aria-label]="'NOTICES.CLOSE' | translate">×</button>
+        </div>
+        <p *ngIf="notifications.listLoading()" class="notification-state" role="status">{{ 'NOTICES.LOADING' | translate }}</p>
+        <app-feedback-modal *ngIf="notifications.listError()" [message]="'NOTICES.ERROR' | translate"
+                            [retryable]="true" (retry)="notifications.refresh()" />
+        <app-feedback-modal *ngIf="notifications.actionError()" [message]="'NOTICES.ACTION_ERROR' | translate"
+                            (closed)="notifications.actionError.set(false)" />
+        <p *ngIf="!notifications.listLoading() && !notifications.listError() && !notifications.notifications().length"
+           class="notification-state">{{ 'NOTICES.EMPTY' | translate }}</p>
+        <ul class="notice-items">
+          <li *ngFor="let notice of notifications.notifications()" class="notice" [class.unread]="!notice.leida">
+            <button type="button" class="notice-content"
+                    [disabled]="notifications.actionBusy() || notifications.listLoading()"
+                    (click)="openNotification(notice)">
+              <span class="notice-status">{{ (notice.leida ? 'NOTICES.READ' : 'NOTICES.UNREAD') | translate }}</span>
+              <strong>{{ notice.titulo }}</strong>
+              <span>{{ notice.mensaje }}</span>
+              <time>{{ notice.created_at | date:'short' }}</time>
+            </button>
+            <div class="notice-actions">
+              <button type="button" [disabled]="notifications.actionBusy() || notifications.listLoading()"
+                      (click)="notifications.setRead(notice, !notice.leida)"
+                      [attr.aria-label]="(notice.leida ? 'NOTICES.MARK_UNREAD_LABEL' : 'NOTICES.MARK_READ_LABEL') | translate: { title: notice.titulo }">
+                {{ (notice.leida ? 'NOTICES.MARK_UNREAD' : 'NOTICES.MARK_READ') | translate }}
+              </button>
+              <button type="button" class="delete-notice" [disabled]="notifications.actionBusy() || notifications.listLoading()"
+                      (click)="notifications.deleteNotification(notice)"
+                      [attr.aria-label]="'NOTICES.DELETE_LABEL' | translate: { title: notice.titulo }">
+                {{ 'NOTICES.DELETE' | translate }}
+              </button>
+            </div>
+          </li>
+        </ul>
+        <div class="notification-footer">
+          <button *ngIf="notifications.nextBeforeId() !== null" type="button"
+                  [disabled]="notifications.listLoading() || notifications.actionBusy()"
+                  (click)="notifications.loadMore()">{{ 'NOTICES.MORE' | translate }}</button>
+          <button *ngIf="notifications.notifications().length" type="button" class="delete-all"
+                  [disabled]="notifications.listLoading() || notifications.actionBusy()"
+                  (click)="deleteAllNotifications()">{{ 'NOTICES.DELETE_ALL' | translate }}</button>
+        </div>
+      </section>
+    </section>
     <h1 *ngIf="studentName() as name" class="title">{{ 'STUDENT_MENU.GREETING' | translate: { name: name } }}</h1>
     <p *ngIf="isLoading()" role="status">Cargando tus datos…</p>
     <app-feedback-modal *ngIf="errorMessage() as error" [message]="error" [retryable]="true" (retry)="loadStudent()" />
@@ -13,27 +73,6 @@
       (contextmenu)="disableRightClick($event)"
     />
   </header>
-
-  <section class="notifications-panel">
-    <button type="button" class="notifications-toggle" [attr.aria-expanded]="showNotifications()"
-            (click)="showNotifications.set(!showNotifications()); notifications.refresh()">
-      {{ 'SETTINGS.NOTIFICATIONS' | translate }}
-      <span *ngIf="notifications.enabled() && notifications.unreadCount() > 0" class="notification-count">{{ notifications.unreadCount() }}</span>
-    </button>
-    <div *ngIf="showNotifications()" class="notification-list">
-      <p *ngIf="notifications.listLoading()" role="status">{{ 'NOTICES.LOADING' | translate }}</p>
-      <app-feedback-modal *ngIf="notifications.listError()" [message]="'NOTICES.ERROR' | translate"
-                          [retryable]="true" (retry)="notifications.refresh()" />
-      <p *ngIf="!notifications.listLoading() && !notifications.listError() && !notifications.notifications().length">{{ 'NOTICES.EMPTY' | translate }}</p>
-      <button *ngFor="let notice of notifications.notifications()" type="button" class="notice"
-              [class.unread]="!notice.leida" (click)="openNotification(notice)">
-        <strong>{{ notice.titulo }}</strong><span>{{ notice.mensaje }}</span>
-        <time>{{ notice.created_at | date:'short' }}</time>
-      </button>
-      <button *ngIf="notifications.nextBeforeId() !== null" type="button" [disabled]="notifications.listLoading()"
-              (click)="notifications.loadMore()">{{ 'NOTICES.MORE' | translate }}</button>
-    </div>
-  </section>
 
   <section class="grid">
     <a

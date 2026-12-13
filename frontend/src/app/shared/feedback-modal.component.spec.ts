@@ -6,6 +6,7 @@ import { AppComponent } from '../app.component';
 import { InstallService } from '../services/install.service';
 import { ThemeService } from '../services/theme.service';
 import { provideRouter } from '@angular/router';
+import { expectDarkContrast } from './theme-contrast-testing';
 
 describe('FeedbackModalComponent', () => {
   let fixture: ComponentFixture<FeedbackModalComponent>;
@@ -46,6 +47,12 @@ describe('FeedbackModalComponent', () => {
     component.onCancel(new Event('cancel', { cancelable: true }));
     expect(decision).toHaveBeenCalledOnceWith(false);
     expect(fixture.nativeElement.querySelector('dialog').open).toBeFalse();
+  });
+
+  it('keeps feedback and confirmation actions readable in dark mode', () => {
+    component.confirmation = true;
+    fixture.detectChanges();
+    expectDarkContrast(fixture.nativeElement, ['dialog h2', 'dialog p', '.primary', '.secondary', '.danger']);
   });
 });
 

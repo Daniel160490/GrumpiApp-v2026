@@ -46,7 +46,7 @@ export type FeedbackType = 'error' | 'warning' | 'success';
     .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }
     button { border: 0; border-radius: 24px; padding: 11px 18px; font: inherit; font-weight: 700; cursor: pointer; }
     button:focus-visible { outline: 3px solid #a855f7; outline-offset: 3px; }
-    .primary { background: #3b82f6; color: white; }
+    .primary { background: var(--primary-button, #3b82f6); color: white; }
     .danger { background: #dc2626; color: white; }
     .secondary, .reopen { background: var(--surface-muted, #e6f2ff); color: var(--text-main); }
   `]

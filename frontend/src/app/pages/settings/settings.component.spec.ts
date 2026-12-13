@@ -11,6 +11,7 @@ import { SettingsComponent } from './settings.component';
 import { NotificationService } from '../../services/notification.service';
 import { ThemeService } from '../../services/theme.service';
 import { UpdateService } from '../../services/update.service';
+import { expectDarkContrast } from '../../shared/theme-contrast-testing';
 
 describe('SettingsComponent', () => {
   let fixture: ComponentFixture<SettingsComponent>;
@@ -66,6 +67,10 @@ describe('SettingsComponent', () => {
     fixture.componentInstance.selectAvatar(4);
     expect(students.updateAvatar).toHaveBeenCalledOnceWith(1, 4);
     expect(fixture.componentInstance.selectedAvatar()).toBe(4);
+  });
+
+  it('keeps settings text readable in dark mode', () => {
+    expectDarkContrast(fixture.nativeElement, ['.settings-card h2', '.settings-card p', '.install-card li']);
   });
 
   it('keeps the previous selection and reports a failed save', () => {

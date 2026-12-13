@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { effect, Injectable, signal } from '@angular/core';
-import { firstValueFrom, Subscription, timer } from 'rxjs';
+import { firstValueFrom, Observable, Subscription, timer } from 'rxjs';
 import { AuthService } from './auth.service';
 import { API_BASE_URL } from './api-config';
 
@@ -34,7 +34,10 @@ export class NotificationService {
   readonly nextBeforeId = signal<number | null>(null);
   readonly listError = signal(false);
   readonly listLoading = signal(false);
+  readonly actionBusy = signal(false);
+  readonly actionError = signal(false);
   private generation = 0;
+  private revision = 0;
   private refreshPending = false;
 
   constructor(private readonly http: HttpClient, private readonly auth: AuthService) {
@@ -51,6 +54,8 @@ export class NotificationService {
       this.nextBeforeId.set(null);
       this.listError.set(false);
       this.listLoading.set(false);
+      this.actionBusy.set(false);
+      this.actionError.set(false);
       this.refreshPending = false;
       if (session) {
         this.loadPreference(session);
@@ -125,7 +130,7 @@ export class NotificationService {
   }
 
   refresh(): void {
-    if (this.listLoading()) {
+    if (this.listLoading() || this.actionBusy()) {
       this.refreshPending = true;
       return;
     }
@@ -134,15 +139,72 @@ export class NotificationService {
 
   loadMore(): void {
     const cursor = this.nextBeforeId();
-    if (cursor !== null) this.loadPage(cursor);
+    if (cursor !== null && !this.actionBusy()) this.loadPage(cursor);
   }
 
   markRead(notification: StudentNotification): void {
+    if (!notification.leida) this.setRead(notification, true);
+  }
+
+  setRead(notification: StudentNotification, read: boolean): void {
+    if (notification.leida === read) return;
+    this.runAction(
+      () => this.http.post<{ notification: StudentNotification }>(
+        `${this.endpoint}/${notification.id}/${read ? 'read' : 'unread'}`, {}
+      ),
+      result => {
+        const previous = this.notifications().find(item => item.id === notification.id);
+        if (!previous) return;
+        this.notifications.update(items => items.map(item => item.id === notification.id ? result.notification : item));
+        if (previous.leida !== result.notification.leida) {
+          this.unreadCount.update(count => Math.max(0, count + (result.notification.leida ? -1 : 1)));
+        }
+      }
+    );
+  }
+
+  deleteNotification(notification: StudentNotification): void {
+    this.runAction(
+      () => this.http.delete<void>(`${this.endpoint}/${notification.id}`),
+      () => {
+        const previous = this.notifications().find(item => item.id === notification.id);
+        this.notifications.update(items => items.filter(item => item.id !== notification.id));
+        if (previous && !previous.leida) this.unreadCount.update(count => Math.max(0, count - 1));
+      }
+    );
+  }
+
+  deleteAll(): void {
+    this.runAction(
+      () => this.http.delete<{ deleted_count: number }>(this.endpoint),
+      () => {
+        this.notifications.set([]);
+        this.unreadCount.set(0);
+        this.nextBeforeId.set(null);
+      }
+    );
+  }
+
+  private runAction<T>(request: () => Observable<T>, onSuccess: (result: T) => void): void {
     const session = this.auth.studentSessionKey();
-    if (!session || notification.leida) return;
-    this.http.post(`${this.endpoint}/${notification.id}/read`, {}).subscribe({
-      next: () => { if (session === this.auth.studentSessionKey()) this.refresh(); },
-      error: () => { if (session === this.auth.studentSessionKey()) this.listError.set(true); }
+    if (!session || this.actionBusy()) return;
+    const generation = this.generation;
+    this.actionBusy.set(true);
+    this.actionError.set(false);
+    request().subscribe({
+      next: result => {
+        if (generation !== this.generation || session !== this.auth.studentSessionKey()) return;
+        this.revision++;
+        onSuccess(result);
+        this.actionBusy.set(false);
+        this.flushPendingRefresh();
+      },
+      error: () => {
+        if (generation !== this.generation || session !== this.auth.studentSessionKey()) return;
+        this.actionBusy.set(false);
+        this.actionError.set(true);
+        this.flushPendingRefresh();
+      }
     });
   }
 
@@ -150,11 +212,18 @@ export class NotificationService {
     const session = this.auth.studentSessionKey();
     if (!session || this.listLoading()) return;
     const generation = this.generation;
+    const revision = this.revision;
     this.listLoading.set(true);
     const params: Record<string, string> = cursor === null ? {} : { before_id: String(cursor) };
     this.http.get<NotificationPage>(this.endpoint, { params }).subscribe({
       next: page => {
         if (generation !== this.generation || session !== this.auth.studentSessionKey()) return;
+        if (revision !== this.revision || this.actionBusy()) {
+          this.listLoading.set(false);
+          this.refreshPending = true;
+          if (!this.actionBusy()) this.flushPendingRefresh();
+          return;
+        }
         this.notifications.update(current => cursor === null ? page.notifications : [...current, ...page.notifications]);
         this.unreadCount.set(page.unread_count);
         this.nextBeforeId.set(page.next_before_id);
