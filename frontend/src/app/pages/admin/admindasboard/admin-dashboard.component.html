@@ -1,10 +1,17 @@
 <main class="admin-layout">
-    <nav class="admin-sidebar">
+    <header class="mobile-header">
+        <strong>Panel del Profe</strong>
+        <button type="button" class="menu-toggle" aria-controls="admin-navigation"
+            [attr.aria-expanded]="menuOpen()" (click)="toggleMenu()">
+            {{ menuOpen() ? '✕ Cerrar menú' : '☰ Abrir menú' }}
+        </button>
+    </header>
+    <nav id="admin-navigation" class="admin-sidebar" [class.is-open]="menuOpen()" aria-label="Menú del profesor">
         <button class="btn-exit" (click)="logout()">Volver a GrumpiApp</button>
         <h2>Panel del Profe</h2>
-        <a routerLink="/admin/overview">🏠 Resumen</a>
-        <a routerLink="/admin/blog">📢 Crear Post</a>
-        <a routerLink="/admin/students">🎓 Gestionar Alumnos</a>
+        <a routerLink="/admin/overview" routerLinkActive="active" (click)="closeMenu()">🏠 Resumen</a>
+        <a routerLink="/admin/blog" routerLinkActive="active" (click)="closeMenu()">📢 Crear Post</a>
+        <a routerLink="/admin/students" routerLinkActive="active" (click)="closeMenu()">🎓 Gestionar Alumnos</a>
     </nav>
 
     <section class="admin-content">

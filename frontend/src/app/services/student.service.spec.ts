@@ -163,4 +163,19 @@ describe('StudentService', () => {
     expect(assignment.request.body).toEqual({ item_ids: ['1', '2'] });
     assignment.flush({ student: {} });
   });
+
+  it('loads the caretaker catalog and assigns or clears a role', () => {
+    service.getEncargados().subscribe(roles => expect(roles.length).toBe(1));
+    const catalog = http.expectOne('http://localhost:5000/api/admin/encargados');
+    expect(catalog.request.method).toBe('GET');
+    catalog.flush({ encargados: [{ tipo: 'erudito', nombre: 'Erudito', descripcion: 'Ordena', imagen: 'assets/encargados/rol.jpg' }] });
+
+    for (const tipo of ['erudito', null]) {
+      service.assignStudentEncargado(12, tipo).subscribe();
+      const request = http.expectOne('http://localhost:5000/api/admin/students/12/encargado');
+      expect(request.request.method).toBe('PUT');
+      expect(request.request.body).toEqual({ tipo });
+      request.flush({ student: {} });
+    }
+  });
 });

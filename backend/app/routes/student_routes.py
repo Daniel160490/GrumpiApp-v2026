@@ -12,6 +12,10 @@ from app.services.auth_service import (
     get_managed_students_query,
     require_roles,
 )
+from app.services.student_service import apply_student_changes
+from app.services.notification_service import (
+    deliver_push_notifications, queue_student_changes, snapshot_student,
+)
 
 
 student_bp = Blueprint('students', __name__)
@@ -293,11 +297,13 @@ def update_student(student_id):
             for energy_type in ENERGY_TYPES
         }
 
-    for field, value in data.items():
-        setattr(student, field, value)
+    previous = snapshot_student(student)
+    apply_student_changes(student, data)
+    notifications = queue_student_changes(student, previous)
     result = _commit_or_error()
     if result:
         return result
+    deliver_push_notifications(notifications)
     return jsonify({'message': 'Alumno actualizado con éxito', 'student': student.to_dict()}), 200
 
 

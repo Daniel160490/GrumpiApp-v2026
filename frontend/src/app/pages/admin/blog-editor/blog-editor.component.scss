@@ -21,7 +21,7 @@ input, textarea, select {
   font: inherit;
 }
 textarea { resize: vertical; }
-fieldset { margin: 0; border: 1px solid #e2e8f0; border-radius: 16px; }
+fieldset { min-width: 0; margin: 0; border: 1px solid #e2e8f0; border-radius: 16px; }
 fieldset p, .date { color: #64748b; font-size: .9rem; }
 .image-input img { max-width: 100%; max-height: 180px; object-fit: contain; border-radius: 12px; }
 button { padding: 10px 16px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; }
@@ -39,3 +39,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .message { padding: 12px; border-radius: 12px; }
 .error { background: #fee2e2; color: #991b1b; }
 .success { background: #dcfce7; color: #166534; }
+@media (max-width: 700px) {
+  .editor-container { padding: 18px; }
+  .image-input span { overflow-wrap: anywhere; }
+}

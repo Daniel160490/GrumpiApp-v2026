@@ -11,6 +11,7 @@ from app.services.auth_service import get_authenticated_admin, require_roles
 from app.services.blog_images import (
     MAX_IMAGE_BYTES, MAX_REQUEST_BYTES, image_data_uri, validate_image_reference,
 )
+from app.services.notification_service import deliver_push_notifications, queue_blog_notifications
 
 
 blog_bp = Blueprint('blog', __name__)
@@ -131,8 +132,10 @@ def teacher_posts():
     if request.method == 'POST':
         data = _request_payload()
         post = BlogPostModel(teacher_id=teacher.id, center_id=teacher.center_id, **data)
+        notifications = queue_blog_notifications(post)
         db.session.add(post)
         _commit()
+        deliver_push_notifications(notifications)
         return jsonify({'post': post.to_dict()}), 201
 
     query = BlogPostModel.query.filter_by(teacher_id=teacher.id)
@@ -159,9 +162,17 @@ def teacher_post(post_id):
     )
     if request.method == 'PUT' and 'imagenes' not in data:
         data['imagenes'] = []
+    previous_course = post.curso
     for key, value in data.items():
         setattr(post, key, value)
+    notifications = []
+    if post.curso != previous_course:
+        with db.session.no_autoflush:
+            for notification in list(post.notifications):
+                db.session.delete(notification)
+        notifications = queue_blog_notifications(post)
     _commit()
+    deliver_push_notifications(notifications)
     return jsonify({'post': post.to_dict()}), 200
 
 

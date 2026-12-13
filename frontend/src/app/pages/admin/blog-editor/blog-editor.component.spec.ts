@@ -5,6 +5,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { BlogPost, BlogService } from '../../../services/blog.service';
 import { BlogEditorComponent } from './blog-editor.component';
+import { ConfirmationService } from '../../../shared/confirmation.service';
 
 describe('BlogEditorComponent', () => {
   let fixture: ComponentFixture<BlogEditorComponent>;
@@ -67,14 +68,28 @@ describe('BlogEditorComponent', () => {
     expect(component.draft.titulo).toBe('Título');
   });
 
-  it('edits and deletes only through the teacher endpoints', () => {
+  it('edits and deletes only after the teacher confirms', async () => {
     component.edit(post);
     component.draft.titulo = 'Actualizado';
     component.save();
     expect(blog.updatePost).toHaveBeenCalledWith(1, jasmine.objectContaining({ titulo: 'Actualizado' }), []);
-    spyOn(window, 'confirm').and.returnValue(true);
-    component.delete(post);
+    const confirmations = TestBed.inject(ConfirmationService);
+    const cancelled = component.delete(post);
+    confirmations.answer(false);
+    await cancelled;
+    expect(blog.deletePost).not.toHaveBeenCalled();
+    const confirmed = component.delete(post);
+    confirmations.answer(true);
+    await confirmed;
     expect(blog.deletePost).toHaveBeenCalledOnceWith(1);
+  });
+
+  it('does not delete if the teacher changes while confirmation is open', async () => {
+    const pending = component.delete(post);
+    session.set('teacher-2');
+    TestBed.inject(ConfirmationService).answer(true);
+    await pending;
+    expect(blog.deletePost).not.toHaveBeenCalled();
   });
 
   it('discards a previous teacher response when the session changes', () => {

@@ -16,6 +16,7 @@ import { getAvatarImagePath } from '../../shared/avatar-assets';
 import { getInventoryItems } from '../../shared/inventory-items';
 import { InventoryListComponent } from '../../shared/inventory-list.component';
 import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
+import { FeedbackModalComponent } from '../../shared/feedback-modal.component';
 
 interface EnergyDisplay {
   type: EnergyType;
@@ -27,11 +28,13 @@ interface EnergyDisplay {
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective, InventoryListComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective, InventoryListComponent, FeedbackModalComponent],
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.scss']
 })
 export class ProfileComponent implements OnInit {
+  showLogoutConfirmation = false;
+  private logoutSession: string | null = null;
   readonly student = signal<Student | null>(null);
   readonly studentGrumpis = signal<StudentGrumpi[]>([]);
   readonly isLoading = signal(false);
@@ -151,6 +154,19 @@ export class ProfileComponent implements OnInit {
   logOut(): void {
     this.authService.logout();
     this.router.navigate(['/login']);
+  }
+
+  confirmLogout(): void {
+    this.logoutSession = this.authService.studentSessionKey();
+    this.showLogoutConfirmation = true;
+  }
+
+  finishLogout(accepted: boolean): void {
+    this.showLogoutConfirmation = false;
+    if (accepted && this.logoutSession && this.logoutSession === this.authService.studentSessionKey()) {
+      this.logOut();
+    }
+    this.logoutSession = null;
   }
 
   disableRightClick(event: MouseEvent): void {

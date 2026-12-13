@@ -11,6 +11,12 @@
   "BACK": "Atrás",
   "SELECTION": "Seleccionar",
   "CANCEL": "Cancelar",
+  "FEEDBACK": {
+    "ERROR": "Ha ocurrido un error",
+    "WARNING": "Atención",
+    "SUCCESS": "¡Listo!",
+    "SHOW": "Ver aviso"
+  },
   "CAREFULL": "¡Cuidado!",
   "MODAL": {
     "CLOSE_SESSION": "Si continúas vas a salir de la aplicación y se cerrará la sesión.",
@@ -382,9 +388,23 @@
   },
   "SETTINGS": {
     "TITLE": "Ajustes",
-    "SOUND": "Sonido",
     "NOTIFICATIONS": "Notificaciones",
     "DARK_MODE": "Modo oscuro",
+    "NOTIFICATION_LOAD_ERROR": "No se pudo cargar tu preferencia de notificaciones.",
+    "NOTIFICATION_SAVE_ERROR": "No se pudo guardar tu preferencia. Inténtalo de nuevo.",
+    "PUSH_ENABLED": "Los avisos push están activados en este dispositivo.",
+    "PUSH_UNSUPPORTED": "Los avisos en la aplicación están activados. Este navegador no admite notificaciones push o necesita instalar la app.",
+    "PUSH_DENIED": "Los avisos en la aplicación están activados. Para recibir avisos push, permite las notificaciones en el navegador.",
+    "PUSH_ERROR": "Los avisos en la aplicación están activados, pero no se pudo activar push en este dispositivo.",
+    "PUSH_REMOVE_ERROR": "Las notificaciones están desactivadas, pero no se pudo eliminar la suscripción de este dispositivo.",
+    "PUSH_RETRY": "Activar avisos push en este dispositivo",
+    "UPDATE_TITLE": "Actualización de la aplicación",
+    "UPDATE_CHECKING": "Buscando una nueva versión…",
+    "UPDATE_ERROR": "No se pudo comprobar la versión. Inténtalo de nuevo.",
+    "UPDATE_CURRENT": "Tienes la versión más reciente.",
+    "UPDATE_AVAILABLE": "Hay una nueva versión con estas mejoras:",
+    "UPDATE_NOW": "Actualizar",
+    "UPDATE_CHECK": "Buscar actualizaciones",
     "AVATAR_TITLE": "Elige tu avatar",
     "AVATAR_HINT": "Pulsa en tu favorito para guardarlo.",
     "AVATAR_OPTION": "Avatar {{ number }}",
@@ -414,6 +434,12 @@
     "IDEA_BY": "Idea de",
     "CREATED_BY": "Creado por",
     "START_DATE": "Fecha de inicio"
+  },
+  "NOTICES": {
+    "LOADING": "Cargando avisos…",
+    "ERROR": "No se pudieron cargar o actualizar los avisos.",
+    "EMPTY": "Todavía no tienes avisos.",
+    "MORE": "Ver más"
   },
   "Agua": "Agua",
   "Fuego": "Fuego",

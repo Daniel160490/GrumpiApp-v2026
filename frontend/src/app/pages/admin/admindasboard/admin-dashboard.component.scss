@@ -5,6 +5,8 @@
 
   .admin-sidebar {
     width: 260px;
+    flex: 0 0 260px;
+    box-sizing: border-box;
     background: #1e293b;
     color: white;
     padding: 30px 20px;
@@ -30,12 +32,58 @@
   }
 
   .admin-content {
-    flex: 1; 
+    flex: 1;
+    min-width: 0;
     padding: 40px; 
     background: #f1f5f9;
     display: flex;      
     flex-direction: column; 
     align-items: center;
+  }
+}
+
+.mobile-header { display: none; }
+
+@media (max-width: 1024px) {
+  .admin-layout {
+    flex-direction: column;
+
+    .admin-sidebar {
+      display: none;
+      width: 100%;
+      flex: none;
+      padding: 16px;
+      gap: 6px;
+      &.is-open { display: flex; }
+      h2 { display: none; }
+    }
+
+    .admin-content { padding: 16px; align-items: stretch; }
+  }
+
+  .mobile-header {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #1e293b;
+    color: white;
+  }
+
+  .menu-toggle {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid #94a3b8;
+    border-radius: 12px;
+    background: #334155;
+    color: white;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
   }
 }
 

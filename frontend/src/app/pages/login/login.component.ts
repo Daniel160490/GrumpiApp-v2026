@@ -9,6 +9,7 @@ import { AuthService, LoginStudent } from '../../services/auth.service';
 import { Center } from '../../models/center/center.model';
 import { CenterService } from '../../services/center.service';
 import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
+import { FeedbackModalComponent } from '../../shared/feedback-modal.component';
 import { Subject, Subscription, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 
 interface Curso {
@@ -19,7 +20,7 @@ interface Curso {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, ImageFallbackDirective],
+  imports: [CommonModule, FormsModule, TranslateModule, ImageFallbackDirective, FeedbackModalComponent],
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss']
 })

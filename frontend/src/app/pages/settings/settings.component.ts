@@ -6,13 +6,17 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../services/auth.service';
 import { InstallService } from '../../services/install.service';
 import { StudentService } from '../../services/student.service';
+import { NotificationService } from '../../services/notification.service';
+import { ThemeService } from '../../services/theme.service';
+import { UpdateService } from '../../services/update.service';
 import { AVATARS } from '../../shared/avatar-assets';
 import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
+import { FeedbackModalComponent } from '../../shared/feedback-modal.component';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective],
+  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective, FeedbackModalComponent],
   templateUrl: './settings.component.html',
   styleUrls: ['./settings.component.scss']
 })
@@ -23,7 +27,6 @@ export class SettingsComponent {
   readonly avatarSaving = signal(false);
   readonly avatarError = signal<string | null>(null);
   selectedLanguage: 'es' | 'en' = 'es';
-  settings = { soundEnabled: true, notificationsEnabled: false, darkMode: false };
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(
@@ -31,9 +34,13 @@ export class SettingsComponent {
     private readonly auth: AuthService,
     private readonly students: StudentService,
     readonly installService: InstallService,
+    readonly notifications: NotificationService,
+    readonly theme: ThemeService,
+    readonly updates: UpdateService,
     private readonly router: Router
   ) {
     this.selectedLanguage = this.translate.currentLang === 'en' ? 'en' : 'es';
+    void this.updates.check();
     effect(() => {
       const session = this.auth.studentSessionKey();
       this.selectedAvatar.set(null);
@@ -88,10 +95,6 @@ export class SettingsComponent {
     this.selectedLanguage = language;
     localStorage.setItem('language', language);
     this.translate.use(language);
-  }
-
-  toggleSetting(key: keyof typeof this.settings): void {
-    this.settings[key] = !this.settings[key];
   }
 
   logOut(): void {

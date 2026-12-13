@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   AdminStudentWrite,
+  Encargado,
   ENERGY_TYPES,
   EnergyInventory,
   EnergyType,
@@ -18,6 +19,8 @@ import { AuthService } from '../../../services/auth.service';
 import { StudentService } from '../../../services/student.service';
 import { getGrumpiImagePath } from '../../../shared/image-assets';
 import { ImageFallbackDirective } from '../../../shared/image-fallback.directive';
+import { FeedbackModalComponent } from '../../../shared/feedback-modal.component';
+import { ConfirmationService } from '../../../shared/confirmation.service';
 
 interface StudentDraft extends Student {
   originalCurso: number;
@@ -27,11 +30,12 @@ interface StudentDraft extends Student {
   energyAdjustmentDraft: number;
   energyAdjustmentType: EnergyType;
   inventoryJsonDraft: string;
+  encargadoTipoDraft: string;
 }
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, ImageFallbackDirective],
+  imports: [CommonModule, FormsModule, TranslateModule, ImageFallbackDirective, FeedbackModalComponent],
   templateUrl: './student-management.component.html',
   styleUrls: ['./student-management.component.scss']
 })
@@ -64,6 +68,11 @@ export class StudentManagementComponent implements OnDestroy {
   readonly objectCatalogError = signal<string | null>(null);
   readonly selectedObjectIds = signal<Record<number, string[]>>({});
   readonly assigningObjectsId = signal<number | null>(null);
+  readonly encargados = signal<Encargado[]>([]);
+  readonly encargadosLoading = signal(false);
+  readonly encargadosError = signal<string | null>(null);
+  readonly savingEncargadoId = signal<number | null>(null);
+  readonly encargadoSaveError = signal<{ studentId: number; message: string } | null>(null);
 
   readonly catalogGrumpis = signal<Grumpi[]>([]);
   readonly catalogLoading = signal(false);
@@ -80,12 +89,16 @@ export class StudentManagementComponent implements OnDestroy {
   private studentLoadGeneration = 0;
   private successTimer?: ReturnType<typeof setTimeout>;
   private personalLinkTimer?: ReturnType<typeof setTimeout>;
+  private destroyed = false;
+  private confirmingDelete = false;
+  private confirmingRemoval = false;
 
   constructor(
     private readonly studentService: StudentService,
     private readonly grumpiService: GrumpiService,
     private readonly authService: AuthService,
-    private readonly translate: TranslateService
+    private readonly translate: TranslateService,
+    private readonly confirmations: ConfirmationService
   ) {
     effect(() => {
       const sessionKey = this.authService.staffSessionKey();
@@ -99,11 +112,13 @@ export class StudentManagementComponent implements OnDestroy {
         this.loadStudents();
         this.loadGrumpiCatalog();
         this.loadObjectCatalog();
+        this.loadEncargados();
       }
     }, { allowSignalWrites: true });
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.clearConfirmationTimers();
   }
 
@@ -149,6 +164,73 @@ export class StudentManagementComponent implements OnDestroy {
 
   getEnergyIconPath(energy: EnergyType): string {
     return `assets/iconEnergies/${energy}2.0.PNG`;
+  }
+
+  loadEncargados(): void {
+    const sessionKey = this.authService.staffSessionKey();
+    this.encargadosLoading.set(true);
+    this.encargadosError.set(null);
+    this.studentService.getEncargados().subscribe({
+      next: roles => {
+        if (sessionKey !== this.authService.staffSessionKey()) return;
+        this.encargados.set(roles);
+        this.encargadosLoading.set(false);
+      },
+      error: () => {
+        if (sessionKey !== this.authService.staffSessionKey()) return;
+        this.encargadosError.set('No se pudieron cargar los encargos. Inténtalo de nuevo.');
+        this.encargadosLoading.set(false);
+      }
+    });
+  }
+
+  selectedEncargado(student: StudentDraft): Encargado | undefined {
+    return this.encargados().find(role => role.tipo === student.encargadoTipoDraft);
+  }
+
+  isEncargadoBlocked(studentId: number): boolean {
+    return this.savingEncargadoId() !== null
+      || this.savingId() === studentId
+      || this.adjustingId() === studentId
+      || this.savingInventoryId() === studentId
+      || this.assigningObjectsId() === studentId
+      || this.deletingId() === studentId;
+  }
+
+  saveEncargado(student: StudentDraft): void {
+    if (this.isEncargadoBlocked(student.id)) return;
+    const sessionKey = this.authService.staffSessionKey();
+    const tipo = student.encargadoTipoDraft || null;
+    if (tipo !== null && !this.encargados().some(role => role.tipo === tipo)) {
+      this.encargadoSaveError.set({ studentId: student.id, message: 'Selecciona un encargo válido.' });
+      return;
+    }
+    this.savingEncargadoId.set(student.id);
+    this.encargadoSaveError.set(null);
+    this.studentService.assignStudentEncargado(student.id, tipo).subscribe({
+      next: response => {
+        if (sessionKey !== this.authService.staffSessionKey()) return;
+        this.students.update(students => students.map(current => current.id === student.id
+          ? {
+              ...current,
+              rol_encargado: response.student.rol_encargado,
+              encargado: response.student.encargado,
+              encargadoTipoDraft: response.student.encargado?.tipo ?? ''
+            }
+          : current));
+        this.savingEncargadoId.set(null);
+        this.showSuccess('Encargo guardado.');
+        this.successStudentName.set(student.nombre);
+      },
+      error: error => {
+        if (sessionKey !== this.authService.staffSessionKey()) return;
+        this.encargadoSaveError.set({
+          studentId: student.id,
+          message: this.getErrorMessage(error, 'No se pudo guardar el encargo. Inténtalo de nuevo.')
+        });
+        this.savingEncargadoId.set(null);
+      }
+    });
   }
 
   toggleCreateForm(): void {
@@ -243,13 +325,17 @@ export class StudentManagementComponent implements OnDestroy {
     });
   }
 
-  deleteStudent(student: StudentDraft): void {
+  async deleteStudent(student: StudentDraft): Promise<void> {
+    if (this.deletingId() !== null || this.confirmingDelete) return;
+    const session = this.authService.staffSessionKey();
     const confirmation = this.translate.instant('ADMIN_STUDENTS.CONFIRM_DELETE', {
       name: student.nombre
     });
-    if (this.deletingId() !== null || !window.confirm(confirmation)) {
-      return;
-    }
+    this.confirmingDelete = true;
+    const accepted = await this.confirmations.confirm(confirmation);
+    this.confirmingDelete = false;
+    if (!accepted || this.destroyed || !session || session !== this.authService.staffSessionKey() ||
+        this.deletingId() !== null) return;
 
     this.deletingId.set(student.id);
     this.errorMessage.set(null);
@@ -528,14 +614,18 @@ export class StudentManagementComponent implements OnDestroy {
     });
   }
 
-  removeGrumpi(student: StudentDraft, grumpi: StudentGrumpi): void {
+  async removeGrumpi(student: StudentDraft, grumpi: StudentGrumpi): Promise<void> {
+    if (this.removingGrumpiId() !== null || this.confirmingRemoval) return;
+    const session = this.authService.staffSessionKey();
     const confirmation = this.translate.instant('ADMIN_STUDENTS.CONFIRM_REMOVE_GRUMPI', {
       name: grumpi.nombre,
       student: student.nombre
     });
-    if (this.removingGrumpiId() !== null || !window.confirm(confirmation)) {
-      return;
-    }
+    this.confirmingRemoval = true;
+    const accepted = await this.confirmations.confirm(confirmation);
+    this.confirmingRemoval = false;
+    if (!accepted || this.destroyed || !session || session !== this.authService.staffSessionKey() ||
+        this.removingGrumpiId() !== null) return;
 
     this.removingGrumpiId.set(grumpi.id);
     this.grumpisError.set(null);
@@ -649,6 +739,11 @@ export class StudentManagementComponent implements OnDestroy {
     this.objectCatalogError.set(null);
     this.selectedObjectIds.set({});
     this.assigningObjectsId.set(null);
+    this.encargados.set([]);
+    this.encargadosLoading.set(false);
+    this.encargadosError.set(null);
+    this.savingEncargadoId.set(null);
+    this.encargadoSaveError.set(null);
   }
 
   private showSuccess(message: string): void {
@@ -746,7 +841,8 @@ export class StudentManagementComponent implements OnDestroy {
       currencyAdjustmentDraft: 1,
       energyAdjustmentDraft: 1,
       energyAdjustmentType: this.energyTypes[0],
-      inventoryJsonDraft: JSON.stringify(student.objetos, null, 2)
+      inventoryJsonDraft: JSON.stringify(student.objetos, null, 2),
+      encargadoTipoDraft: student.encargado?.tipo ?? ''
     };
   }
 

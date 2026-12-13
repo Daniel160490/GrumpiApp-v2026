@@ -7,13 +7,14 @@ import { ItemTienda } from '../../models/itemTienda/itemTienda.model';
 import { ShopService } from '../../services/shop.service';
 import { getObjectImagePath } from '../../shared/image-assets';
 import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
+import { FeedbackModalComponent } from '../../shared/feedback-modal.component';
 
 type ShopCategory = ItemTienda['category'] | 'todos';
 
 @Component({
   selector: 'app-grumpi-shop',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective],
+  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective, FeedbackModalComponent],
   templateUrl: './grumpi-shop.component.html',
   styleUrls: ['./grumpi-shop.component.scss']
 })

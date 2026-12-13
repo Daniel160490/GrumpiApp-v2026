@@ -10,10 +10,8 @@
     <p>{{ 'SETTINGS.AVATAR_HINT' | translate }}</p>
     <p *ngIf="avatarLoading()" role="status">{{ 'SETTINGS.AVATAR_LOADING' | translate }}</p>
     <p *ngIf="avatarSaving()" role="status">{{ 'SETTINGS.AVATAR_SAVING' | translate }}</p>
-    <div *ngIf="avatarError() as error" class="error" role="alert">
-      {{ error | translate }}
-      <button *ngIf="error === 'SETTINGS.AVATAR_LOAD_ERROR'" type="button" (click)="loadAvatar()">{{ 'BLOG.RETRY' | translate }}</button>
-    </div>
+    <app-feedback-modal *ngIf="avatarError() as error" [message]="error | translate"
+                        [retryable]="error === 'SETTINGS.AVATAR_LOAD_ERROR'" (retry)="loadAvatar()" />
     <div class="avatars" role="group" [attr.aria-label]="'SETTINGS.AVATAR_TITLE' | translate">
       <button *ngFor="let avatar of avatars" type="button" class="avatar-choice"
               [class.selected]="selectedAvatar() === avatar.id" [attr.aria-pressed]="selectedAvatar() === avatar.id"
@@ -38,23 +36,40 @@
       </div>
     </div>
     <div class="setting-item">
-      <h2>🔊 {{ 'SETTINGS.SOUND' | translate }}</h2>
-      <button type="button" class="toggle-btn" [class.active]="settings.soundEnabled"
-              [attr.aria-label]="'SETTINGS.SOUND' | translate" [attr.aria-pressed]="settings.soundEnabled"
-              (click)="toggleSetting('soundEnabled')"></button>
-    </div>
-    <div class="setting-item">
       <h2>🔔 {{ 'SETTINGS.NOTIFICATIONS' | translate }}</h2>
-      <button type="button" class="toggle-btn" [class.active]="settings.notificationsEnabled"
-              [attr.aria-label]="'SETTINGS.NOTIFICATIONS' | translate" [attr.aria-pressed]="settings.notificationsEnabled"
-              (click)="toggleSetting('notificationsEnabled')"></button>
+      <button type="button" class="toggle-btn" [class.active]="notifications.enabled()"
+              [attr.aria-label]="'SETTINGS.NOTIFICATIONS' | translate" [attr.aria-pressed]="notifications.enabled()"
+              [disabled]="notifications.busy() || notifications.enabled() === null"
+              (click)="notifications.setEnabled(!notifications.enabled())"></button>
     </div>
+    <app-feedback-modal *ngIf="notifications.error() as error" [message]="error | translate"
+                        [retryable]="notifications.enabled() === null" (retry)="notifications.loadPreference()" />
+    <app-feedback-modal *ngIf="notifications.pushMessage() as message" [message]="message | translate"
+                        [type]="message === 'SETTINGS.PUSH_ENABLED' ? 'success' : 'warning'"
+                        (closed)="message === 'SETTINGS.PUSH_ENABLED' && notifications.pushMessage.set(null)" />
+    <button *ngIf="notifications.enabled() && notifications.pushMessage() !== 'SETTINGS.PUSH_ENABLED'"
+            type="button" class="install-btn" [disabled]="notifications.busy()"
+            (click)="notifications.setEnabled(true)">{{ 'SETTINGS.PUSH_RETRY' | translate }}</button>
     <div class="setting-item">
       <h2>🌙 {{ 'SETTINGS.DARK_MODE' | translate }}</h2>
-      <button type="button" class="toggle-btn" [class.active]="settings.darkMode"
-              [attr.aria-label]="'SETTINGS.DARK_MODE' | translate" [attr.aria-pressed]="settings.darkMode"
-              (click)="toggleSetting('darkMode')"></button>
+      <button type="button" class="toggle-btn" [class.active]="theme.dark()"
+              [attr.aria-label]="'SETTINGS.DARK_MODE' | translate" [attr.aria-pressed]="theme.dark()"
+              (click)="theme.toggle()"></button>
     </div>
+  </section>
+
+  <section class="settings-card update-card">
+    <h2>{{ 'SETTINGS.UPDATE_TITLE' | translate }}</h2>
+    <p *ngIf="updates.checking()" role="status">{{ 'SETTINGS.UPDATE_CHECKING' | translate }}</p>
+    <app-feedback-modal *ngIf="updates.error()" [message]="'SETTINGS.UPDATE_ERROR' | translate"
+                        [retryable]="true" (retry)="updates.check()" />
+    <p *ngIf="updates.checked() && !updates.available() && !updates.error()">{{ 'SETTINGS.UPDATE_CURRENT' | translate }}</p>
+    <ng-container *ngIf="updates.available() && updates.notes() as notes">
+      <p>{{ 'SETTINGS.UPDATE_AVAILABLE' | translate }}</p>
+      <ul><li *ngFor="let note of notes[selectedLanguage]">{{ note }}</li></ul>
+      <button type="button" class="install-btn" (click)="updates.reload()">{{ 'SETTINGS.UPDATE_NOW' | translate }}</button>
+    </ng-container>
+    <button type="button" class="check-btn" [disabled]="updates.checking()" (click)="updates.check()">{{ 'SETTINGS.UPDATE_CHECK' | translate }}</button>
   </section>
 
   <section class="settings-card install-card">
@@ -63,7 +78,7 @@
     <button *ngIf="!installService.installed() && installService.available()" type="button" class="install-btn"
             (click)="installService.install()">{{ 'SETTINGS.INSTALL_BUTTON' | translate }}</button>
     <p *ngIf="!installService.installed() && !installService.available()">{{ 'SETTINGS.INSTALL_MANUAL' | translate }}</p>
-    <p *ngIf="installService.error()" class="error" role="alert">{{ 'SETTINGS.INSTALL_ERROR' | translate }}</p>
+    <app-feedback-modal *ngIf="installService.error()" [message]="'SETTINGS.INSTALL_ERROR' | translate" />
     <p>{{ 'SETTINGS.INSTALL_ONLINE' | translate }}</p>
     <h3>{{ 'SETTINGS.ANDROID_TITLE' | translate }}</h3>
     <ol><li>{{ 'SETTINGS.ANDROID_1' | translate }}</li><li>{{ 'SETTINGS.ANDROID_2' | translate }}</li><li>{{ 'SETTINGS.ANDROID_3' | translate }}</li></ol>

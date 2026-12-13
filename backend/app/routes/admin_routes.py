@@ -16,10 +16,15 @@ from app.services.auth_service import (
 from app.services.pin_crypto import encrypt_pin
 from app.services.student_service import (
     adjust_student_balances,
+    apply_student_changes,
     assign_grumpi,
     evolve_grumpi,
     hash_pin,
     normalize_student_payload,
+)
+from app.services.encargados import ENCARGADOS, validate_encargado_type
+from app.services.notification_service import (
+    deliver_push_notifications, queue_notification, queue_student_changes, snapshot_student,
 )
 
 
@@ -127,12 +132,14 @@ def replace_student(student_id):
                 'center_id no corresponde a un centro existente.',
             )
         changes['center_id'] = center_id
-    for field, value in changes.items():
-        setattr(student, field, value)
+    previous = snapshot_student(student)
+    apply_student_changes(student, changes)
+    notifications = queue_student_changes(student, previous)
 
     error = _commit_or_error('No se pudieron guardar los cambios del alumno.')
     if error:
         return error.to_response()
+    deliver_push_notifications(notifications)
     return jsonify({'student': student.to_admin_dict()}), 200
 
 
@@ -167,12 +174,39 @@ def patch_student(student_id):
             energy_type: merged_energies.get(energy_type, 0)
             for energy_type in ENERGY_TYPES
         }
-    for field, value in changes.items():
-        setattr(student, field, value)
+    previous = snapshot_student(student)
+    apply_student_changes(student, changes)
+    notifications = queue_student_changes(student, previous)
 
     error = _commit_or_error('No se pudieron guardar los cambios del alumno.')
     if error:
         return error.to_response()
+    deliver_push_notifications(notifications)
+    return jsonify({'student': student.to_admin_dict()}), 200
+
+
+@admin_bp.route('/encargados', methods=['GET'], strict_slashes=False)
+@require_roles('profesor', 'admin')
+def list_encargados():
+    return jsonify({'encargados': list(ENCARGADOS)}), 200
+
+
+@admin_bp.route('/students/<int:student_id>/encargado', methods=['PUT'])
+@require_roles('profesor', 'admin')
+def assign_encargado(student_id):
+    student = get_managed_student(student_id)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or set(data) != {'tipo'}:
+        raise APIError(400, 'VALIDATION_ERROR', 'El cuerpo debe incluir únicamente tipo.')
+    tipo = validate_encargado_type(data['tipo'])
+    previous = snapshot_student(student)
+    student.encargado_tipo = tipo
+    student.rol_encargado = tipo is not None
+    notifications = queue_student_changes(student, previous)
+    error = _commit_or_error('No se pudo asignar el encargado.')
+    if error:
+        return error.to_response()
+    deliver_push_notifications(notifications)
     return jsonify({'student': student.to_admin_dict()}), 200
 
 
@@ -287,12 +321,14 @@ def assign_student_grumpi(student_id):
             'El cuerpo debe incluir únicamente n_grumpidex.',
         )
 
-    get_managed_student(student_id)
+    student = get_managed_student(student_id)
     grumpi = assign_grumpi(student_id, data['n_grumpidex'])
     db.session.add(grumpi)
+    notification = queue_notification(student, 'grumpi')
     error = _commit_or_error('El alumno ya tiene esta especie asignada.')
     if error:
         return error.to_response()
+    deliver_push_notifications([notification])
     return jsonify({'grumpi': grumpi.to_dict()}), 201
 
 
@@ -310,15 +346,18 @@ def evolve_student_grumpi(student_id, student_grumpi_id):
             'El cuerpo debe incluir únicamente target_n_grumpidex.',
         )
 
-    get_managed_student(student_id)
+    student = get_managed_student(student_id)
     grumpi = evolve_grumpi(
         student_id,
         student_grumpi_id,
         data['target_n_grumpidex'],
     )
+    db.session.add(grumpi)
+    notification = queue_notification(student, 'grumpi')
     error = _commit_or_error('No se pudo evolucionar el Grumpi.')
     if error:
         return error.to_response()
+    deliver_push_notifications([notification])
     return jsonify({'grumpi': grumpi.to_dict()}), 200
 
 
@@ -359,10 +398,13 @@ def assign_student_objects(student_id):
 
     student = get_managed_student(student_id)
     from app.services.shop_service import assign_objects_to_student
+    previous = snapshot_student(student)
     assign_objects_to_student(student, data['item_ids'])
+    notifications = queue_student_changes(student, previous)
     error = _commit_or_error('No se pudieron asignar los objetos.')
     if error:
         return error.to_response()
+    deliver_push_notifications(notifications)
     return jsonify({'student': student.to_admin_dict()}), 200
 
 

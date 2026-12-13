@@ -77,6 +77,21 @@
     box-shadow: var(--shadow-hover);
   }
 
+  .grumpi-card.is-owned {
+    background: linear-gradient(160deg, #fffbea, #fff 65%);
+    box-shadow: inset 0 0 0 3px #f4bf35, 0 8px 20px rgba(180, 122, 18, .2);
+  }
+  .owned-badge {
+    align-self: flex-end;
+    margin: -5px -5px 0 0;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: #fef08a;
+    color: #713f12;
+    font-size: .68rem;
+    font-weight: 700;
+  }
+
   .card-number {
     position: absolute; top: 10px; left: 10px;
     font-size: 0.8rem; font-weight: 700; color: var(--text-muted);

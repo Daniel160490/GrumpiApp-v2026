@@ -3,17 +3,15 @@
     <button class="pill-btn btn-back" routerLink="/menu">
       ◀ {{ "BACK" | translate }}
     </button>
-    <button class="pill-btn btn-logout" data-bs-toggle="modal" data-bs-target="#modalLogout">
+    <button class="pill-btn btn-logout" type="button" (click)="confirmLogout()">
       {{ "LOGOUT" | translate }} ➔
     </button>
   </nav>
 
   <p *ngIf="isLoading()" class="profile-state" role="status">Cargando tu perfil…</p>
-  <div *ngIf="errorMessage() as error" class="profile-error" role="alert">
-    <p>{{ error }}</p>
-    <button *ngIf="canRetry()" class="pill-btn" type="button" (click)="loadStudent()">Reintentar</button>
-    <button *ngIf="!canRetry()" class="pill-btn" type="button" routerLink="/login">Ir al inicio de sesión</button>
-  </div>
+  <app-feedback-modal *ngIf="errorMessage() as error" [message]="error" [retryable]="true"
+                      [retryLabel]="canRetry() ? 'BLOG.RETRY' : 'ADMIN_LOGIN.STUDENT_ACCESS'"
+                      (retry)="canRetry() ? loadStudent() : logOut()" />
 
   <ng-container *ngIf="student() as currentStudent">
     <section class="identity-card">
@@ -25,13 +23,21 @@
     </section>
 
     <section *ngIf="currentStudent.rol_encargado" class="encargado-card">
-      <div class="encargado-header">
+      <div *ngIf="currentStudent.encargado as encargado; else legacyEncargado" class="encargado-header">
+        <img class="role-image" [src]="encargado.imagen" [alt]="encargado.nombre" appImageFallback>
+        <div class="role-info">
+          <p class="role-label">Tu encargo en el aula</p>
+          <h3>{{ encargado.nombre }}</h3>
+          <p class="role-description">{{ encargado.descripcion }}</p>
+        </div>
+      </div>
+      <ng-template #legacyEncargado><div class="encargado-header">
         <span class="role-icon">⭐</span>
         <div class="role-info">
           <h3>Encargado de la semana</h3>
-          <p class="role-label">Tu responsabilidad está activa</p>
+          <p class="role-label">Tu profesor aún no ha elegido el tipo de encargo.</p>
         </div>
-      </div>
+      </div></ng-template>
     </section>
 
     <section *ngIf="!currentStudent.rol_encargado" class="no-encargo-card">
@@ -60,10 +66,8 @@
     <section class="collection-card">
       <h2 class="collection-title">👾 Mis Grumpis ({{ studentGrumpis().length }})</h2>
       <p *ngIf="isLoadingGrumpis()" class="profile-state" role="status">Cargando tu colección…</p>
-      <div *ngIf="grumpisError() as error" class="profile-error" role="alert">
-        <p>{{ error }}</p>
-        <button class="pill-btn" type="button" (click)="loadStudentGrumpis(currentStudent.id)">Reintentar</button>
-      </div>
+      <app-feedback-modal *ngIf="grumpisError() as error" [message]="error" [retryable]="true"
+                          (retry)="loadStudentGrumpis(currentStudent.id)" />
       <p *ngIf="!isLoadingGrumpis() && !grumpisError() && studentGrumpis().length === 0" class="empty-msg">
         Aún no tienes Grumpis asignados.
       </p>
@@ -123,17 +127,5 @@
   </div>
 </div>
 
-<div class="modal fade" id="modalLogout" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content custom-modal text-center">
-      <div class="modal-body p-5">
-        <h3 class="mb-3">¿Te marchas?</h3>
-        <p class="text-muted mb-4">{{ "MODAL.CLOSE_SESSION" | translate }}</p>
-        <div class="d-flex gap-3 justify-content-center">
-          <button class="pill-btn btn-back" data-bs-dismiss="modal">Cancelar</button>
-          <button class="pill-btn btn-logout" data-bs-dismiss="modal" (click)="logOut()">Salir</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+<app-feedback-modal *ngIf="showLogoutConfirmation" type="warning" [confirmation]="true"
+                    [message]="'MODAL.CLOSE_SESSION' | translate" (decision)="finishLogout($event)" />

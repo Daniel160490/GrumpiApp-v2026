@@ -18,19 +18,20 @@
   </div>
 
   <p *ngIf="isLoading()" class="status-message" role="status">Cargando la Grumpidex…</p>
-  <div *ngIf="errorMessage() as error" class="error-state" role="alert">
-    <p>{{ error }}</p>
-    <button class="pill-btn" type="button" (click)="cargarGrumpis()">Reintentar</button>
-  </div>
+  <app-feedback-modal *ngIf="errorMessage() as error" [message]="error" [retryable]="true" (retry)="cargarGrumpis()" />
+  <p *ngIf="collectionLoading()" class="status-message" role="status">Comprobando tus Grumpis conseguidos…</p>
+  <app-feedback-modal *ngIf="collectionError() as error" [message]="error" [retryable]="true" (retry)="cargarColeccion()" />
 
   <section *ngIf="!isLoading() && !errorMessage()" class="grumpidex-grid">
     <button
       class="grumpi-card" 
+      [class.is-owned]="ownedSpecies().has(grumpi.n_grumpidex)"
       type="button"
       *ngFor="let grumpi of filteredGrumpis()"
       (click)="abrirFicha(grumpi)"
     >
       <div class="card-number">#{{ grumpi.n_grumpidex }}</div>
+      <span *ngIf="ownedSpecies().has(grumpi.n_grumpidex)" class="owned-badge">⭐ Conseguido</span>
       <div class="card-image-wrapper">
         <img [src]="getCatalogImagePath(grumpi)" [alt]="grumpi.nombre" appImageFallback (contextmenu)="disableRightClick($event)" />
       </div>

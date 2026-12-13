@@ -5,14 +5,16 @@ import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { StudentService } from '../../services/student.service';
 import { BlogService } from '../../services/blog.service';
+import { NotificationService, StudentNotification } from '../../services/notification.service';
 import { interval } from 'rxjs';
 import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
 import { TranslateModule } from '@ngx-translate/core';
+import { FeedbackModalComponent } from '../../shared/feedback-modal.component';
 
 @Component({
   selector: 'app-student-menu',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective],
+  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective, FeedbackModalComponent],
   templateUrl: './student-menu.component.html',
   styleUrls: ['./student-menu.component.scss']
 })
@@ -24,23 +26,24 @@ export class StudentMenuComponent implements OnInit {
   errorMessage = signal<string | null>(null);
   blogUnreadCount = signal(0);
   blogError = signal(false);
+  showNotifications = signal(false);
   private checkingBlog = false;
   private checkBlogAgain = false;
   private readonly destroyRef = inject(DestroyRef);
   
   menuOptions = [
-    { title: 'Grumpi Tienda', icon: '🏪', route: '/store', bg: '#ccffdd', border: '#00cc44' },
-    { title: 'Mi Perfil', icon: '🛡️', route: '/profile', bg: '#e6f2ff', border: '#0066cc' },
-    { title: 'Guía / Reglas', icon: '📜', route: '/guia', bg: '#fff0e6', border: '#ff6600' },
-    { title: 'Grumpidex', icon: '📱', route: '/grumpidex', bg: '#ffe6f2', border: '#ff0080' },
-    { title: 'Grumpi Blog', icon: '📰', route: '/blog', bg: '#f3e6ff', border: '#9933ff' },
-    // { title: 'Ajustes', icon: '⚙️', route: '/settings', bg: '#e6f9ff', border: '#33cfff' }
+    { title: 'Grumpi Tienda', icon: 'assets/menu/store.svg', route: '/store', bg: '#ccffdd', border: '#00cc44' },
+    { title: 'Mi Perfil', icon: 'assets/menu/profile.svg', route: '/profile', bg: '#e6f2ff', border: '#0066cc' },
+    { title: 'Guía / Reglas', icon: 'assets/menu/guide.svg', route: '/guia', bg: '#fff0e6', border: '#ff6600' },
+    { title: 'Grumpidex', icon: 'assets/menu/grumpidex.svg', route: '/grumpidex', bg: '#ffe6f2', border: '#ff0080' },
+    { title: 'Grumpi Blog', icon: 'assets/menu/blog.svg', route: '/blog', bg: '#f3e6ff', border: '#9933ff' }
   ];
 
   constructor(
     private readonly authService: AuthService,
     private readonly studentService: StudentService,
     private readonly blogService: BlogService,
+    readonly notifications: NotificationService,
     private readonly router: Router
   ) {
     effect(() => {
@@ -51,6 +54,14 @@ export class StudentMenuComponent implements OnInit {
       this.checkBlogAgain = false;
       if (session) this.checkBlog();
     }, { allowSignalWrites: true });
+  }
+
+  openNotification(notification: StudentNotification): void {
+    this.notifications.markRead(notification);
+    const destinations = ['/blog', '/grumpidex', '/profile', '/profile/bag', '/store', '/menu'];
+    if (destinations.includes(notification.destino)) {
+      void this.router.navigateByUrl(notification.destino);
+    }
   }
 
   ngOnInit(): void {

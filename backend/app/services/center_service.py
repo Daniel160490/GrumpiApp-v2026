@@ -52,6 +52,20 @@ def ensure_center_relations():
         ))
         changed = True
 
+    if 'encargado_tipo' not in table_columns['students']:
+        db.session.execute(db.text(
+            'ALTER TABLE students ADD COLUMN encargado_tipo VARCHAR(40)'
+        ))
+        changed = True
+
+    if 'notifications_enabled' not in table_columns['students']:
+        if_not_exists = 'IF NOT EXISTS ' if db.engine.dialect.name == 'postgresql' else ''
+        db.session.execute(db.text(
+            'ALTER TABLE students ADD COLUMN {}'
+            'notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE'.format(if_not_exists)
+        ))
+        changed = True
+
     for column_name, column_type in (
         ('access_code', 'VARCHAR(12)'),
         ('access_token', 'VARCHAR(64)'),

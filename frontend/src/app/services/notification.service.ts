@@ -1,0 +1,223 @@
+import { HttpClient } from '@angular/common/http';
+import { effect, Injectable, signal } from '@angular/core';
+import { firstValueFrom, Subscription, timer } from 'rxjs';
+import { AuthService } from './auth.service';
+import { API_BASE_URL } from './api-config';
+
+export interface StudentNotification {
+  id: number;
+  tipo: 'blog' | 'grumpi' | 'objeto' | 'encargado';
+  titulo: string;
+  mensaje: string;
+  destino: string;
+  blog_post_id: number | null;
+  created_at: string;
+  leida: boolean;
+}
+
+interface NotificationPage {
+  notifications: StudentNotification[];
+  unread_count: number;
+  next_before_id: number | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class NotificationService {
+  private readonly endpoint = `${API_BASE_URL}/notifications`;
+  private poll?: Subscription;
+  readonly enabled = signal<boolean | null>(null);
+  readonly busy = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly pushMessage = signal<string | null>(null);
+  readonly notifications = signal<StudentNotification[]>([]);
+  readonly unreadCount = signal(0);
+  readonly nextBeforeId = signal<number | null>(null);
+  readonly listError = signal(false);
+  readonly listLoading = signal(false);
+  private generation = 0;
+  private refreshPending = false;
+
+  constructor(private readonly http: HttpClient, private readonly auth: AuthService) {
+    effect(() => {
+      const session = this.auth.studentSessionKey();
+      this.generation++;
+      this.poll?.unsubscribe();
+      this.enabled.set(null);
+      this.busy.set(false);
+      this.error.set(null);
+      this.pushMessage.set(null);
+      this.notifications.set([]);
+      this.unreadCount.set(0);
+      this.nextBeforeId.set(null);
+      this.listError.set(false);
+      this.listLoading.set(false);
+      this.refreshPending = false;
+      if (session) {
+        this.loadPreference(session);
+        this.poll = timer(0, 60000).subscribe(() => this.refresh());
+      }
+    }, { allowSignalWrites: true });
+  }
+
+  loadPreference(session = this.auth.studentSessionKey()): void {
+    if (!session) return;
+    this.http.get<{ notifications_enabled: boolean }>(`${this.endpoint}/preferences`).subscribe({
+      next: result => {
+        if (session !== this.auth.studentSessionKey()) return;
+        this.enabled.set(result.notifications_enabled);
+        this.error.set(null);
+      },
+      error: () => {
+        if (session === this.auth.studentSessionKey()) this.error.set('SETTINGS.NOTIFICATION_LOAD_ERROR');
+      }
+    });
+  }
+
+  async setEnabled(enabled: boolean): Promise<void> {
+    const session = this.auth.studentSessionKey();
+    if (!session || this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    this.pushMessage.set(null);
+    let permission: NotificationPermission | 'unsupported' = 'unsupported';
+    try {
+      if (enabled && this.pushSupported()) {
+        try {
+          permission = await Notification.requestPermission();
+        } catch (error) {
+          console.error('No se pudo solicitar el permiso de notificaciones.', error);
+          permission = 'denied';
+        }
+      }
+      if (session !== this.auth.studentSessionKey()) return;
+      const result = await firstValueFrom(this.http.put<{ notifications_enabled: boolean }>(
+        `${this.endpoint}/preferences`, { notifications_enabled: enabled }
+      ));
+      if (session !== this.auth.studentSessionKey()) return;
+      this.enabled.set(result.notifications_enabled);
+      if (enabled) {
+        if (permission === 'granted') {
+          try {
+            await this.registerPush(session);
+            if (session === this.auth.studentSessionKey()) this.pushMessage.set('SETTINGS.PUSH_ENABLED');
+          } catch (error) {
+            console.error('No se pudo activar Web Push.', error);
+            if (session === this.auth.studentSessionKey()) this.pushMessage.set('SETTINGS.PUSH_ERROR');
+          }
+        } else {
+          this.pushMessage.set(permission === 'unsupported' ? 'SETTINGS.PUSH_UNSUPPORTED' : 'SETTINGS.PUSH_DENIED');
+        }
+      } else {
+        try {
+          await this.removePush(session);
+        } catch (error) {
+          console.error('No se pudo retirar la suscripción push.', error);
+          if (session === this.auth.studentSessionKey()) this.pushMessage.set('SETTINGS.PUSH_REMOVE_ERROR');
+        }
+      }
+      if (session === this.auth.studentSessionKey()) this.refresh();
+    } catch (error) {
+      console.error('No se pudo guardar la preferencia de notificaciones.', error);
+      if (session === this.auth.studentSessionKey()) this.error.set('SETTINGS.NOTIFICATION_SAVE_ERROR');
+    } finally {
+      if (session === this.auth.studentSessionKey()) this.busy.set(false);
+    }
+  }
+
+  refresh(): void {
+    if (this.listLoading()) {
+      this.refreshPending = true;
+      return;
+    }
+    this.loadPage(null);
+  }
+
+  loadMore(): void {
+    const cursor = this.nextBeforeId();
+    if (cursor !== null) this.loadPage(cursor);
+  }
+
+  markRead(notification: StudentNotification): void {
+    const session = this.auth.studentSessionKey();
+    if (!session || notification.leida) return;
+    this.http.post(`${this.endpoint}/${notification.id}/read`, {}).subscribe({
+      next: () => { if (session === this.auth.studentSessionKey()) this.refresh(); },
+      error: () => { if (session === this.auth.studentSessionKey()) this.listError.set(true); }
+    });
+  }
+
+  private loadPage(cursor: number | null): void {
+    const session = this.auth.studentSessionKey();
+    if (!session || this.listLoading()) return;
+    const generation = this.generation;
+    this.listLoading.set(true);
+    const params: Record<string, string> = cursor === null ? {} : { before_id: String(cursor) };
+    this.http.get<NotificationPage>(this.endpoint, { params }).subscribe({
+      next: page => {
+        if (generation !== this.generation || session !== this.auth.studentSessionKey()) return;
+        this.notifications.update(current => cursor === null ? page.notifications : [...current, ...page.notifications]);
+        this.unreadCount.set(page.unread_count);
+        this.nextBeforeId.set(page.next_before_id);
+        this.listError.set(false);
+        this.listLoading.set(false);
+        this.flushPendingRefresh();
+      },
+      error: () => {
+        if (generation !== this.generation || session !== this.auth.studentSessionKey()) return;
+        this.listError.set(true);
+        this.listLoading.set(false);
+        this.flushPendingRefresh();
+      }
+    });
+  }
+
+  private flushPendingRefresh(): void {
+    if (this.refreshPending) {
+      this.refreshPending = false;
+      this.refresh();
+    }
+  }
+
+  private pushSupported(): boolean {
+    return window.isSecureContext && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+  }
+
+  private async registerPush(session: string): Promise<void> {
+    const { public_key } = await firstValueFrom(this.http.get<{ public_key: string }>(`${this.endpoint}/push/public-key`));
+    if (session !== this.auth.studentSessionKey()) return;
+    const key = this.decodeKey(public_key);
+    const registration = await navigator.serviceWorker.register(new URL('push-worker.js', document.baseURI).toString());
+    await navigator.serviceWorker.ready;
+    let subscription = await registration.pushManager.getSubscription();
+    if (subscription && !this.sameKey(subscription.options.applicationServerKey, key)) {
+      await firstValueFrom(this.http.delete(`${this.endpoint}/push/subscription`, { body: { endpoint: subscription.endpoint } }));
+      if (!await subscription.unsubscribe()) throw new Error('Unable to remove previous push subscription');
+      subscription = null;
+    }
+    if (session !== this.auth.studentSessionKey()) return;
+    subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    if (session !== this.auth.studentSessionKey()) return;
+    await firstValueFrom(this.http.put(`${this.endpoint}/push/subscription`, subscription.toJSON()));
+  }
+
+  private async removePush(session: string): Promise<void> {
+    if (!('serviceWorker' in navigator)) return;
+    const registration = await navigator.serviceWorker.getRegistration(new URL('push-worker.js', document.baseURI).toString());
+    const subscription = await registration?.pushManager.getSubscription();
+    if (!subscription || session !== this.auth.studentSessionKey()) return;
+    await firstValueFrom(this.http.delete(`${this.endpoint}/push/subscription`, { body: { endpoint: subscription.endpoint } }));
+    if (!await subscription.unsubscribe()) throw new Error('Unable to remove push subscription');
+  }
+
+  private decodeKey(value: string): Uint8Array {
+    const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+    const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
+    return Uint8Array.from(binary, char => char.charCodeAt(0));
+  }
+
+  private sameKey(existing: ArrayBuffer | null, expected: Uint8Array): boolean {
+    if (!existing) return false;
+    const bytes = new Uint8Array(existing);
+    return bytes.length === expected.length && bytes.every((value, index) => value === expected[index]);
+  }
+}

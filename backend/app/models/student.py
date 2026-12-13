@@ -39,6 +39,10 @@ class StudentModel(db.Model):
     medallas = db.Column(db.JSON, nullable=False, default=list)
     objetos = db.Column(db.JSON, nullable=False, default=list)
     rol_encargado = db.Column(db.Boolean, nullable=False, default=False)
+    encargado_tipo = db.Column(db.String(40), nullable=True)
+    notifications_enabled = db.Column(
+        db.Boolean, nullable=False, default=True, server_default=db.true(),
+    )
     avatar_id = db.Column(db.Integer, nullable=True)
     teacher_id = db.Column(
         db.Integer,
@@ -79,9 +83,16 @@ class StudentModel(db.Model):
         order_by='StudentGrumpiModel.id',
     )
     blog_reads = db.relationship('BlogReadModel', cascade='all, delete-orphan')
+    notifications = db.relationship(
+        'NotificationModel', back_populates='student', cascade='all, delete-orphan',
+    )
+    push_subscriptions = db.relationship(
+        'PushSubscriptionModel', back_populates='student', cascade='all, delete-orphan',
+    )
 
     def to_dict(self):
         from app.services.shop_service import serialize_inventory
+        from app.services.encargados import get_encargado
 
         return {
             'id': self.id,
@@ -95,6 +106,8 @@ class StudentModel(db.Model):
             'objetos': self.objetos,
             'mochila': serialize_inventory(self.objetos),
             'rol_encargado': self.rol_encargado,
+            'encargado': get_encargado(self.encargado_tipo),
+            'notifications_enabled': self.notifications_enabled,
             'avatar_id': self.avatar_id,
             'center_id': self.center_id,
         }

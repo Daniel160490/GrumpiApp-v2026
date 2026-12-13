@@ -3,7 +3,7 @@ import unittest
 from app import create_app, db
 from app.models.center import CenterModel
 from app.models.student import StudentModel
-from app.services.auth_service import create_professor
+from app.services.auth_service import create_access_token, create_professor
 
 
 SECRET_KEY = 'test-only-secret-key-for-unit-tests-32chars'
@@ -139,6 +139,21 @@ class TeacherScopeAndObjectsTest(unittest.TestCase):
         )
         self.assertEqual(cross_grumpi_assignment.status_code, 404)
 
+        assigned = self.client.post(
+            '/api/admin/students/{}/grumpis'.format(second['id']),
+            json={'n_grumpidex': '001'},
+            headers=self.teacher_two_headers,
+        )
+        self.assertEqual(assigned.status_code, 201)
+        cross_evolution = self.client.post(
+            '/api/admin/students/{}/grumpis/{}/evolve'.format(
+                second['id'], assigned.json['grumpi']['id'],
+            ),
+            json={'target_n_grumpidex': 'E1'},
+            headers=self.teacher_one_headers,
+        )
+        self.assertEqual(cross_evolution.status_code, 404)
+
         cross_adjustment = self.client.post(
             '/api/admin/students/{}/adjustments'.format(second['id']),
             json={'grumpidolares_delta': 1},
@@ -234,6 +249,89 @@ class TeacherScopeAndObjectsTest(unittest.TestCase):
                 {'id': '1', 'nombre': 'Poción', 'cantidad': 2},
                 {'id': '2', 'nombre': 'Antídoto', 'cantidad': 1},
             ])
+
+    def test_teacher_assigns_types_and_student_profile_exposes_encargado(self):
+        student = self.create_student(self.teacher_one_headers, 'Alumno', self.center_one_id)
+        student_id = student['id']
+        with self.app.app_context():
+            student_headers = {
+                'Authorization': 'Bearer ' + create_access_token('student', student_id, 'student')
+            }
+        catalog = self.client.get('/api/admin/encargados', headers=self.teacher_one_headers)
+        self.assertEqual(catalog.status_code, 200)
+        roles = catalog.json['encargados']
+        self.assertEqual(len(roles), 10)
+        self.assertEqual(len({role['tipo'] for role in roles}), 10)
+        self.assertTrue(all(role['nombre'] and role['descripcion'] and role['imagen'] for role in roles))
+        self.assertEqual(self.client.get('/api/admin/encargados').status_code, 401)
+        self.assertEqual(self.client.get('/api/admin/encargados', headers=student_headers).status_code, 403)
+        self.assertFalse(student['rol_encargado'])
+        self.assertIsNone(student['encargado'])
+
+        path = '/api/admin/students/{}/encargado'.format(student_id)
+        self.assertEqual(self.client.put(path, json={'tipo': 'erudito'}, headers=self.teacher_two_headers).status_code, 404)
+        self.assertEqual(self.client.put(path, json={'tipo': 'erudito'}, headers=student_headers).status_code, 403)
+        for invalid_body in ({}, {'tipo': 'erudito', 'extra': 1}):
+            self.assertEqual(self.client.put(
+                path, json=invalid_body, headers=self.teacher_one_headers,
+            ).status_code, 400)
+        for invalid in ('inexistente', '', True, [], {}):
+            self.assertEqual(self.client.put(
+                path, json={'tipo': invalid}, headers=self.teacher_one_headers,
+            ).status_code, 400)
+        for role in roles:
+            response = self.client.put(path, json={'tipo': role['tipo']}, headers=self.teacher_one_headers)
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.json['student']['rol_encargado'])
+            self.assertEqual(response.json['student']['encargado'], role)
+        with self.app.app_context():
+            db.session.remove()
+            self.assertEqual(db.session.get(StudentModel, student_id).encargado_tipo, roles[-1]['tipo'])
+        profile = self.client.get('/api/students/{}'.format(student_id), headers=student_headers)
+        self.assertEqual(profile.json['encargado'], roles[-1])
+
+        compatible = self.client.patch(
+            '/api/admin/students/{}'.format(student_id),
+            json={'rol_encargado': True}, headers=self.teacher_one_headers,
+        )
+        self.assertEqual(compatible.json['student']['encargado'], roles[-1])
+        cleared = self.client.patch(
+            '/api/students/{}'.format(student_id),
+            json={'rol_encargado': False}, headers=self.teacher_one_headers,
+        )
+        self.assertFalse(cleared.json['student']['rol_encargado'])
+        self.assertIsNone(cleared.json['student']['encargado'])
+        self.client.put(path, json={'tipo': 'erudito'}, headers=self.teacher_one_headers)
+        cleared = self.client.put(path, json={'tipo': None}, headers=self.teacher_one_headers)
+        self.assertFalse(cleared.json['student']['rol_encargado'])
+        self.assertIsNone(cleared.json['student']['encargado'])
+        legacy = self.client.patch(
+            '/api/admin/students/{}'.format(student_id),
+            json={'rol_encargado': True}, headers=self.teacher_one_headers,
+        )
+        self.assertTrue(legacy.json['student']['rol_encargado'])
+        self.assertIsNone(legacy.json['student']['encargado'])
+        self.client.put(path, json={'tipo': 'erudito'}, headers=self.teacher_one_headers)
+        replacement = {
+            'nombre': student['nombre'],
+            'curso': student['curso'],
+            'grumpidolares': student['grumpidolares'],
+            'energias': student['energias'],
+            'medallas': student['medallas'],
+            'rol_encargado': True,
+        }
+        updated = self.client.put(
+            '/api/admin/students/{}'.format(student_id),
+            json=replacement, headers=self.teacher_one_headers,
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json['student']['encargado']['tipo'], 'erudito')
+        cleared = self.client.patch(
+            '/api/admin/students/{}'.format(student_id),
+            json={'rol_encargado': False}, headers=self.teacher_one_headers,
+        )
+        self.assertFalse(cleared.json['student']['rol_encargado'])
+        self.assertIsNone(cleared.json['student']['encargado'])
 
 
 if __name__ == '__main__':

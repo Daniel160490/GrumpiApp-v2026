@@ -108,7 +108,7 @@ class CentersTest(unittest.TestCase):
                     nombre, curso, grumpidolares, energias, medallas,
                     objetos, rol_encargado
                 ) VALUES (
-                    'Alumno legado', 3, 0, '{}', '[]', '[]', 0
+                    'Alumno legado', 3, 0, '{}', '[]', '[]', 1
                 );
             """)
             connection.close()
@@ -143,6 +143,8 @@ class CentersTest(unittest.TestCase):
                     'access_code',
                     'access_token',
                     'avatar_id',
+                    'encargado_tipo',
+                    'notifications_enabled',
                 }.issubset(student_columns))
                 credential_columns = {
                     column['name']
@@ -156,6 +158,27 @@ class CentersTest(unittest.TestCase):
                 self.assertTrue(legacy.access_code)
                 self.assertTrue(legacy.access_token)
                 self.assertIsNone(legacy.avatar_id)
+                self.assertTrue(legacy.rol_encargado)
+                self.assertIsNone(legacy.encargado_tipo)
+                self.assertTrue(legacy.notifications_enabled)
+                legacy.encargado_tipo = 'erudito'
+                legacy.notifications_enabled = False
+                db.session.commit()
+                db.session.remove()
+                db.engine.dispose()
+            legacy_app = create_app({
+                'TESTING': True,
+                'SECRET_KEY': SECRET_KEY,
+                'SQLALCHEMY_DATABASE_URI': 'sqlite:///{}'.format(
+                    database_path.as_posix()
+                ),
+                'RATELIMIT_STORAGE_URI': 'memory://',
+            })
+            with legacy_app.app_context():
+                legacy = StudentModel.query.filter_by(nombre='Alumno legado').one()
+                self.assertTrue(legacy.rol_encargado)
+                self.assertEqual(legacy.encargado_tipo, 'erudito')
+                self.assertFalse(legacy.notifications_enabled)
                 db.session.remove()
                 db.engine.dispose()
 

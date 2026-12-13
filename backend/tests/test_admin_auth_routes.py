@@ -357,12 +357,44 @@ class AdminAuthRoutesTest(unittest.TestCase):
             headers=headers,
         )
         self.assertEqual(evolved.status_code, 200)
-        self.assertEqual(evolved.get_json()['grumpi']['n_grumpidex'], 'E1')
+        evolved_grumpi = evolved.get_json()['grumpi']
+        self.assertEqual(evolved_grumpi['n_grumpidex'], 'E1')
+        self.assertNotEqual(evolved_grumpi['id'], owned_id)
+        for collection_headers in (headers, student_headers):
+            collection = self.client.get(
+                '/api/students/{}/grumpis'.format(self.student_id),
+                headers=collection_headers,
+            ).get_json()['grumpis']
+            self.assertEqual(collection, [owned, evolved_grumpi])
+        repeated = self.client.post(
+            '/api/admin/students/{}/grumpis/{}/evolve'.format(self.student_id, owned_id),
+            json={'target_n_grumpidex': 'E1'},
+            headers=headers,
+        )
+        self.assertEqual(repeated.status_code, 409)
+
+        chained = self.client.post(
+            '/api/admin/students/{}/grumpis/{}/evolve'.format(
+                self.student_id, evolved_grumpi['id'],
+            ),
+            json={'target_n_grumpidex': '002'},
+            headers=headers,
+        )
+        self.assertEqual(chained.status_code, 200)
+        chained_grumpi = chained.get_json()['grumpi']
+        self.assertEqual(chained_grumpi['n_grumpidex'], '002')
+        self.assertEqual(
+            self.client.get(
+                '/api/students/{}/grumpis'.format(self.student_id),
+                headers=student_headers,
+            ).get_json()['grumpis'],
+            [owned, evolved_grumpi, chained_grumpi],
+        )
 
         with self.app.app_context():
             catalog_entry = db.session.get(GrumpiModel, self.first_grumpi_id)
             self.assertEqual(catalog_entry.trainer_id, 0)
-            self.assertEqual(StudentGrumpiModel.query.count(), 1)
+            self.assertEqual(StudentGrumpiModel.query.count(), 3)
 
         wrong_owner = self.client.delete(
             '/api/admin/students/{}/grumpis/{}'.format(
@@ -386,7 +418,7 @@ class AdminAuthRoutesTest(unittest.TestCase):
                 '/api/admin/students/{}/grumpis'.format(self.student_id),
                 headers=headers,
             ).get_json(),
-            {'grumpis': []},
+            {'grumpis': [evolved_grumpi, chained_grumpi]},
         )
 
 

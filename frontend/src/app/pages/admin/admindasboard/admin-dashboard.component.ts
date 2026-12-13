@@ -1,5 +1,5 @@
 // admin-dashboard.component.ts
-import { Component } from '@angular/core';
+import { Component, HostListener, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
@@ -11,11 +11,21 @@ import { AuthService } from '../../../services/auth.service';
   styleUrls: ['./admin-dashboard.component.scss']
 })
 export class AdminDashboardComponent {
+  readonly menuOpen = signal(false);
 
   constructor(
     private readonly authService: AuthService,
     private readonly router: Router
   ) {}
+
+  @HostListener('document:keydown.escape')
+  closeMenu(): void {
+    this.menuOpen.set(false);
+  }
+
+  toggleMenu(): void {
+    this.menuOpen.update(open => !open);
+  }
   
   logout(): void {
     this.authService.logout();

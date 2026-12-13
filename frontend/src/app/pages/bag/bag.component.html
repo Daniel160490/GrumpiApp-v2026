@@ -6,10 +6,7 @@
   </nav>
 
   <p *ngIf="isLoading()" class="bag-state" role="status">Cargando tus datos…</p>
-  <div *ngIf="errorMessage() as error" class="bag-error" role="alert">
-    <p>{{ error }}</p>
-    <button class="pill-btn btn-back" type="button" (click)="loadBag()">Reintentar</button>
-  </div>
+  <app-feedback-modal *ngIf="errorMessage() as error" [message]="error" [retryable]="true" (retry)="loadBag()" />
 
   <section class="collection-card">
     <h2>🎒 Objetos ({{ inventoryItems().length }})</h2>
@@ -22,10 +19,7 @@
   <section class="collection-card">
     <h2>👾 Grumpis ({{ studentGrumpis().length }})</h2>
     <p *ngIf="isLoadingGrumpis()" class="bag-state" role="status">Cargando tu colección…</p>
-    <div *ngIf="grumpisError() as error" class="bag-error" role="alert">
-      <p>{{ error }}</p>
-      <button class="pill-btn btn-back" type="button" (click)="loadStudentGrumpis()">Reintentar</button>
-    </div>
+    <app-feedback-modal *ngIf="grumpisError() as error" [message]="error" [retryable]="true" (retry)="loadStudentGrumpis()" />
     <p *ngIf="!isLoadingGrumpis() && !grumpisError() && studentGrumpis().length === 0" class="empty-bag">
       Aún no tienes Grumpis asignados.
     </p>

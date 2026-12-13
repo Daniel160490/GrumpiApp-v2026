@@ -38,6 +38,7 @@ def create_app(config_overrides=None):
     from app.models.blog import BlogPostModel, BlogReadModel
     from app.models.center import CenterModel
     from app.models.grumpi import GrumpiModel
+    from app.models.notification import NotificationModel, PushSubscriptionModel
     from app.models.student import StudentModel
     from app.models.student_credential import StudentCredentialModel
     from app.models.student_grumpi import StudentGrumpiModel
@@ -52,6 +53,7 @@ def create_app(config_overrides=None):
     from app.routes.grumpi_routes import grumpi_bp
     from app.routes.object_routes import object_bp
     from app.routes.shop_routes import shop_bp
+    from app.routes.notification_routes import notification_bp
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(admin_bp, url_prefix='/api/admin')
@@ -61,6 +63,11 @@ def create_app(config_overrides=None):
     app.register_blueprint(grumpi_bp, url_prefix='/api/grumpis')
     app.register_blueprint(object_bp, url_prefix='/api/objects')
     app.register_blueprint(shop_bp, url_prefix='/api/shop')
+    app.register_blueprint(notification_bp, url_prefix='/api/notifications')
+
+    @app.get('/api/version')
+    def deployment_version():
+        return jsonify({'version': app.config.get('DEPLOY_VERSION')})
 
     from app.services.api_errors import APIError
     from app.services.auth_service import bootstrap_admin, create_professor

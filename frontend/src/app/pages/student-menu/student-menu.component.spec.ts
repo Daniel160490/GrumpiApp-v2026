@@ -7,15 +7,18 @@ import { StudentMenuComponent } from './student-menu.component';
 import { StudentService } from '../../services/student.service';
 import { AuthService } from '../../services/auth.service';
 import { BlogService } from '../../services/blog.service';
+import { NotificationService } from '../../services/notification.service';
 
 describe('StudentMenuComponent', () => {
   let fixture: ComponentFixture<StudentMenuComponent>;
   let blog: jasmine.SpyObj<BlogService>;
   let readChanges: Subject<void>;
+  const notificationsEnabled = signal(true);
   const session = signal<string | null>('student-token');
 
   beforeEach(async () => {
     session.set('student-token');
+    notificationsEnabled.set(true);
     blog = jasmine.createSpyObj('BlogService', ['getUnread']);
     readChanges = new Subject<void>();
     Object.defineProperty(blog, 'readChanges$', { value: readChanges });
@@ -29,6 +32,10 @@ describe('StudentMenuComponent', () => {
           studentSessionKey: session, getAccessToken: () => session()
         } },
         { provide: BlogService, useValue: blog },
+        { provide: NotificationService, useValue: {
+          enabled: notificationsEnabled, unreadCount: signal(0), listLoading: signal(false), listError: signal(false),
+          notifications: signal([]), nextBeforeId: signal(null), refresh: () => undefined
+        } },
         provideRouter([]), provideTranslateService()
       ]
     }).compileComponents();
@@ -55,6 +62,15 @@ describe('StudentMenuComponent', () => {
     fixture.componentInstance.checkBlog();
     expect(fixture.componentInstance.blogError()).toBeFalse();
     expect(fixture.componentInstance.blogUnreadCount()).toBe(1);
+  });
+
+  it('hides the blog badge when notifications are disabled', () => {
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.notification-dot')).not.toBeNull();
+    notificationsEnabled.set(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.notification-dot')).toBeNull();
   });
 
   it('refreshes after a read even if a notification check is already in flight', () => {

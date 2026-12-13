@@ -5,10 +5,12 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../services/auth.service';
 import { BlogPost, BlogPostWrite, BlogService } from '../../../services/blog.service';
+import { FeedbackModalComponent } from '../../../shared/feedback-modal.component';
+import { ConfirmationService } from '../../../shared/confirmation.service';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, TranslateModule, FeedbackModalComponent],
   templateUrl: './blog-editor.component.html',
   styleUrls: ['./blog-editor.component.scss']
 })
@@ -24,14 +26,17 @@ export class BlogEditorComponent {
   error: string | null = null;
   success: string | null = null;
   private generation = 0;
+  private destroyed = false;
+  private confirmingDelete = false;
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private readonly blog: BlogService,
     private readonly auth: AuthService,
-    private readonly translate: TranslateService
+    private readonly translate: TranslateService,
+    private readonly confirmations: ConfirmationService
   ) {
-    this.destroyRef.onDestroy(() => this.clearFiles());
+    this.destroyRef.onDestroy(() => { this.destroyed = true; this.clearFiles(); });
     effect(() => {
       const sessionKey = this.auth.staffSessionKey();
       this.clearFiles();
@@ -199,9 +204,13 @@ export class BlogEditorComponent {
     });
   }
 
-  delete(post: BlogPost): void {
-    if (this.saving || !window.confirm(this.translate.instant('ADMIN_BLOG.CONFIRM_DELETE'))) return;
+  async delete(post: BlogPost): Promise<void> {
+    if (this.saving || this.confirmingDelete) return;
     const session = this.auth.staffSessionKey();
+    this.confirmingDelete = true;
+    const accepted = await this.confirmations.confirm(this.translate.instant('ADMIN_BLOG.CONFIRM_DELETE'));
+    this.confirmingDelete = false;
+    if (!accepted || this.destroyed || !session || session !== this.auth.staffSessionKey() || this.saving) return;
     this.saving = true;
     this.error = null;
     this.success = null;

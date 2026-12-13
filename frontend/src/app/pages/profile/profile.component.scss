@@ -320,9 +320,15 @@
     margin-bottom: 15px;
 
     .role-icon { font-size: 2.5rem; }
+    .role-image { width: 110px; height: 110px; object-fit: contain; flex: 0 0 auto; border-radius: 12px; }
     .role-info {
       h3 { margin: 0; font-size: 1.2rem; color: #831843; }
       .role-label { margin: 0; font-size: 0.8rem; color: #be185d; font-weight: bold; }
+      .role-description { margin: 8px 0 0; color: var(--text-dark); line-height: 1.5; }
+    }
+
+    @media (max-width: 480px) {
+      .encargado-card .encargado-header .role-image { width: 76px; height: 76px; }
     }
   }
 

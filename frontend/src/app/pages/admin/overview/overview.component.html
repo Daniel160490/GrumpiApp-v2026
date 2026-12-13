@@ -13,12 +13,8 @@
   <p *ngIf="isLoading()" class="overview-state" role="status">
     {{ 'ADMIN_OVERVIEW.LOADING' | translate }}
   </p>
-  <div *ngIf="errorMessage() as error" class="overview-error" role="alert">
-    <p>{{ error | translate }}</p>
-    <button class="pill-btn" type="button" (click)="loadStudents()">
-      {{ 'ADMIN_OVERVIEW.RETRY' | translate }}
-    </button>
-  </div>
+  <app-feedback-modal *ngIf="errorMessage() as error" [message]="error | translate"
+                      [retryable]="true" (retry)="loadStudents()" />
 
   <ng-container *ngIf="!isLoading() && !errorMessage()">
     <section class="stats-grid">

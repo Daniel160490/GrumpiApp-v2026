@@ -2,14 +2,9 @@
   <header class="header">
     <h1 *ngIf="studentName() as name" class="title">{{ 'STUDENT_MENU.GREETING' | translate: { name: name } }}</h1>
     <p *ngIf="isLoading()" role="status">Cargando tus datos…</p>
-    <div *ngIf="errorMessage() as error" class="menu-error" role="alert">
-      <p>{{ error }}</p>
-      <button type="button" (click)="loadStudent()">Reintentar</button>
-    </div>
-    <div *ngIf="blogError()" class="menu-error" role="alert">
-      <p>{{ 'BLOG.NOTIFICATION_ERROR' | translate }}</p>
-      <button type="button" (click)="checkBlog()">{{ 'BLOG.RETRY' | translate }}</button>
-    </div>
+    <app-feedback-modal *ngIf="errorMessage() as error" [message]="error" [retryable]="true" (retry)="loadStudent()" />
+    <app-feedback-modal *ngIf="blogError()" [message]="'BLOG.NOTIFICATION_ERROR' | translate"
+                        [retryable]="true" (retry)="checkBlog()" />
     <img 
       class="logo" 
       src="assets/logo/logoApp.png" 
@@ -19,8 +14,29 @@
     />
   </header>
 
+  <section class="notifications-panel">
+    <button type="button" class="notifications-toggle" [attr.aria-expanded]="showNotifications()"
+            (click)="showNotifications.set(!showNotifications()); notifications.refresh()">
+      {{ 'SETTINGS.NOTIFICATIONS' | translate }}
+      <span *ngIf="notifications.enabled() && notifications.unreadCount() > 0" class="notification-count">{{ notifications.unreadCount() }}</span>
+    </button>
+    <div *ngIf="showNotifications()" class="notification-list">
+      <p *ngIf="notifications.listLoading()" role="status">{{ 'NOTICES.LOADING' | translate }}</p>
+      <app-feedback-modal *ngIf="notifications.listError()" [message]="'NOTICES.ERROR' | translate"
+                          [retryable]="true" (retry)="notifications.refresh()" />
+      <p *ngIf="!notifications.listLoading() && !notifications.listError() && !notifications.notifications().length">{{ 'NOTICES.EMPTY' | translate }}</p>
+      <button *ngFor="let notice of notifications.notifications()" type="button" class="notice"
+              [class.unread]="!notice.leida" (click)="openNotification(notice)">
+        <strong>{{ notice.titulo }}</strong><span>{{ notice.mensaje }}</span>
+        <time>{{ notice.created_at | date:'short' }}</time>
+      </button>
+      <button *ngIf="notifications.nextBeforeId() !== null" type="button" [disabled]="notifications.listLoading()"
+              (click)="notifications.loadMore()">{{ 'NOTICES.MORE' | translate }}</button>
+    </div>
+  </section>
+
   <section class="grid">
-    <div 
+    <a
       *ngFor="let option of menuOptions"
       class="card"
       [style.background-color]="option.bg"
@@ -28,20 +44,20 @@
       [routerLink]="option.route"
     >
       <div *ngIf="option.route === '/profile' && isEncargado()" class="encargado-badge">
-        ⭐ Encargado
+        Encargado
       </div>
 
-      <span class="icon">{{ option.icon }}
-        <span *ngIf="option.route === '/blog' && blogUnreadCount() > 0" class="notification-dot"
+      <span class="icon"><img [src]="option.icon" alt="">
+        <span *ngIf="option.route === '/blog' && notifications.enabled() && blogUnreadCount() > 0" class="notification-dot"
               [attr.aria-label]="'BLOG.UNREAD' | translate: { count: blogUnreadCount() }" role="status"></span>
       </span>
       <h2 class="card-title">{{ option.title }}</h2>
-    </div>
+    </a>
   </section>
 
   <footer class="footer">
-    <button class="btn btn-help" routerLink="/help">❓ Ayuda</button>
-    <button class="btn btn-logout" type="button" (click)="logOut()">➔ Salir</button>
-    <button class="btn btn-admin" routerLink="/settings">⚙️ {{ 'SETTINGS.TITLE' | translate }}</button>
+    <button class="btn btn-help" routerLink="/help">Ayuda</button>
+    <button class="btn btn-logout" type="button" (click)="logOut()">Salir</button>
+    <button class="btn btn-admin" routerLink="/settings">{{ 'SETTINGS.TITLE' | translate }}</button>
   </footer>
 </main>

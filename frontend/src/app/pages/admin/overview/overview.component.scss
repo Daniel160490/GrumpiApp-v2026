@@ -117,3 +117,12 @@
   from { opacity: 0; transform: translateY(-20px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+@media (max-width: 700px) {
+  .overview-container { padding: 0; min-width: 0; }
+  .welcome-banner, .student-directory { padding: 18px; }
+  .welcome-banner, .student-directory .directory-header { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .welcome-banner .clock { text-align: left; }
+  .grade-selector, .actions-grid { flex-wrap: wrap; }
+  .actions-grid .action-btn { flex: 1 1 100%; padding: 14px; }
+}

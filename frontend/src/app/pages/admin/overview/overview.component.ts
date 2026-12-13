@@ -5,10 +5,11 @@ import { TranslateModule } from '@ngx-translate/core';
 import { Student } from '../../../models/student/student.model';
 import { AuthService } from '../../../services/auth.service';
 import { StudentService } from '../../../services/student.service';
+import { FeedbackModalComponent } from '../../../shared/feedback-modal.component';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, DatePipe, RouterModule, TranslateModule],
+  imports: [CommonModule, DatePipe, RouterModule, TranslateModule, FeedbackModalComponent],
   templateUrl: './overview.component.html',
   styleUrls: ['./overview.component.scss']
 })

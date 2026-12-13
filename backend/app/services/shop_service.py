@@ -129,11 +129,15 @@ def purchase_shop_item(student_id, item_id):
             raise APIError(404, 'NOT_FOUND', 'Alumno no encontrado.')
 
         try:
+            from app.services.notification_service import queue_notification
             student.objetos = _add_shop_item(student.objetos, item)
+            notification = queue_notification(student, 'objeto')
         except APIError:
             db.session.rollback()
             raise
         db.session.commit()
+        from app.services.notification_service import deliver_push_notifications
+        deliver_push_notifications([notification])
         return student, dict(item)
     except SQLAlchemyError:
         db.session.rollback()

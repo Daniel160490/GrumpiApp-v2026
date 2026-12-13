@@ -14,10 +14,7 @@
   </header>
 
   <p *ngIf="isLoading()" class="shop-state" role="status">{{ 'SHOP.LOADING' | translate }}</p>
-  <div *ngIf="loadError() as error" class="shop-error" role="alert">
-    <p>{{ error | translate }}</p>
-    <button class="pill-btn" type="button" (click)="loadShop()">{{ 'SHOP.RETRY' | translate }}</button>
-  </div>
+  <app-feedback-modal *ngIf="loadError() as error" [message]="error | translate" [retryable]="true" (retry)="loadShop()" />
 
   <ng-container *ngIf="!isLoading() && !loadError()">
     <nav class="category-nav" [attr.aria-label]="'SHOP.CATEGORIES' | translate">
@@ -43,8 +40,9 @@
       <small>Se entrega una energía por cada requisito cumplido (máximo 5 semanales).</small>
     </div>
 
-    <p *ngIf="purchaseError() as error" class="shop-error" role="alert">{{ error | translate }}</p>
-    <p *ngIf="successMessage() as message" class="shop-success" role="status">{{ message | translate }}</p>
+    <app-feedback-modal *ngIf="purchaseError() as error" [message]="error | translate" />
+    <app-feedback-modal *ngIf="successMessage() as message" type="success" [message]="message | translate"
+                        (closed)="successMessage.set(null)" />
 
     <section class="products-grid">
       <article

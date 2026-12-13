@@ -57,18 +57,14 @@
   <p *ngIf="isLoading()" class="status-message" role="status">
     {{ 'ADMIN_STUDENTS.LOADING' | translate }}
   </p>
-  <div *ngIf="errorMessage() as error" class="error-state" role="alert">
-    <p>{{ error | translate }}</p>
-    <button *ngIf="canRetry()" class="btn-save" type="button" (click)="loadStudents()">
-      {{ 'ADMIN_STUDENTS.RETRY' | translate }}
-    </button>
-  </div>
-  <p *ngIf="successMessage() as message" class="success-state" role="status">
-    {{ message | translate: { name: successStudentName() } }}
-  </p>
-  <p *ngIf="personalLinkMessage() as message" class="success-state" role="status">
-    {{ message | translate: { name: successStudentName() } }}
-  </p>
+  <app-feedback-modal *ngIf="errorMessage() as error" [message]="error | translate"
+                      [retryable]="canRetry()" (retry)="loadStudents()" />
+  <app-feedback-modal *ngIf="successMessage() as message" type="success"
+                      [message]="message | translate: { name: successStudentName() }" (closed)="successMessage.set(null)" />
+  <app-feedback-modal *ngIf="personalLinkMessage() as message" type="success"
+                      [message]="message | translate: { name: successStudentName() }" (closed)="personalLinkMessage.set(null)" />
+  <app-feedback-modal *ngIf="encargadosError() as error" [message]="error"
+                      [retryable]="true" (retry)="loadEncargados()" />
 
   <p
     *ngIf="!isLoading() && !errorMessage() && filteredStudents().length === 0"
@@ -92,7 +88,7 @@
       <div class="student-summary">
         <span>{{ 'ADMIN_STUDENTS.ENERGY_TOTAL' | translate: { total: energyTotal(student) } }}</span>
         <span>{{ 'ADMIN_STUDENTS.MEDALS' | translate }}: {{ student.medallas.length }}</span>
-        <span>{{ student.rol_encargado ? ('ADMIN_STUDENTS.CARETAKER' | translate) : '-' }}</span>
+        <span>{{ student.encargado?.nombre || (student.rol_encargado ? ('ADMIN_STUDENTS.CARETAKER' | translate) : '-') }}</span>
       </div>
 
       <details class="student-editor">
@@ -128,13 +124,6 @@
               [(ngModel)]="student.medallasTexto"
               [name]="'medallas-' + student.id">
           </label>
-          <label class="checkbox-field">
-            <input
-              type="checkbox"
-              [(ngModel)]="student.rol_encargado"
-              [name]="'encargado-' + student.id">
-            {{ 'ADMIN_STUDENTS.CARETAKER' | translate }}
-          </label>
         </div>
         <div class="energy-inputs">
           <label *ngFor="let energy of energyTypes">
@@ -150,8 +139,33 @@
         </div>
       </details>
 
+      <details class="student-editor encargado-editor">
+        <summary>⭐ Encargo del aula</summary>
+        <p *ngIf="student.rol_encargado && !student.encargado">Tiene el rol de encargado sin tipo asignado.</p>
+        <p *ngIf="encargadosLoading()" role="status">Cargando encargos…</p>
+        <label>
+          Tipo de encargo para {{ student.nombre }}
+          <select [(ngModel)]="student.encargadoTipoDraft" [name]="'encargado-tipo-' + student.id"
+            [disabled]="encargadosLoading() || !!encargadosError() || isEncargadoBlocked(student.id)">
+            <option value="">Sin encargo</option>
+            <option *ngFor="let role of encargados()" [value]="role.tipo">{{ role.nombre }}</option>
+          </select>
+        </label>
+        <div *ngIf="selectedEncargado(student) as role" class="encargado-preview">
+          <img [src]="role.imagen" [alt]="role.nombre" appImageFallback>
+          <div><strong>{{ role.nombre }}</strong><p>{{ role.descripcion }}</p></div>
+        </div>
+        <app-feedback-modal *ngIf="encargadoSaveError()?.studentId === student.id"
+                            [message]="encargadoSaveError()?.message | translate" />
+        <button class="btn-save" type="button"
+          [disabled]="encargadosLoading() || !!encargadosError() || isEncargadoBlocked(student.id)"
+          (click)="saveEncargado(student)">
+          {{ savingEncargadoId() === student.id ? 'Guardando…' : 'Guardar encargo' }}
+        </button>
+      </details>
+
       <div class="student-actions">
-        <button class="btn-save" type="button" [disabled]="savingId() === student.id" (click)="save(student)">
+        <button class="btn-save" type="button" [disabled]="savingId() === student.id || savingEncargadoId() === student.id" (click)="save(student)">
           {{ 'ADMIN_STUDENTS.SAVE' | translate }}
         </button>
         <button class="btn-secondary" type="button" (click)="copyPersonalLink(student)">
@@ -163,7 +177,7 @@
         <button class="btn-secondary" type="button" [attr.aria-expanded]="selectedGrumpisStudentId() === student.id" (click)="toggleStudentGrumpis(student.id)">
           {{ 'ADMIN_STUDENTS.MANAGE_GRUMPIS' | translate }}
         </button>
-        <button class="btn-delete" type="button" [disabled]="deletingId() === student.id" (click)="deleteStudent(student)">
+        <button class="btn-delete" type="button" [disabled]="deletingId() === student.id || savingEncargadoId() === student.id" (click)="deleteStudent(student)">
           {{ 'ADMIN_STUDENTS.DELETE' | translate }}
         </button>
       </div>
@@ -176,8 +190,8 @@
             <input type="number" min="1" step="1" [(ngModel)]="student.currencyAdjustmentDraft" [name]="'currency-adjustment-' + student.id">
           </label>
           <div class="adjustment-buttons">
-            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null" (click)="adjustBalance(student, 'currency', 1)">{{ 'ADMIN_STUDENTS.ADD' | translate }}</button>
-            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null" (click)="adjustBalance(student, 'currency', -1)">{{ 'ADMIN_STUDENTS.SUBTRACT' | translate }}</button>
+            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null || savingEncargadoId() === student.id" (click)="adjustBalance(student, 'currency', 1)">{{ 'ADMIN_STUDENTS.ADD' | translate }}</button>
+            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null || savingEncargadoId() === student.id" (click)="adjustBalance(student, 'currency', -1)">{{ 'ADMIN_STUDENTS.SUBTRACT' | translate }}</button>
           </div>
           <label>
             {{ 'ADMIN_STUDENTS.ENERGY_ADJUSTMENT' | translate }}
@@ -187,8 +201,8 @@
             <input type="number" min="1" step="1" [(ngModel)]="student.energyAdjustmentDraft" [name]="'energy-adjustment-amount-' + student.id">
           </label>
           <div class="adjustment-buttons">
-            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null" (click)="adjustBalance(student, 'energy', 1)">{{ 'ADMIN_STUDENTS.ADD' | translate }}</button>
-            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null" (click)="adjustBalance(student, 'energy', -1)">{{ 'ADMIN_STUDENTS.SUBTRACT' | translate }}</button>
+            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null || savingEncargadoId() === student.id" (click)="adjustBalance(student, 'energy', 1)">{{ 'ADMIN_STUDENTS.ADD' | translate }}</button>
+            <button class="btn-secondary" type="button" [disabled]="adjustingId() !== null || savingEncargadoId() === student.id" (click)="adjustBalance(student, 'energy', -1)">{{ 'ADMIN_STUDENTS.SUBTRACT' | translate }}</button>
           </div>
         </div>
       </details>
@@ -207,7 +221,7 @@
           [(ngModel)]="student.pinDraft"
           [name]="'pin-' + student.id"
           [placeholder]="'ADMIN_STUDENTS.PIN_PLACEHOLDER' | translate">
-        <button class="btn-secondary" type="button" [disabled]="savingId() === student.id" (click)="savePin(student)">
+        <button class="btn-secondary" type="button" [disabled]="savingId() === student.id || savingEncargadoId() === student.id" (click)="savePin(student)">
           {{ 'ADMIN_STUDENTS.SAVE_PIN' | translate }}
         </button>
       </div>
@@ -215,7 +229,7 @@
       <section *ngIf="selectedInventoryStudentId() === student.id" class="collection-panel object-panel">
         <h3>{{ 'ADMIN_STUDENTS.OBJECTS_TITLE' | translate: { name: student.nombre } }}</h3>
         <p *ngIf="objectCatalogLoading()" class="status-message">{{ 'ADMIN_STUDENTS.LOADING_OBJECTS' | translate }}</p>
-        <p *ngIf="objectCatalogError() as error" class="error-state">{{ error | translate }}</p>
+        <app-feedback-modal *ngIf="objectCatalogError() as error" [message]="error | translate" />
         <div class="object-options">
           <label *ngFor="let item of objectCatalog()" class="object-option">
             <input
@@ -229,7 +243,7 @@
         <button
           class="btn-save"
           type="button"
-          [disabled]="!hasSelectedObjects(student.id) || assigningObjectsId() === student.id"
+          [disabled]="!hasSelectedObjects(student.id) || assigningObjectsId() === student.id || savingEncargadoId() === student.id"
           (click)="assignObjects(student)">
           {{ 'ADMIN_STUDENTS.ASSIGN_OBJECTS' | translate }}
         </button>
@@ -240,12 +254,8 @@
                 <p *ngIf="loadingGrumpis()" class="status-message" role="status">
                   {{ 'ADMIN_STUDENTS.LOADING_GRUMPIS' | translate }}
                 </p>
-                <div *ngIf="grumpisError() as error" class="error-state" role="alert">
-                  <p>{{ error | translate }}</p>
-                  <button class="btn-secondary" type="button" (click)="loadStudentGrumpis(student.id)">
-                    {{ 'ADMIN_STUDENTS.RETRY' | translate }}
-                  </button>
-                </div>
+                <app-feedback-modal *ngIf="grumpisError() as error" [message]="error | translate"
+                                    [retryable]="true" (retry)="loadStudentGrumpis(student.id)" />
 
                 <div class="assign-grumpi" *ngIf="!catalogLoading()">
                   <label>
@@ -274,9 +284,7 @@
                 <p *ngIf="catalogLoading()" class="status-message" role="status">
                   {{ 'ADMIN_STUDENTS.LOADING_CATALOG' | translate }}
                 </p>
-                <p *ngIf="catalogError() as error" class="error-state" role="alert">
-                  {{ error | translate }}
-                </p>
+                <app-feedback-modal *ngIf="catalogError() as error" [message]="error | translate" />
 
                 <p *ngIf="!loadingGrumpis() && !grumpisError() && studentGrumpis().length === 0"
                    class="empty-state">

@@ -10,8 +10,4 @@ import { TranslateModule } from '@ngx-translate/core';
   templateUrl: './help.component.html',
   styleUrls: ['./help.component.scss']
 })
-export class HelpComponent {
-  enviarMensaje() {
-    alert("Mensaje enviado a tu profesor tutor. ¡Te responderán pronto!");
-  }
-}
+export class HelpComponent {}

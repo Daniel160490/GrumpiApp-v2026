@@ -11,6 +11,12 @@
   "BACK": "Back",
   "SELECTION": "Select",
   "CANCEL": "Cancel",
+  "FEEDBACK": {
+    "ERROR": "Something went wrong",
+    "WARNING": "Attention",
+    "SUCCESS": "Done!",
+    "SHOW": "View message"
+  },
   "CAREFULL": "Careful!",
   "MODAL": {
     "CLOSE_SESSION": "If you continue, you will leave the app, and your session will be closed.",
@@ -382,9 +388,23 @@
   },
   "SETTINGS": {
     "TITLE": "Settings",
-    "SOUND": "Sound",
     "NOTIFICATIONS": "Notifications",
     "DARK_MODE": "Dark mode",
+    "NOTIFICATION_LOAD_ERROR": "Could not load your notification preference.",
+    "NOTIFICATION_SAVE_ERROR": "Could not save your preference. Please try again.",
+    "PUSH_ENABLED": "Push notifications are enabled on this device.",
+    "PUSH_UNSUPPORTED": "In-app notifications are enabled. This browser does not support push notifications or requires installing the app.",
+    "PUSH_DENIED": "In-app notifications are enabled. Allow notifications in your browser to receive push alerts.",
+    "PUSH_ERROR": "In-app notifications are enabled, but push could not be enabled on this device.",
+    "PUSH_REMOVE_ERROR": "Notifications are disabled, but this device's push subscription could not be removed.",
+    "PUSH_RETRY": "Enable push notifications on this device",
+    "UPDATE_TITLE": "App update",
+    "UPDATE_CHECKING": "Checking for a new version…",
+    "UPDATE_ERROR": "Could not check the version. Please try again.",
+    "UPDATE_CURRENT": "You have the latest version.",
+    "UPDATE_AVAILABLE": "A new version is available with these improvements:",
+    "UPDATE_NOW": "Update",
+    "UPDATE_CHECK": "Check for updates",
     "AVATAR_TITLE": "Choose your avatar",
     "AVATAR_HINT": "Tap your favourite to save it.",
     "AVATAR_OPTION": "Avatar {{ number }}",
@@ -414,6 +434,12 @@
     "IDEA_BY": "Idea by",
     "CREATED_BY": "Created by",
     "START_DATE": "Start date"
+  },
+  "NOTICES": {
+    "LOADING": "Loading notifications…",
+    "ERROR": "Could not load or update notifications.",
+    "EMPTY": "You have no notifications yet.",
+    "MORE": "Show more"
   },
   "Agua": "Water",
   "Fuego": "Fire",

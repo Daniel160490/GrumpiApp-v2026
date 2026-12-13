@@ -9,11 +9,12 @@ import { getGrumpiImagePath } from '../../shared/image-assets';
 import { getInventoryItems, InventoryViewItem } from '../../shared/inventory-items';
 import { InventoryListComponent } from '../../shared/inventory-list.component';
 import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
+import { FeedbackModalComponent } from '../../shared/feedback-modal.component';
 
 @Component({
   selector: 'app-bag',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective, InventoryListComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective, InventoryListComponent, FeedbackModalComponent],
   templateUrl: './bag.component.html',
   styleUrls: ['./bag.component.scss']
 })

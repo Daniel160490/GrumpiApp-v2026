@@ -1,5 +1,5 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { signal } from '@angular/core';
 import { provideTranslateService, TranslateLoader, TranslateService } from '@ngx-translate/core';
 import { GrumpiService } from '../../../services/grumpi.service';
@@ -7,6 +7,7 @@ import { StudentService } from '../../../services/student.service';
 import { AuthService } from '../../../services/auth.service';
 import { Student } from '../../../models/student/student.model';
 import { StudentManagementComponent } from './student-management.component';
+import { ConfirmationService } from '../../../shared/confirmation.service';
 
 describe('StudentManagementComponent', () => {
   let component: StudentManagementComponent;
@@ -55,7 +56,9 @@ describe('StudentManagementComponent', () => {
       'assignStudentGrumpi',
       'evolveStudentGrumpi',
       'getObjects',
-      'assignStudentObjects'
+      'assignStudentObjects',
+      'getEncargados',
+      'assignStudentEncargado'
     ]);
     authService = jasmine.createSpyObj<AuthService>('AuthService', [
       'getStaffCenterId'
@@ -104,6 +107,11 @@ describe('StudentManagementComponent', () => {
       color: '#e6f2ff'
     }]));
     studentService.assignStudentObjects.and.returnValue(of({ student: savedStudent }));
+    studentService.getEncargados.and.returnValue(of([{
+      tipo: 'erudito', nombre: 'Erudito/a', descripcion: 'Cuida la biblioteca.',
+      imagen: 'assets/encargados/_Encargado2_EruditoGrumpi._1.jpg'
+    }]));
+    studentService.assignStudentEncargado.and.returnValue(of({ student: savedStudent }));
 
     TestBed.configureTestingModule({
       imports: [StudentManagementComponent],
@@ -122,6 +130,69 @@ describe('StudentManagementComponent', () => {
     fixture = TestBed.createComponent(StudentManagementComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('assigns, previews and clears a caretaker without discarding other edits', () => {
+    studentService.getAdminStudents.and.returnValue(of([savedStudent]));
+    component.loadStudents();
+    component.selectedCycle.set(3);
+    const draft = component.students()[0];
+    draft.nombre = 'Nombre editado';
+    draft.encargadoTipoDraft = 'erudito';
+    const encargado = component.encargados()[0];
+    studentService.assignStudentEncargado.and.returnValue(of({
+      student: { ...savedStudent, rol_encargado: true, encargado }
+    }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.encargado-preview img').getAttribute('src'))
+      .toBe(encargado.imagen);
+    component.saveEncargado(draft);
+    expect(studentService.assignStudentEncargado).toHaveBeenCalledWith(15, 'erudito');
+    expect(component.students()[0].nombre).toBe('Nombre editado');
+    expect(component.students()[0].encargado).toEqual(encargado);
+
+    const updated = component.students()[0];
+    updated.encargadoTipoDraft = '';
+    studentService.assignStudentEncargado.and.returnValue(of({
+      student: { ...savedStudent, rol_encargado: false, encargado: null }
+    }));
+    component.saveEncargado(updated);
+    expect(studentService.assignStudentEncargado).toHaveBeenCalledWith(15, null);
+    expect(component.students()[0].encargado).toBeNull();
+  });
+
+  it('reports caretaker assignment errors without changing the saved role', () => {
+    studentService.getAdminStudents.and.returnValue(of([savedStudent]));
+    component.loadStudents();
+    const draft = component.students()[0];
+    draft.encargadoTipoDraft = 'erudito';
+    studentService.assignStudentEncargado.and.returnValue(throwError(() => new Error('offline')));
+    component.saveEncargado(draft);
+    expect(component.encargadoSaveError()?.studentId).toBe(15);
+    expect(component.students()[0].rol_encargado).toBeFalse();
+    expect(component.students()[0].encargadoTipoDraft).toBe('erudito');
+  });
+
+  it('prevents conflicting edits during a role save and discards a late response after logout', () => {
+    studentService.getAdminStudents.and.returnValue(of([savedStudent]));
+    component.loadStudents();
+    component.selectedCycle.set(3);
+    const draft = component.students()[0];
+    draft.encargadoTipoDraft = 'erudito';
+    const pending = new Subject<{ student: Student }>();
+    studentService.assignStudentEncargado.and.returnValue(pending);
+    component.saveEncargado(draft);
+    fixture.detectChanges();
+    expect(component.isEncargadoBlocked(draft.id)).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.student-actions .btn-save').disabled).toBeTrue();
+
+    staffSessionKey.set(null);
+    TestBed.flushEffects();
+    expect(component.encargados()).toEqual([]);
+    expect(component.students()).toEqual([]);
+    pending.next({ student: { ...savedStudent, rol_encargado: true } });
+    expect(component.students()).toEqual([]);
+    expect(component.savingEncargadoId()).toBeNull();
   });
 
   it('creates students with the API contract defaults', () => {
@@ -160,7 +231,8 @@ describe('StudentManagementComponent', () => {
       currencyAdjustmentDraft: 1,
       energyAdjustmentDraft: 1,
       energyAdjustmentType: 'Agua',
-      inventoryJsonDraft: '[]'
+      inventoryJsonDraft: '[]',
+      encargadoTipoDraft: ''
     }]);
 
     component.save(component.students()[0]);
@@ -189,7 +261,8 @@ describe('StudentManagementComponent', () => {
       currencyAdjustmentDraft: 4,
       energyAdjustmentDraft: 2,
       energyAdjustmentType: 'Agua' as const,
-      inventoryJsonDraft: '[{"id":"sombrero","cantidad":1}]'
+      inventoryJsonDraft: '[{"id":"sombrero","cantidad":1}]',
+      encargadoTipoDraft: ''
     };
     component.students.set([draft]);
 
@@ -213,7 +286,8 @@ describe('StudentManagementComponent', () => {
       currencyAdjustmentDraft: 1,
       energyAdjustmentDraft: 1,
       energyAdjustmentType: 'Agua' as const,
-      inventoryJsonDraft: '{invalid'
+      inventoryJsonDraft: '{invalid',
+      encargadoTipoDraft: ''
     };
     component.saveInventory(draft);
 
@@ -230,13 +304,15 @@ describe('StudentManagementComponent', () => {
       currencyAdjustmentDraft: 1,
       energyAdjustmentDraft: 1,
       energyAdjustmentType: 'Agua' as const,
-      inventoryJsonDraft: '[]'
+      inventoryJsonDraft: '[]',
+      encargadoTipoDraft: ''
     };
     component.students.set([draft]);
     component.toggleObjectSelection(draft.id, '1');
     component.assignObjects(draft);
 
     expect(studentService.assignStudentObjects).toHaveBeenCalledWith(15, ['1']);
+    expect(component.encargados().length).toBe(1);
   });
 
   it('shows and updates the assigned PIN', () => {
@@ -250,7 +326,8 @@ describe('StudentManagementComponent', () => {
       currencyAdjustmentDraft: 1,
       energyAdjustmentDraft: 1,
       energyAdjustmentType: 'Agua' as const,
-      inventoryJsonDraft: '[]'
+      inventoryJsonDraft: '[]',
+      encargadoTipoDraft: ''
     };
     const updated = { ...savedStudent, pin: '1234', pin_configured: true };
     studentService.setStudentPin.and.returnValue(of({ student: updated }));
@@ -271,7 +348,8 @@ describe('StudentManagementComponent', () => {
       currencyAdjustmentDraft: 1,
       energyAdjustmentDraft: 1,
       energyAdjustmentType: 'Agua',
-      inventoryJsonDraft: '[]'
+      inventoryJsonDraft: '[]',
+      encargadoTipoDraft: ''
     }]);
     studentService.getAdminStudents.calls.reset();
     studentService.getAdminStudents.and.returnValue(of([]));
@@ -292,7 +370,8 @@ describe('StudentManagementComponent', () => {
       currencyAdjustmentDraft: 1,
       energyAdjustmentDraft: 1,
       energyAdjustmentType: 'Agua',
-      inventoryJsonDraft: '[]'
+      inventoryJsonDraft: '[]',
+      encargadoTipoDraft: ''
     }]);
     studentService.setStudentPin.and.returnValue(of({
       student: { ...savedStudent, pin: '1234', pin_configured: true }
@@ -307,7 +386,7 @@ describe('StudentManagementComponent', () => {
     expect(component.successMessage()).toBeNull();
   }));
 
-  it('removes a Grumpi only after confirming and updates the owned collection', () => {
+  it('removes a Grumpi only after confirming and updates the owned collection', async () => {
     const draft = {
       ...savedStudent,
       originalCurso: 3,
@@ -316,7 +395,8 @@ describe('StudentManagementComponent', () => {
       currencyAdjustmentDraft: 1,
       energyAdjustmentDraft: 1,
       energyAdjustmentType: 'Agua' as const,
-      inventoryJsonDraft: '[]'
+      inventoryJsonDraft: '[]',
+      encargadoTipoDraft: ''
     };
     const grumpi = {
       id: 8,
@@ -328,10 +408,16 @@ describe('StudentManagementComponent', () => {
       clase: 'basico',
       img_general: null
     };
-    spyOn(window, 'confirm').and.returnValue(true);
     component.studentGrumpis.set([grumpi]);
 
-    component.removeGrumpi(draft, grumpi);
+    const confirmations = TestBed.inject(ConfirmationService);
+    const cancelled = component.removeGrumpi(draft, grumpi);
+    confirmations.answer(false);
+    await cancelled;
+    expect(studentService.removeStudentGrumpi).not.toHaveBeenCalled();
+    const confirmed = component.removeGrumpi(draft, grumpi);
+    confirmations.answer(true);
+    await confirmed;
 
     expect(studentService.removeStudentGrumpi).toHaveBeenCalledWith(draft.id, grumpi.id);
     expect(component.studentGrumpis()).toEqual([]);

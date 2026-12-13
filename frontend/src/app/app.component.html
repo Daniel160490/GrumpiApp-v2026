@@ -1,1 +1,7 @@
 <router-outlet></router-outlet>
+@for (confirmation of [confirmations.current()]; track confirmation) {
+  @if (confirmation) {
+    <app-feedback-modal [message]="confirmation.message" type="warning" [confirmation]="true"
+                        (decision)="confirmations.answer($event)" />
+  }
+}

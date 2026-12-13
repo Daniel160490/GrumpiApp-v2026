@@ -8,10 +8,16 @@ import { InstallService } from '../../services/install.service';
 import { StudentService } from '../../services/student.service';
 import { Student } from '../../models/student/student.model';
 import { SettingsComponent } from './settings.component';
+import { NotificationService } from '../../services/notification.service';
+import { ThemeService } from '../../services/theme.service';
+import { UpdateService } from '../../services/update.service';
 
 describe('SettingsComponent', () => {
   let fixture: ComponentFixture<SettingsComponent>;
   let students: jasmine.SpyObj<StudentService>;
+  const updateAvailable = signal(false);
+  const updateNotes = signal<{ es: string[]; en: string[] } | null>(null);
+  let reload: jasmine.Spy;
   const session = signal<string | null>('student-1');
   const student: Student = {
     id: 1, nombre: 'Ada', name: 'Ada', curso: 3, grade: 3, grumpidolares: 0,
@@ -21,6 +27,9 @@ describe('SettingsComponent', () => {
 
   beforeEach(async () => {
     session.set('student-1');
+    updateAvailable.set(false);
+    updateNotes.set(null);
+    reload = jasmine.createSpy('reload');
     students = jasmine.createSpyObj('StudentService', ['getStudent', 'updateAvatar']);
     students.getStudent.and.returnValue(of(student));
     students.updateAvatar.and.returnValue(of({ student: { ...student, avatar_id: 4 } }));
@@ -33,6 +42,15 @@ describe('SettingsComponent', () => {
         } },
         { provide: InstallService, useValue: {
           available: signal(false), installed: signal(false), error: signal(false), install: () => undefined
+        } },
+        { provide: NotificationService, useValue: {
+          enabled: signal(true), busy: signal(false), error: signal(null),
+          pushMessage: signal(null), loadPreference: () => undefined, setEnabled: () => undefined
+        } },
+        { provide: ThemeService, useValue: { dark: signal(false), toggle: () => undefined } },
+        { provide: UpdateService, useValue: {
+          checking: signal(false), available: updateAvailable, error: signal(false),
+          checked: signal(true), notes: updateNotes, check: () => Promise.resolve(), reload
         } },
         provideRouter([]), provideTranslateService()
       ]
@@ -65,5 +83,18 @@ describe('SettingsComponent', () => {
     fixture.detectChanges();
     pending.next(student);
     expect(fixture.componentInstance.selectedAvatar()).toBe(5);
+  });
+
+  it('shows the new release notes and applies the update on request', () => {
+    updateAvailable.set(true);
+    updateNotes.set({ es: ['Primera mejora', 'Segunda mejora'], en: ['First improvement', 'Second improvement'] });
+    fixture.detectChanges();
+    const card: HTMLElement = fixture.nativeElement.querySelector('.update-card');
+    expect(Array.from(card.querySelectorAll('li')).map(item => item.textContent?.trim()))
+      .toEqual(['Primera mejora', 'Segunda mejora']);
+    const button = card.querySelector<HTMLButtonElement>('.install-btn');
+    expect(button).not.toBeNull();
+    button?.click();
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

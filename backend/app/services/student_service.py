@@ -229,6 +229,13 @@ def normalize_student_payload(data, mode):
     return normalized
 
 
+def apply_student_changes(student, changes):
+    for field, value in changes.items():
+        setattr(student, field, value)
+    if changes.get('rol_encargado') is False:
+        student.encargado_tipo = None
+
+
 def adjust_student_balances(
     student_id,
     grumpidolares_delta=None,
@@ -383,5 +390,4 @@ def evolve_grumpi(student_id, student_grumpi_id, target_n_grumpidex):
     if duplicate is not None:
         raise APIError(409, 'CONFLICT', 'El alumno ya tiene esta especie asignada.')
 
-    owned_grumpi.grumpi_id = target.id
-    return owned_grumpi
+    return StudentGrumpiModel(student_id=student_id, grumpi_id=target.id)

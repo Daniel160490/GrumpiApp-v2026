@@ -1,7 +1,8 @@
 <section class="editor-container">
   <h1>📢 {{ 'ADMIN_BLOG.TITLE' | translate }}</h1>
-  <p *ngIf="error" class="message error" role="alert">{{ error | translate }}</p>
-  <p *ngIf="success" class="message success" role="status">{{ success | translate }}</p>
+  <app-feedback-modal *ngIf="error" [message]="error | translate"
+                      [retryable]="error === 'ADMIN_BLOG.LOAD_ERROR'" (retry)="loadPosts()" />
+  <app-feedback-modal *ngIf="success" type="success" [message]="success | translate" (closed)="success = null" />
 
   <form (ngSubmit)="save()" (paste)="pasteImages($event)" #postForm="ngForm">
     <h2>{{ (editingId === null ? 'ADMIN_BLOG.CREATE' : 'ADMIN_BLOG.EDIT') | translate }}</h2>
@@ -56,7 +57,6 @@
     </select>
   </div>
   <p *ngIf="loading" role="status">{{ 'BLOG.LOADING' | translate }}</p>
-  <button *ngIf="error === 'ADMIN_BLOG.LOAD_ERROR'" type="button" class="secondary" (click)="loadPosts()">{{ 'BLOG.RETRY' | translate }}</button>
   <p *ngIf="!loading && !error && !posts.length">{{ 'ADMIN_BLOG.EMPTY' | translate }}</p>
   <article *ngFor="let post of posts" class="post">
     <h3>{{ post.titulo }}</h3>

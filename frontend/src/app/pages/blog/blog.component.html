@@ -7,10 +7,7 @@
 
   <section class="blog-feed">
     <div *ngIf="loading" class="blog-empty-state" role="status">{{ 'BLOG.LOADING' | translate }}</div>
-    <div *ngIf="error" class="blog-empty-state" role="alert">
-      <p>{{ error | translate }}</p>
-      <button type="button" class="retry" (click)="loadPosts()">{{ 'BLOG.RETRY' | translate }}</button>
-    </div>
+    <app-feedback-modal *ngIf="error" [message]="error | translate" [retryable]="true" (retry)="loadPosts()" />
     <div *ngIf="!loading && !error && !posts.length" class="blog-empty-state" role="status">
       <h2>{{ 'BLOG.EMPTY_TITLE' | translate }}</h2>
       <p>{{ 'BLOG.EMPTY_BODY' | translate }}</p>

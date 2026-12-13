@@ -1,17 +1,22 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { provideTranslateService, TranslateLoader } from '@ngx-translate/core';
 
 import { ProfileComponent } from './profile.component';
 import { StudentService } from '../../services/student.service';
 import { AuthService } from '../../services/auth.service';
+import { signal } from '@angular/core';
 
 describe('ProfileComponent', () => {
   let component: ProfileComponent;
   let fixture: ComponentFixture<ProfileComponent>;
+  const session = signal<string | null>('student-1');
+  let logout: jasmine.Spy;
 
   beforeEach(async () => {
+    session.set('student-1');
+    logout = jasmine.createSpy('logout');
     await TestBed.configureTestingModule({
       imports: [ProfileComponent],
       providers: [{
@@ -54,7 +59,7 @@ describe('ProfileComponent', () => {
         }
       }, {
         provide: AuthService,
-        useValue: { getStudentId: () => 1, logout: () => undefined }
+        useValue: { getStudentId: () => 1, studentSessionKey: session, logout }
       }, provideRouter([]), provideTranslateService({
         loader: {
           provide: TranslateLoader,
@@ -73,6 +78,22 @@ describe('ProfileComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('only logs out the student who confirmed the dialog', () => {
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    component.confirmLogout();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('dialog[open]')).not.toBeNull();
+    session.set('student-2');
+    component.finishLogout(true);
+    expect(logout).not.toHaveBeenCalled();
+    component.confirmLogout();
+    component.finishLogout(false);
+    expect(logout).not.toHaveBeenCalled();
+    component.confirmLogout();
+    component.finishLogout(true);
+    expect(logout).toHaveBeenCalledTimes(1);
+  });
+
   it('loads the real student-owned Grumpis and inventory from the API data', () => {
     expect(component.studentGrumpis().map(grumpi => grumpi.n_grumpidex)).toEqual(['001']);
     expect(component.inventoryItems()).toEqual([{
@@ -86,6 +107,26 @@ describe('ProfileComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('{"');
     expect(fixture.nativeElement.querySelector('.image-avatar').getAttribute('src'))
       .toBe('assets/avatars/grumpi-3.svg');
+  });
+
+  it('shows the assigned caretaker image and task, and handles legacy roles', () => {
+    const student = component.student()!;
+    component.student.set({
+      ...student,
+      rol_encargado: true,
+      encargado: {
+        tipo: 'erudito', nombre: 'Erudito/a', descripcion: 'Cuida la biblioteca.',
+        imagen: 'assets/encargados/_Encargado2_EruditoGrumpi._1.jpg'
+      }
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Erudito/a');
+    expect(fixture.nativeElement.textContent).toContain('Cuida la biblioteca.');
+    expect(fixture.nativeElement.querySelector('.role-image').getAttribute('src'))
+      .toBe('assets/encargados/_Encargado2_EruditoGrumpi._1.jpg');
+    component.student.set({ ...student, rol_encargado: true, encargado: null });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('aún no ha elegido');
   });
 
 });

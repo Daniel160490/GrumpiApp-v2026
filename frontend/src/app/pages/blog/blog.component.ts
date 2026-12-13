@@ -6,11 +6,12 @@ import { TranslateModule } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { BlogService, StudentBlogPost } from '../../services/blog.service';
+import { FeedbackModalComponent } from '../../shared/feedback-modal.component';
 
 @Component({
   selector: 'app-blog',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [CommonModule, RouterModule, TranslateModule, FeedbackModalComponent],
   templateUrl: './blog.component.html',
   styleUrls: ['./blog.component.scss']
 })

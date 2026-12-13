@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import {
   AdminStudentWrite,
+  Encargado,
   EnergyInventory,
   Student,
   StudentGrumpi,
@@ -44,6 +45,15 @@ export class StudentService {
       : new HttpParams().set('curso', curso);
     return this.http.get<{ students: Student[] }>(this.adminEndpoint, { params })
       .pipe(map(response => response.students));
+  }
+
+  getEncargados(): Observable<Encargado[]> {
+    return this.http.get<{ encargados: Encargado[] }>(`${API_BASE_URL}/admin/encargados`)
+      .pipe(map(response => response.encargados));
+  }
+
+  assignStudentEncargado(id: number, tipo: string | null): Observable<{ student: Student }> {
+    return this.http.put<{ student: Student }>(`${this.adminEndpoint}/${id}/encargado`, { tipo });
   }
 
   getObjects(): Observable<ItemTienda[]> {

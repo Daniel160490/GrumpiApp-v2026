@@ -5,9 +5,7 @@
       <p>{{ 'ADMIN_LOGIN.SUBTITLE' | translate }}</p>
     </div>
 
-    <div *ngIf="errorMessage() as error" class="login-error" role="alert">
-      {{ error | translate }}
-    </div>
+    <app-feedback-modal *ngIf="errorMessage() as error" [message]="error | translate" />
 
     <div class="form-group">
       <label for="admin-email">{{ 'ADMIN_LOGIN.EMAIL' | translate }}</label>

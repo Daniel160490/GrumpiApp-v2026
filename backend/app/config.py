@@ -36,6 +36,10 @@ class Config:
         "ADMIN_SETUP_CODE",
         "GRUMPIS-AULA-2026",
     )
+    VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY")
+    VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY")
+    VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT")
+    DEPLOY_VERSION = os.environ.get("DEPLOY_VERSION") or os.environ.get("RENDER_GIT_COMMIT")
     CORS_ORIGINS = parse_origins(os.environ.get(
         "CORS_ORIGINS",
         "http://localhost:4200,http://127.0.0.1:4200",

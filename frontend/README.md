@@ -20,6 +20,25 @@ Este proyecto está construido con un stack tecnológico moderno enfocado en la 
 * **Lógica Reactiva:** Signals de Angular para una gestión de estado eficiente.
 * **Internacionalización:** [@ngx-translate](https://github.com/ngx-translate/core) para soporte multi-idioma.
 
+## Actualizaciones y notificaciones
+
+Antes de cada despliegue, actualiza `src/assets/release-notes.json` con las
+mejoras en español e inglés. El despliegue de Vercel ejecuta `npm run build`:
+requiere `GRUMPIS_API_BASE_URL` y genera un identificador único y el manifiesto
+`version.json` en la raíz pública, con `version`, `releasedAt` (fecha ISO 8601),
+`changelog` (lista de textos en español) y `changelogEn` (traducción opcional).
+La versión activa se incorpora al bundle; Ajustes consulta el manifiesto sin
+caché y ofrece actualizar cuando los identificadores difieren. También se genera
+temporalmente `assets/deployment.json` para que las versiones anteriores puedan
+detectar el cambio. Las compilaciones ejecutadas directamente con `ng build` no
+generan estos manifiestos y no sirven para comprobar actualizaciones.
+
+Las notificaciones dentro de la app usan la preferencia del alumno en el
+servidor. Para recibir push, el backend debe tener configuradas las claves VAPID;
+el navegador necesita HTTPS (o localhost), permiso del usuario y soporte Web Push.
+En iPhone/iPad puede ser necesario instalar la app en la pantalla de inicio.
+El service worker gestiona avisos, pero no proporciona funcionamiento sin conexión.
+
 ## 👤 Creador
 El proyecto es una iniciativa de **Daniel García Díaz**, Full-stack Developer apasionado por la intersección entre la tecnología y la educación. 
 

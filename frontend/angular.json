@@ -26,7 +26,9 @@
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
-              "src/assets"
+              "src/assets",
+              { "glob": "push-worker.js", "input": "src", "output": "/" },
+              { "glob": "version.json", "input": "src", "output": "/" }
             ],
             "styles": [
               "src/styles.scss"

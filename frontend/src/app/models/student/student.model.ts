@@ -22,6 +22,13 @@ export interface BackpackItem {
   icono: string | null;
 }
 
+export interface Encargado {
+  tipo: string;
+  nombre: string;
+  descripcion: string;
+  imagen: string;
+}
+
 export interface Student {
   id: number;
   nombre: string;
@@ -35,6 +42,7 @@ export interface Student {
   mochila?: BackpackItem[];
   avatar_id?: number | null;
   rol_encargado: boolean;
+  encargado?: Encargado | null;
   center_id: number | null;
   teacher_id?: number | null;
   access_code?: string | null;

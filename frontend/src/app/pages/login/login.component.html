@@ -16,13 +16,8 @@
     <p *ngIf="setupHasAdmin() === null && !setupErrorMessage()" class="login-message" role="status">
       {{ 'LOGIN.SETUP.CHECKING' | translate }}
     </p>
-    <div *ngIf="setupHasAdmin() === null && setupErrorMessage() as error"
-         class="login-error" role="alert">
-      <p>{{ error | translate }}</p>
-      <button class="game-btn btn-purple" type="button" (click)="loadSetupStatus()">
-        {{ 'LOGIN.RETRY' | translate }}
-      </button>
-    </div>
+    <app-feedback-modal *ngIf="setupHasAdmin() === null && setupErrorMessage() as error"
+                        [message]="error | translate" [retryable]="true" (retry)="loadSetupStatus()" />
 
     <section
       *ngIf="(setupHasAdmin() === false || showSetupForm()) && !isCheckingSetup()"
@@ -30,9 +25,7 @@
       <h1 class="step-title">{{ 'LOGIN.SETUP.TITLE' | translate }}</h1>
       <p class="setup-intro">{{ 'LOGIN.SETUP.INTRO' | translate }}</p>
 
-      <div *ngIf="setupErrorMessage() as error" class="login-error" role="alert">
-        {{ error | translate }}
-      </div>
+      <app-feedback-modal *ngIf="setupErrorMessage() as error" [message]="error | translate" />
 
       <form class="setup-form" (ngSubmit)="submitFirstSetup()">
         <label>
@@ -74,9 +67,7 @@
         <p *ngIf="isSearchingCenters()" class="setup-note">
           {{ 'LOGIN.SETUP.CENTER_SEARCHING' | translate }}
         </p>
-        <p *ngIf="centerSearchError() as error" class="setup-note" role="alert">
-          {{ error | translate }}
-        </p>
+        <app-feedback-modal *ngIf="centerSearchError() as error" [message]="error | translate" />
         <div *ngIf="centerResults().length > 0" class="center-results" role="listbox">
           <button
             *ngFor="let center of centerResults()"
@@ -151,16 +142,8 @@
       <p *ngIf="isLoading()" class="login-message" role="status">
         {{ 'LOGIN.LOADING' | translate }}
       </p>
-      <div *ngIf="errorMessage() as error" class="login-error" role="alert">
-        <p>{{ error | translate }}</p>
-        <button
-          *ngIf="currentStep() === 'curso'"
-          class="game-btn btn-purple"
-          type="button"
-          (click)="cargarAlumnos()">
-          {{ 'LOGIN.RETRY' | translate }}
-        </button>
-      </div>
+      <app-feedback-modal *ngIf="errorMessage() as error" [message]="error | translate"
+                          [retryable]="currentStep() === 'curso'" (retry)="cargarAlumnos()" />
 
       <div *ngIf="currentStep() === 'curso'" class="step-container fade-in">
         <h2 class="step-title">{{ 'LOGIN.CHOOSE_COURSE' | translate }}</h2>

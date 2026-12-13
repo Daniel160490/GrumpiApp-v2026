@@ -70,4 +70,84 @@ body {
   margin: 0 auto;
 }
 
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-app: #101827;
+  --text-main: #edf3fa;
+  --text-muted: #b7c5d6;
+  --surface-card: #202e40;
+  --surface-muted: #293a4f;
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, .25);
+  --shadow-md: 0 10px 25px rgba(0, 0, 0, .3);
+}
+
+html[data-theme='dark'] app-root * {
+  --bg-color: #101827 !important;
+  --card-bg: #202e40 !important;
+  --text-dark: #edf3fa !important;
+  --text-muted: #b7c5d6 !important;
+}
+
+html[data-theme='dark'] :is(.premium-layout, .shop-page, .admin-layout, .admin-content, .login-page) {
+  background-color: #101827 !important;
+}
+
+html[data-theme='dark'] :is(
+  .settings-card, .content-card, .help-card, .guide-card, .blog-empty-state, .custom-modal,
+  .editor-container, .welcome-banner, .student-directory, .student-card, .collection-panel,
+  .create-student-card, .stat-card, .login-card, .wallet-badge, .shop-state,
+  .shop-header .btn-back, .category-nav button:not(.active), .footer .btn-help,
+  .footer .btn-admin, .settings-card .pill-btn, .cycle-tabs button:not(.active)
+) {
+  background: #202e40 !important;
+  color: #edf3fa;
+}
+
+html[data-theme='dark'] :is(
+  .dashboard .card, .product-card, .student-editor, .adjustment-editor, .object-option,
+  .roles-block, .energy-block, .task-item, .breaks-grid figure, .student-pill,
+  .grumpi-desc, .clase-badge, .profile-state, .bag-state, .avatar-choice,
+  .language-options button, .grade-selector button:not(.active), .highlight-box
+) {
+  background: #293a4f !important;
+  color: #edf3fa;
+}
+
+html[data-theme='dark'] :is(
+  .settings-card p:not(.error), .install-card li, .app-info-card, .blog-empty-state,
+  .help-card .description, .guide-card p, .content-card .intro-text,
+  .editor-container label, .editor-container legend, .editor-container .date,
+  .product-desc, .wallet-label, .shop-state, .setup-note, .setup-intro
+) {
+  color: #b7c5d6 !important;
+}
+
+html[data-theme='dark'] :is(
+  .guide-card h3, .help-card .section-title, .content-card h1, .content-card p,
+  .blog-empty-state h2, .editor-container, .directory-header h2, .product-name,
+  .wallet-amount, .settings-card h2
+) {
+  color: #edf3fa !important;
+}
+
+html[data-theme='dark'] :is(input, textarea, select) {
+  background-color: #293a4f;
+  color: #edf3fa;
+  border-color: #52657b;
+}
+
+html[data-theme='dark'] :is(.login-box) { background: #202e40; color: #edf3fa; }
+html[data-theme='dark'] .login-page { background-blend-mode: multiply; }
+html[data-theme='dark'] :is(.login-box .subtitle, .login-box .step-title, .login-box label,
+  .login-box .avatar-name, .login-box .setup-cancel, .login-box .login-message) { color: #edf3fa; }
+html[data-theme='dark'] :is(.center-results button) { background: #293a4f; color: #edf3fa; }
+html[data-theme='dark'] :is(.dashboard .card-title) { color: #edf3fa; }
+html[data-theme='dark'] :is(.dashboard .icon) { background: rgba(255, 255, 255, .13); }
+html[data-theme='dark'] :is(.accordion-item, .accordion-button, .accordion-button:not(.collapsed)) {
+  background: #202e40; color: #edf3fa;
+}
+html[data-theme='dark'] :is(.admin-content table, .admin-content th, .admin-content td) {
+  background: #202e40; color: #edf3fa; border-color: #52657b;
+}
+html[data-theme='dark'] :is(.top-bar .btn-back, .pill-btn.btn-back) { background: #293a4f; color: #edf3fa; }
 

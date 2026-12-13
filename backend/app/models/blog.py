@@ -30,6 +30,9 @@ class BlogPostModel(db.Model):
     reads = db.relationship(
         'BlogReadModel', cascade='all, delete-orphan', back_populates='post',
     )
+    notifications = db.relationship(
+        'NotificationModel', cascade='all, delete-orphan', back_populates='blog_post',
+    )
 
     def to_dict(self):
         return {

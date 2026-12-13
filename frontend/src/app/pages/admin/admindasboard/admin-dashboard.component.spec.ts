@@ -1,0 +1,31 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { AuthService } from '../../../services/auth.service';
+import { AdminDashboardComponent } from './admin-dashboard.component';
+
+describe('AdminDashboardComponent', () => {
+  let fixture: ComponentFixture<AdminDashboardComponent>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [AdminDashboardComponent],
+      providers: [provideRouter([]), { provide: AuthService, useValue: { logout: () => undefined } }]
+    });
+    fixture = TestBed.createComponent(AdminDashboardComponent);
+    fixture.detectChanges();
+  });
+
+  it('opens and closes the navigation with the toggle and Escape', () => {
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.menu-toggle');
+    const nav: HTMLElement = fixture.nativeElement.querySelector('.admin-sidebar');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    button.click();
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(nav.classList.contains('is-open')).toBeTrue();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(nav.classList.contains('is-open')).toBeFalse();
+  });
+});
