@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
-import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
+import { TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { AuthService } from './auth.service';
 import { API_BASE_URL } from './api-config';
 import { NotificationService, StudentNotification } from './notification.service';
@@ -10,6 +10,7 @@ describe('NotificationService', () => {
   const session = signal<string | null>('first');
   let service: NotificationService;
   let http: HttpTestingController;
+  let importKey: jasmine.Spy;
   const endpoint = `${API_BASE_URL}/notifications`;
   const vapidKey = btoa(String.fromCharCode(4, ...Array(64).fill(1)))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -24,6 +25,7 @@ describe('NotificationService', () => {
     });
     http = TestBed.inject(HttpTestingController);
     service = TestBed.inject(NotificationService);
+    importKey = spyOn(window.crypto.subtle, 'importKey').and.resolveTo({} as CryptoKey);
     TestBed.flushEffects();
   });
 
@@ -85,13 +87,16 @@ describe('NotificationService', () => {
     flushMicrotasks();
     http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: true });
     flushMicrotasks();
-    http.expectOne(`${endpoint}/push/public-key`).flush({ public_key: vapidKey });
+    http.expectOne(`${endpoint}/push/public-key`).flush({
+      public_key: ` \n${vapidKey.slice(0, 20)} \r\n${vapidKey.slice(20)} \t`
+    });
     flushMicrotasks();
     const options = manager.subscribe.calls.mostRecent().args[0];
     expect(options?.userVisibleOnly).toBeTrue();
     expect(options?.applicationServerKey).toEqual(
       Uint8Array.from([4, ...Array(64).fill(1)])
     );
+    expect(importKey).toHaveBeenCalled();
     const request = http.expectOne(`${endpoint}/push/subscription`);
     expect(request.request.body).toEqual(subscription.toJSON());
     request.flush({ registered: true });
@@ -102,6 +107,42 @@ describe('NotificationService', () => {
     session.set(null);
     TestBed.flushEffects();
   }));
+
+  it('accepts a real P-256 VAPID public key before subscribing', async () => {
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: false });
+    importKey.and.callThrough();
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+    const publicKey = btoa(String.fromCharCode(...raw)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    spyOn(Notification, 'requestPermission').and.resolveTo('granted');
+    let subscribed!: () => void;
+    const subscriptionStarted = new Promise<void>(resolve => { subscribed = resolve; });
+    const subscription = jasmine.createSpyObj<PushSubscription>('PushSubscription', ['toJSON']);
+    subscription.toJSON.and.returnValue({ endpoint: 'https://fcm.googleapis.com/fcm/send/test' });
+    const manager = jasmine.createSpyObj<PushManager>('PushManager', ['getSubscription', 'subscribe']);
+    manager.getSubscription.and.resolveTo(null);
+    manager.subscribe.and.callFake(() => {
+      subscribed();
+      return Promise.resolve(subscription);
+    });
+    const registration = jasmine.createSpyObj<ServiceWorkerRegistration>(
+      'ServiceWorkerRegistration', ['unregister'], { pushManager: manager }
+    );
+    spyOn(navigator.serviceWorker, 'register').and.resolveTo(registration);
+    spyOnProperty(navigator.serviceWorker, 'ready', 'get').and.returnValue(Promise.resolve(registration));
+    const activation = service.setEnabled(true);
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: true });
+    await Promise.resolve();
+    http.expectOne(`${endpoint}/push/public-key`).flush({ public_key: publicKey });
+    await subscriptionStarted;
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    http.expectOne(`${endpoint}/push/subscription`).flush({ registered: true });
+    await activation;
+    expect(service.pushMessage()).toBe('SETTINGS.PUSH_ENABLED');
+    http.match(endpoint).forEach(item => item.flush({ notifications: [], unread_count: 0, next_before_id: null }));
+    http.match(endpoint).forEach(item => item.flush({ notifications: [], unread_count: 0, next_before_id: null }));
+  });
 
   it('keeps in-app notices enabled if the browser permission is denied', fakeAsync(() => {
     http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: false });
@@ -132,6 +173,20 @@ describe('NotificationService', () => {
     http.expectOne(endpoint).flush({ notifications: [], unread_count: 0, next_before_id: null });
     session.set(null);
     TestBed.flushEffects();
+  }));
+
+  it('keeps in-app notices active if checking browser capabilities fails', fakeAsync(() => {
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: false });
+    spyOn(console, 'error');
+    spyOnProperty(navigator, 'userAgent', 'get').and.returnValue('Mozilla/5.0 (iPhone)');
+    spyOn(window, 'matchMedia').and.throwError('unavailable');
+    void service.setEnabled(true);
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: true });
+    flushMicrotasks();
+    expect(service.enabled()).toBeTrue();
+    expect(service.pushMessage()).toBe('SETTINGS.PUSH_UNSUPPORTED');
+    expect(service.busy()).toBeFalse();
+    http.expectOne(endpoint).flush({ notifications: [], unread_count: 0, next_before_id: null });
   }));
 
   it('reports absent VAPID configuration while continuing to load in-app notices', fakeAsync(() => {
@@ -171,6 +226,41 @@ describe('NotificationService', () => {
     http.expectOne(endpoint).flush({ notifications: [], unread_count: 0, next_before_id: null });
     session.set(null);
     TestBed.flushEffects();
+  }));
+
+  it('rejects a point that is not a valid P-256 public key', fakeAsync(() => {
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: false });
+    spyOn(console, 'error');
+    spyOn(Notification, 'requestPermission').and.resolveTo('granted');
+    importKey.and.rejectWith(new Error('invalid point'));
+    const register = spyOn(navigator.serviceWorker, 'register');
+    void service.setEnabled(true);
+    flushMicrotasks();
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: true });
+    flushMicrotasks();
+    http.expectOne(`${endpoint}/push/public-key`).flush({ public_key: vapidKey });
+    flushMicrotasks();
+    expect(register).not.toHaveBeenCalled();
+    expect(service.pushMessage()).toBe('SETTINGS.PUSH_CONFIG_ERROR');
+    expect(service.busy()).toBeFalse();
+    http.expectOne(endpoint).flush({ notifications: [], unread_count: 0, next_before_id: null });
+  }));
+
+  it('reports a stalled key request and allows another attempt', fakeAsync(() => {
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: false });
+    spyOn(console, 'error');
+    spyOn(Notification, 'requestPermission').and.resolveTo('granted');
+    void service.setEnabled(true);
+    flushMicrotasks();
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: true });
+    flushMicrotasks();
+    const request = http.expectOne(`${endpoint}/push/public-key`);
+    tick(15000);
+    expect(request.cancelled).toBeTrue();
+    expect(service.pushMessage()).toBe('SETTINGS.PUSH_KEY_LOAD_ERROR');
+    expect(service.busy()).toBeFalse();
+    http.match(endpoint).forEach(item => item.flush({ notifications: [], unread_count: 0, next_before_id: null }));
+    http.match(endpoint).forEach(item => item.flush({ notifications: [], unread_count: 0, next_before_id: null }));
   }));
 
   it('distinguishes service-worker and server subscription failures', fakeAsync(() => {
@@ -222,6 +312,22 @@ describe('NotificationService', () => {
     http.expectOne(endpoint).flush({ notifications: [], unread_count: 0, next_before_id: null });
     session.set(null);
     TestBed.flushEffects();
+  }));
+
+  it('reports a permission request that never completes without disabling in-app notices', fakeAsync(() => {
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: false });
+    spyOn(console, 'error');
+    spyOn(Notification, 'requestPermission').and.returnValue(new Promise(() => undefined));
+    void service.setEnabled(true);
+    expect(service.pushActivating()).toBeTrue();
+    tick(60000);
+    http.expectOne(`${endpoint}/preferences`).flush({ notifications_enabled: true });
+    flushMicrotasks();
+    expect(service.enabled()).toBeTrue();
+    expect(service.busy()).toBeFalse();
+    expect(service.pushMessage()).toBe('SETTINGS.PUSH_PERMISSION_ERROR');
+    http.match(endpoint).forEach(item => item.flush({ notifications: [], unread_count: 0, next_before_id: null }));
+    http.match(endpoint).forEach(item => item.flush({ notifications: [], unread_count: 0, next_before_id: null }));
   }));
 
   it('reports an unavailable push manager and a failed browser subscription separately', fakeAsync(() => {

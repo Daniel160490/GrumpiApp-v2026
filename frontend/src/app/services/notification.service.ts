@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { effect, Injectable, signal } from '@angular/core';
-import { firstValueFrom, Observable, Subscription, timer } from 'rxjs';
+import { firstValueFrom, Observable, Subscription, timeout, timer } from 'rxjs';
 import { AuthService } from './auth.service';
 import { API_BASE_URL } from './api-config';
 
@@ -23,6 +23,7 @@ interface NotificationPage {
 
 type PushFailure =
   | 'SETTINGS.PUSH_CONFIG_ERROR'
+  | 'SETTINGS.PUSH_UNSUPPORTED'
   | 'SETTINGS.PUSH_KEY_LOAD_ERROR'
   | 'SETTINGS.PUSH_WORKER_ERROR'
   | 'SETTINGS.PUSH_SUBSCRIBE_ERROR'
@@ -40,6 +41,7 @@ export class NotificationService {
   private poll?: Subscription;
   readonly enabled = signal<boolean | null>(null);
   readonly busy = signal(false);
+  readonly pushActivating = signal(false);
   readonly error = signal<string | null>(null);
   readonly pushMessage = signal<string | null>(null);
   readonly notifications = signal<StudentNotification[]>([]);
@@ -60,6 +62,7 @@ export class NotificationService {
       this.poll?.unsubscribe();
       this.enabled.set(null);
       this.busy.set(false);
+      this.pushActivating.set(false);
       this.error.set(null);
       this.pushMessage.set(null);
       this.notifications.set([]);
@@ -93,16 +96,29 @@ export class NotificationService {
 
   async setEnabled(enabled: boolean): Promise<void> {
     const session = this.auth.studentSessionKey();
-    if (!session || this.busy()) return;
+    if (this.busy()) return;
+    if (!session) {
+      this.error.set('SETTINGS.NOTIFICATION_SESSION_ERROR');
+      return;
+    }
     this.busy.set(true);
+    this.pushActivating.set(enabled);
     this.error.set(null);
     this.pushMessage.set(null);
-    const unavailable = enabled ? this.pushUnavailableReason() : null;
     let permission: NotificationPermission | 'error' = 'default';
     try {
+      let unavailable: string | null = null;
+      if (enabled) {
+        try {
+          unavailable = this.pushUnavailableReason();
+        } catch (error) {
+          console.error('No se pudo comprobar la compatibilidad con Web Push.', error);
+          unavailable = 'SETTINGS.PUSH_UNSUPPORTED';
+        }
+      }
       if (enabled && !unavailable) {
         try {
-          permission = await Notification.requestPermission();
+          permission = await this.withTimeout(Notification.requestPermission(), 60000);
         } catch (error) {
           console.error('No se pudo solicitar el permiso de notificaciones.', error);
           permission = 'error';
@@ -111,7 +127,7 @@ export class NotificationService {
       if (session !== this.auth.studentSessionKey()) return;
       const result = await firstValueFrom(this.http.put<{ notifications_enabled: boolean }>(
         `${this.endpoint}/preferences`, { notifications_enabled: enabled }
-      ));
+      ).pipe(timeout(15000)));
       if (session !== this.auth.studentSessionKey()) return;
       this.enabled.set(result.notifications_enabled);
       if (result.notifications_enabled !== enabled) {
@@ -148,7 +164,10 @@ export class NotificationService {
       console.error('No se pudo guardar la preferencia de notificaciones.', error);
       if (session === this.auth.studentSessionKey()) this.error.set('SETTINGS.NOTIFICATION_SAVE_ERROR');
     } finally {
-      if (session === this.auth.studentSessionKey()) this.busy.set(false);
+      if (session === this.auth.studentSessionKey()) {
+        this.busy.set(false);
+        this.pushActivating.set(false);
+      }
     }
   }
 
@@ -273,9 +292,11 @@ export class NotificationService {
   private pushUnavailableReason(): string | null {
     const ios = /iPad|iPhone|iPod/i.test(navigator.userAgent)
       || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const standalone = ('standalone' in navigator && navigator.standalone === true)
-      || window.matchMedia('(display-mode: standalone)').matches;
-    if (ios && !standalone) return 'SETTINGS.PUSH_IOS_INSTALL';
+    if (ios) {
+      const standalone = ('standalone' in navigator && navigator.standalone === true)
+        || (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches);
+      if (!standalone) return 'SETTINGS.PUSH_IOS_INSTALL';
+    }
     if (!window.isSecureContext) return 'SETTINGS.PUSH_SECURE_CONTEXT';
     if (!('serviceWorker' in navigator)) return 'SETTINGS.PUSH_WORKER_UNAVAILABLE';
     if (!('Notification' in window) || !('PushManager' in window)) return 'SETTINGS.PUSH_UNSUPPORTED';
@@ -285,7 +306,9 @@ export class NotificationService {
   private async registerPush(session: string): Promise<void> {
     let publicKey: string;
     try {
-      const result = await firstValueFrom(this.http.get<{ public_key: string }>(`${this.endpoint}/push/public-key`));
+      const result = await firstValueFrom(
+        this.http.get<{ public_key: string }>(`${this.endpoint}/push/public-key`).pipe(timeout(15000))
+      );
       publicKey = result?.public_key;
     } catch (error) {
       throw new PushSetupError(this.isPushNotConfigured(error)
@@ -295,12 +318,19 @@ export class NotificationService {
     let key: Uint8Array;
     try {
       key = this.decodeKey(publicKey);
-    } catch {
-      throw new PushSetupError('SETTINGS.PUSH_CONFIG_ERROR');
+      if (!window.crypto?.subtle) throw new PushSetupError('SETTINGS.PUSH_UNSUPPORTED');
+      await this.withTimeout(crypto.subtle.importKey(
+        'raw', key, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']
+      ));
+    } catch (error) {
+      throw error instanceof PushSetupError ? error : new PushSetupError('SETTINGS.PUSH_CONFIG_ERROR');
     }
+    if (session !== this.auth.studentSessionKey()) return;
     let registration: ServiceWorkerRegistration;
     try {
-      registration = await navigator.serviceWorker.register(new URL('push-worker.js', document.baseURI).toString());
+      registration = await this.withTimeout(
+        navigator.serviceWorker.register(new URL('push-worker.js', document.baseURI).toString())
+      );
       const activeRegistration = await this.waitForWorker();
       if (activeRegistration.scope !== registration.scope) throw new Error('Unexpected service worker scope');
       if (!registration.pushManager) throw new Error('PushManager unavailable');
@@ -310,21 +340,23 @@ export class NotificationService {
     if (session !== this.auth.studentSessionKey()) return;
     let subscription: PushSubscription | null;
     try {
-      subscription = await registration.pushManager.getSubscription();
+      subscription = await this.withTimeout(registration.pushManager.getSubscription());
     } catch {
       throw new PushSetupError('SETTINGS.PUSH_SUBSCRIBE_ERROR');
     }
     if (session !== this.auth.studentSessionKey()) return;
     if (subscription && !this.sameKey(subscription.options.applicationServerKey, key)) {
       try {
-        await firstValueFrom(this.http.delete(`${this.endpoint}/push/subscription`, { body: { endpoint: subscription.endpoint } }));
+        await firstValueFrom(this.http.delete(`${this.endpoint}/push/subscription`, {
+          body: { endpoint: subscription.endpoint }
+        }).pipe(timeout(15000)));
       } catch (error) {
         throw new PushSetupError(this.isPushNotConfigured(error)
           ? 'SETTINGS.PUSH_CONFIG_ERROR' : 'SETTINGS.PUSH_SAVE_ERROR');
       }
       if (session !== this.auth.studentSessionKey()) return;
       try {
-        if (!await subscription.unsubscribe()) throw new Error('Unable to remove previous push subscription');
+        if (!await this.withTimeout(subscription.unsubscribe())) throw new Error('Unable to remove previous push subscription');
       } catch {
         throw new PushSetupError('SETTINGS.PUSH_SUBSCRIBE_ERROR');
       }
@@ -332,13 +364,17 @@ export class NotificationService {
     }
     if (session !== this.auth.studentSessionKey()) return;
     try {
-      subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      subscription ??= await this.withTimeout(
+        registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+      );
     } catch {
       throw new PushSetupError('SETTINGS.PUSH_SUBSCRIBE_ERROR');
     }
     if (session !== this.auth.studentSessionKey()) return;
     try {
-      await firstValueFrom(this.http.put(`${this.endpoint}/push/subscription`, subscription.toJSON()));
+      await firstValueFrom(
+        this.http.put(`${this.endpoint}/push/subscription`, subscription.toJSON()).pipe(timeout(15000))
+      );
     } catch (error) {
       throw new PushSetupError(this.isPushNotConfigured(error)
         ? 'SETTINGS.PUSH_CONFIG_ERROR' : 'SETTINGS.PUSH_SAVE_ERROR');
@@ -351,12 +387,16 @@ export class NotificationService {
   }
 
   private async waitForWorker(): Promise<ServiceWorkerRegistration> {
+    return this.withTimeout(navigator.serviceWorker.ready);
+  }
+
+  private async withTimeout<T>(operation: Promise<T>, delay = 10000): Promise<T> {
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([
-        navigator.serviceWorker.ready,
+        operation,
         new Promise<never>((_, reject) => {
-          timeout = setTimeout(() => reject(new Error('Service worker timeout')), 10000);
+          timeout = setTimeout(() => reject(new Error('Push operation timeout')), delay);
         })
       ]);
     } finally {
@@ -366,15 +406,23 @@ export class NotificationService {
 
   private async removePush(session: string): Promise<void> {
     if (!('serviceWorker' in navigator)) return;
-    const registration = await navigator.serviceWorker.getRegistration(new URL('push-worker.js', document.baseURI).toString());
-    const subscription = await registration?.pushManager.getSubscription();
+    const registration = await this.withTimeout(
+      navigator.serviceWorker.getRegistration(new URL('push-worker.js', document.baseURI).toString())
+    );
+    const subscription = registration ? await this.withTimeout(registration.pushManager.getSubscription()) : null;
     if (!subscription || session !== this.auth.studentSessionKey()) return;
-    await firstValueFrom(this.http.delete(`${this.endpoint}/push/subscription`, { body: { endpoint: subscription.endpoint } }));
-    if (!await subscription.unsubscribe()) throw new Error('Unable to remove push subscription');
+    await firstValueFrom(this.http.delete(`${this.endpoint}/push/subscription`, {
+      body: { endpoint: subscription.endpoint }
+    }).pipe(timeout(15000)));
+    if (!await this.withTimeout(subscription.unsubscribe())) throw new Error('Unable to remove push subscription');
   }
 
   private decodeKey(value: string): Uint8Array {
-    if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+={0,2}$/.test(value)) {
+    if (typeof value !== 'string') {
+      throw new Error('Invalid VAPID public key');
+    }
+    value = value.replace(/\s/g, '');
+    if (!/^[A-Za-z0-9_-]+={0,2}$/.test(value)) {
       throw new Error('Invalid VAPID public key');
     }
     const normalized = value.replace(/-/g, '+').replace(/_/g, '/');

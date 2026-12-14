@@ -46,7 +46,8 @@ describe('SettingsComponent', () => {
         } },
         { provide: NotificationService, useValue: {
           enabled: signal(true), busy: signal(false), error: signal(null),
-          pushMessage: signal(null), loadPreference: () => undefined, setEnabled: () => undefined
+          pushMessage: signal(null), pushActivating: signal(false),
+          loadPreference: () => undefined, setEnabled: () => undefined
         } },
         { provide: ThemeService, useValue: { dark: signal(false), toggle: () => undefined } },
         { provide: UpdateService, useValue: {
@@ -92,6 +93,26 @@ describe('SettingsComponent', () => {
     expect(retryButton).toBeDefined();
     retryButton.click();
     expect(retry).toHaveBeenCalledOnceWith(true);
+  });
+
+  it('shows progress after activating push and exposes any resulting error', () => {
+    const notifications = TestBed.inject(NotificationService);
+    spyOn(notifications, 'setEnabled').and.callFake(async () => {
+      notifications.busy.set(true);
+      notifications.pushActivating.set(true);
+    });
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.push-actions .install-btn');
+    button.click();
+    fixture.detectChanges();
+    expect(button.disabled).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.push-actions [role=status]').textContent)
+      .toContain('SETTINGS.PUSH_ACTIVATING');
+    notifications.busy.set(false);
+    notifications.pushActivating.set(false);
+    notifications.pushMessage.set('SETTINGS.PUSH_KEY_LOAD_ERROR');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('dialog[open]').textContent)
+      .toContain('SETTINGS.PUSH_KEY_LOAD_ERROR');
   });
 
   it('keeps the previous selection and reports a failed save', () => {

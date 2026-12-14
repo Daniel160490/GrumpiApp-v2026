@@ -130,7 +130,9 @@ def mark_all_read():
 @require_roles('student')
 def public_key():
     _private, public, _subject = push_config()
-    return jsonify({'public_key': public}), 200
+    response = jsonify({'public_key': public})
+    response.headers['Cache-Control'] = 'no-store'
+    return response, 200
 
 
 @notification_bp.route('/push/subscription', methods=['PUT', 'DELETE'])
@@ -142,9 +144,14 @@ def push_subscription():
         if not isinstance(data, dict) or set(data) != {'endpoint'}:
             raise APIError(400, 'VALIDATION_ERROR', 'El cuerpo debe incluir únicamente endpoint.')
         endpoint = validate_push_endpoint(data['endpoint'])
-        subscription = PushSubscriptionModel.query.filter_by(
-            student_id=student.id, endpoint=endpoint,
-        ).first()
+        try:
+            subscription = PushSubscriptionModel.query.filter_by(
+                student_id=student.id, endpoint=endpoint,
+            ).first()
+        except SQLAlchemyError as error:
+            db.session.rollback()
+            current_app.logger.error('No se pudo consultar la suscripción push (%s)', type(error).__name__)
+            raise APIError(500, 'DATABASE_ERROR', 'No se pudo consultar la suscripción push.')
         if subscription is not None:
             db.session.delete(subscription)
             _commit()
@@ -152,10 +159,15 @@ def push_subscription():
 
     endpoint, public, auth = validate_subscription(data)
     push_config()
-    subscription = PushSubscriptionModel.query.filter_by(endpoint=endpoint).first()
-    if subscription is None or subscription.student_id != student.id:
-        if PushSubscriptionModel.query.filter_by(student_id=student.id).count() >= 5:
-            raise APIError(400, 'SUBSCRIPTION_LIMIT', 'El alumno ya tiene cinco dispositivos registrados.')
+    try:
+        subscription = PushSubscriptionModel.query.filter_by(endpoint=endpoint).first()
+        if subscription is None or subscription.student_id != student.id:
+            if PushSubscriptionModel.query.filter_by(student_id=student.id).count() >= 5:
+                raise APIError(400, 'SUBSCRIPTION_LIMIT', 'El alumno ya tiene cinco dispositivos registrados.')
+    except SQLAlchemyError as error:
+        db.session.rollback()
+        current_app.logger.error('No se pudo consultar la suscripción push (%s)', type(error).__name__)
+        raise APIError(500, 'DATABASE_ERROR', 'No se pudo consultar la suscripción push.')
     if subscription is None:
         subscription = PushSubscriptionModel(endpoint=endpoint)
         db.session.add(subscription)

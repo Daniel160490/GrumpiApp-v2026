@@ -1,5 +1,8 @@
 import base64
 import json
+import os
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -333,6 +336,76 @@ class NotificationsTest(unittest.TestCase):
                                             headers=self.students[1]).status_code, 204)
         with self.app.app_context():
             self.assertEqual(PushSubscriptionModel.query.count(), 0)
+
+    def test_vapid_environment_values_are_loaded_and_cleaned_for_push(self):
+        private, public = keys()
+        environment = os.environ.copy()
+        environment.update({
+            'VAPID_PRIVATE_KEY': ' \n' + private[:12] + '\n' + private[12:] + ' ',
+            'VAPID_PUBLIC_KEY': '\t' + public[:30] + ' \r\n' + public[30:] + '\n',
+            'VAPID_SUBJECT': '  mailto:test@example.test\n',
+        })
+        subprocess.run(
+            [sys.executable, '-c', (
+                'import os; from app.config import Config; '
+                'assert Config.VAPID_PRIVATE_KEY == os.environ["VAPID_PRIVATE_KEY"]; '
+                'assert Config.VAPID_PUBLIC_KEY == os.environ["VAPID_PUBLIC_KEY"]; '
+                'assert Config.VAPID_SUBJECT == os.environ["VAPID_SUBJECT"]'
+            )],
+            env=environment, check=True, capture_output=True,
+        )
+        self.app.config.update({name: environment[name] for name in (
+            'VAPID_PRIVATE_KEY', 'VAPID_PUBLIC_KEY', 'VAPID_SUBJECT',
+        )})
+        response = self.client.get('/api/notifications/push/public-key', headers=self.students[0])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {'public_key': public})
+        self.assertEqual(response.headers['Cache-Control'], 'no-store')
+        self.assertNotIn(private, response.get_data(as_text=True))
+        registered = self.client.put(
+            '/api/notifications/push/subscription', json=self.subscription, headers=self.students[0],
+        )
+        self.assertEqual(registered.status_code, 200)
+        with self.app.app_context():
+            saved = PushSubscriptionModel.query.filter_by(student_id=self.ids[0]).one()
+            self.assertEqual(saved.endpoint, self.subscription['endpoint'])
+            self.assertEqual(saved.p256dh, self.subscription['keys']['p256dh'])
+            self.assertEqual(saved.auth, self.subscription['keys']['auth'])
+        with patch('app.services.notification_service.webpush') as send:
+            self.assertEqual(self.create_post().status_code, 201)
+        self.assertEqual(send.call_args.kwargs['vapid_private_key'], private)
+        self.assertEqual(send.call_args.kwargs['vapid_claims']['sub'], 'mailto:test@example.test')
+
+    def test_mismatched_vapid_keys_are_not_exposed_or_registered(self):
+        _other_private, other_public = keys()
+        self.app.config['VAPID_PUBLIC_KEY'] = other_public
+        with self.assertLogs(self.app.logger, level='ERROR') as logs:
+            response = self.client.get('/api/notifications/push/public-key', headers=self.students[0])
+            registered = self.client.put(
+                '/api/notifications/push/subscription', json=self.subscription, headers=self.students[0],
+            )
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(registered.status_code, 503)
+        self.assertEqual(response.json['error']['code'], 'PUSH_NOT_CONFIGURED')
+        self.assertNotIn(other_public, response.get_data(as_text=True))
+        self.assertNotIn(other_public, ' '.join(logs.output))
+        with self.app.app_context():
+            self.assertEqual(PushSubscriptionModel.query.count(), 0)
+
+    def test_subscription_lookup_errors_return_json_and_allow_retry(self):
+        path = '/api/notifications/push/subscription'
+        for method, payload in (
+            ('put', self.subscription),
+            ('delete', {'endpoint': self.subscription['endpoint']}),
+        ):
+            with patch('sqlalchemy.orm.query.Query.first', side_effect=SQLAlchemyError('sensitive')):
+                with self.assertLogs(self.app.logger, level='ERROR') as logs:
+                    response = getattr(self.client, method)(path, json=payload, headers=self.students[0])
+            self.assertEqual(response.status_code, 500)
+            self.assertEqual(response.json['error']['code'], 'DATABASE_ERROR')
+            self.assertNotIn('sensitive', response.get_data(as_text=True))
+            self.assertNotIn('sensitive', ' '.join(logs.output))
+        self.assertEqual(self.client.put(path, json=self.subscription, headers=self.students[0]).status_code, 200)
 
     def test_apple_subscription_persists_after_legacy_database_upgrade_and_restart(self):
         private, public = keys()

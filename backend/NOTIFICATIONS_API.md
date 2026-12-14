@@ -105,8 +105,17 @@ print("VAPID_PUBLIC_KEY=" + encode(key.public_key().public_bytes(
 ```
 
 `GET /api/notifications/push/public-key` devuelve `{"public_key":"..."}` para
-crear una suscripción del navegador. Si faltan los valores VAPID o las claves no
-coinciden, esta ruta y el registro devuelven `503 PUSH_NOT_CONFIGURED`.
+crear una suscripción del navegador. La respuesta contiene únicamente la clave
+pública normalizada en base64url sin relleno ni espacios o saltos de línea y
+se sirve con `Cache-Control: no-store`. Los espacios y saltos de línea de las
+variables de claves se eliminan antes de validarlas; el espacio exterior de
+`VAPID_SUBJECT` se recorta. La clave privada nunca se devuelve. Si faltan los
+valores VAPID, son inválidos o las claves no coinciden, esta ruta y el registro
+devuelven `503 PUSH_NOT_CONFIGURED`.
+
+```bash
+curl -H "Authorization: Bearer <token_alumno>" http://localhost:5000/api/notifications/push/public-key
+```
 
 `PUT /api/notifications/push/subscription` acepta el resultado estándar de
 `PushSubscription.toJSON()`:
@@ -117,6 +126,14 @@ coinciden, esta ruta y el registro devuelven `503 PUSH_NOT_CONFIGURED`.
   "expirationTime": null,
   "keys": {"p256dh": "...", "auth": "..."}
 }
+```
+
+Se envía con `Content-Type: application/json` y el token del alumno:
+
+```bash
+curl -X PUT -H "Authorization: Bearer <token_alumno>" -H "Content-Type: application/json" \
+  -d '{"endpoint":"https://fcm.googleapis.com/fcm/send/...","expirationTime":null,"keys":{"p256dh":"<clave_del_navegador>","auth":"<auth_del_navegador>"}}' \
+  http://localhost:5000/api/notifications/push/subscription
 ```
 
 `expirationTime` es opcional; las claves deben ser las reales del navegador.

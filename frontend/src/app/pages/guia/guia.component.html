@@ -1,51 +1,109 @@
-<main class="premium-layout">
-  
-  <nav class="top-bar">
-    <button class="pill-btn btn-back" routerLink="/menu">◀ {{ "BACK" | translate }}</button>
-    <h1 class="page-title">{{ "GUIDE.TITLE" | translate }}</h1>
-    <div class="spacer"></div>
-  </nav>
+<main class="guide-page" *ngIf="page$ | async as page">
+  <header class="guide-header">
+    <a class="back-link" routerLink="/menu">{{ 'GUIDE.MENU' | translate }}</a>
+    <div class="guide-brand">
+      <img src="assets/menu/guide.svg" alt="">
+      <div>
+        <p>{{ 'GUIDE.EYEBROW' | translate }}</p>
+        <h1>{{ 'GUIDE.TITLE' | translate }}</h1>
+      </div>
+    </div>
+  </header>
 
-  <section class="guide-grid">
-    <!-- Cada botón ahora es una tarjeta interactiva -->
-    <button class="guide-card" routerLink="/guia/intro">
-      <span class="icon">✨</span>
-      <h3>Nuestra gamificación</h3>
-    </button>
-    
-    <button class="guide-card" routerLink="/guia/obtain-energies">
-      <span class="icon">⚡</span>
-      <h3>Obtención de energías</h3>
-    </button>
+  <ng-container *ngIf="!page.id">
+    <p class="guide-lead">{{ 'GUIDE.INTRO' | translate }}</p>
+    <nav class="guide-grid" [attr.aria-label]="'GUIDE.INDEX' | translate">
+      <a *ngFor="let section of sections" class="guide-link" [routerLink]="['/guia', section.id]">
+        <span class="menu-icon"><img [src]="section.icon" alt=""></span>
+        <span class="menu-title">{{ menuTitle(section) }}</span>
+      </a>
+    </nav>
+  </ng-container>
 
-    <button class="guide-card" routerLink="/guia/grumpidolares">
-      <span class="icon">🪙</span>
-      <h3>Grumpidólares</h3>
-    </button>
+  <ng-container *ngIf="page.id">
+    <nav class="section-nav" [attr.aria-label]="'GUIDE.NAVIGATION' | translate">
+      <a routerLink="/guia">{{ 'GUIDE.INDEX' | translate }}</a>
+      <a *ngIf="page.previous" [routerLink]="['/guia', page.previous.id]">{{ 'GUIDE.PREVIOUS' | translate }}</a>
+      <a *ngIf="page.next" [routerLink]="['/guia', page.next.id]">{{ 'GUIDE.NEXT' | translate }}</a>
+    </nav>
 
-    <button class="guide-card" routerLink="/guia/grumpis">
-      <span class="icon">👾</span>
-      <h3>Obtención de criaturas</h3>
-    </button>
+    <article *ngIf="page.section as section; else notFound" class="guide-content">
+      <header class="section-heading">
+        <span class="guide-icon"><img [src]="section.icon" alt=""></span>
+        <h2>{{ section.title }}</h2>
+      </header>
 
-    <button class="guide-card" routerLink="/guia/medals">
-      <span class="icon">🏅</span>
-      <h3>Obtención de medallas</h3>
-    </button>
+      <details *ngIf="hasSubheadings(section)" class="section-contents">
+        <summary>{{ 'GUIDE.CONTENTS' | translate }}</summary>
+        <ul>
+          <ng-container *ngFor="let block of section.blocks; let index = index">
+            <li *ngIf="block.kind === 'heading'">
+              <button type="button" (click)="jumpToHeading(index)">{{ block.text }}</button>
+            </li>
+          </ng-container>
+        </ul>
+      </details>
 
-    <button class="guide-card" routerLink="/guia/league">
-      <span class="icon">🏆</span>
-      <h3>Liga Grumpi</h3>
-    </button>
+      <ng-container *ngFor="let block of section.blocks; let index = index">
+        <p *ngIf="block.kind === 'text'" class="guide-text" [class.guide-activity]="isActivity(block.text)">{{ block.text }}</p>
+        <h3 *ngIf="block.kind === 'heading'" class="subheading" [id]="'guide-part-' + index" tabindex="-1">
+          <img [src]="section.icon" alt="">{{ block.text }}
+        </h3>
+        <div *ngIf="block.kind === 'table'" class="table-wrap">
+          <table>
+            <thead><tr><th *ngFor="let heading of block.headers" scope="col">{{ heading }}</th></tr></thead>
+            <tbody><tr *ngFor="let row of block.rows"><td *ngFor="let cell of row">{{ cell }}</td></tr></tbody>
+          </table>
+        </div>
+        <section *ngFor="let group of visualsAt(section, index)" class="visual-section"
+                 [attr.aria-label]="'GUIDE.ILLUSTRATIONS' | translate">
+          <h3>{{ 'GUIDE.ILLUSTRATIONS' | translate }}</h3>
+          <div class="visual-grid">
+            <figure *ngFor="let image of group.images" class="visual-card">
+              <button type="button" class="visual-button" (click)="openVisual(image)"
+                      [attr.aria-label]="'GUIDE.ENLARGE' | translate: { name: image.caption }">
+                <img [src]="image.src" [alt]="image.caption" loading="lazy" decoding="async" appImageFallback>
+              </button>
+              <figcaption>{{ image.caption }}</figcaption>
+            </figure>
+          </div>
+        </section>
+      </ng-container>
+      <section *ngIf="section.id === 'grumpis' || section.id === 'evolucion'" class="visual-section card-catalog">
+        <h3>{{ 'GUIDE.CARD_CATALOG' | translate }}</h3>
+        <p>{{ 'GUIDE.CARD_HINT' | translate }}</p>
+        <div class="visual-grid">
+          <figure *ngFor="let image of grumpiCards | slice:0:visibleCardCount" class="visual-card">
+            <button type="button" class="visual-button" (click)="openVisual(image)"
+                    [attr.aria-label]="'GUIDE.ENLARGE' | translate: { name: image.caption }">
+              <img [src]="image.src" [alt]="image.caption" loading="lazy" decoding="async" appImageFallback>
+            </button>
+            <figcaption>{{ image.caption }}</figcaption>
+          </figure>
+        </div>
+        <button *ngIf="visibleCardCount < grumpiCards.length" type="button" class="show-more"
+                (click)="visibleCardCount = visibleCardCount + 20">{{ 'GUIDE.MORE_CARDS' | translate }}</button>
+      </section>
+    </article>
+    <ng-template #notFound>
+      <p class="source-note" role="alert">{{ 'GUIDE.NOT_FOUND' | translate }}</p>
+    </ng-template>
 
-    <button class="guide-card" routerLink="/guia/combats">
-      <span class="icon">⚔️</span>
-      <h3>Combates Grumpi</h3>
-    </button>
+    <nav class="section-nav bottom-nav" [attr.aria-label]="'GUIDE.NAVIGATION' | translate">
+      <a *ngIf="page.previous" [routerLink]="['/guia', page.previous.id]">{{ 'GUIDE.PREVIOUS' | translate }}: {{ page.previous.title }}</a>
+      <a *ngIf="page.next" [routerLink]="['/guia', page.next.id]">{{ 'GUIDE.NEXT' | translate }}: {{ page.next.title }}</a>
+      <a routerLink="/guia">{{ 'GUIDE.INDEX' | translate }}</a>
+    </nav>
+  </ng-container>
 
-    <button class="guide-card" routerLink="/guia/grumpi-legend">
-      <span class="icon">📜</span>
-      <h3>Leyenda Grumpi</h3>
-    </button>
-  </section>
+  <dialog #visualDialog class="visual-dialog" aria-labelledby="visual-dialog-title" (close)="onVisualClosed()">
+    <div *ngIf="selectedVisual as image" class="visual-dialog-content">
+      <header>
+        <h2 id="visual-dialog-title">{{ image.caption }}</h2>
+        <button type="button" class="dialog-close" (click)="closeVisual()" [attr.aria-label]="'CLOSE' | translate">×</button>
+      </header>
+      <img [src]="image.src" [alt]="image.caption" [class.full-size]="image.fullSize" appImageFallback>
+      <a [href]="image.src" target="_blank" rel="noopener noreferrer">{{ 'GUIDE.ORIGINAL_IMAGE' | translate }}</a>
+    </div>
+  </dialog>
 </main>

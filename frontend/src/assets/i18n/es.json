@@ -421,7 +421,22 @@
     "UNREAD": "{{ count }} publicaciones nuevas"
   },
   "GUIDE": {
-    "TITLE": "Guía Grumpi"
+    "TITLE": "Guía Grumpi",
+    "MENU": "Volver al menú",
+    "EYEBROW": "EL MUNDO DE LOS GRUMPIS",
+    "INTRO": "Explora las reglas y los distintos elementos de la aventura.",
+    "INDEX": "Índice de la guía",
+    "NAVIGATION": "Navegación de la guía",
+    "CONTENTS": "Apartados de esta sección",
+    "ILLUSTRATIONS": "Ilustraciones de la app",
+    "CARD_CATALOG": "Cómo conseguir cada Grumpi",
+    "CARD_HINT": "Pulsa una tarjeta para ampliarla y leer su reto.",
+    "MORE_CARDS": "Mostrar más tarjetas",
+    "ENLARGE": "Ampliar imagen: {{ name }}",
+    "ORIGINAL_IMAGE": "Abrir imagen original",
+    "PREVIOUS": "Anterior",
+    "NEXT": "Siguiente",
+    "NOT_FOUND": "No se ha encontrado esta sección. Vuelve al índice de la guía."
   },
   "HELP": {
     "TITLE": "Ayuda",
@@ -449,6 +464,7 @@
     "DARK_MODE": "Modo oscuro",
     "NOTIFICATION_LOAD_ERROR": "No se pudo cargar tu preferencia de notificaciones.",
     "NOTIFICATION_SAVE_ERROR": "No se pudo guardar tu preferencia. Inténtalo de nuevo.",
+    "NOTIFICATION_SESSION_ERROR": "Tu sesión ya no está disponible. Vuelve a entrar para activar los avisos.",
     "PUSH_ENABLED": "Los avisos push están activados en este dispositivo.",
     "PUSH_UNSUPPORTED": "Los avisos dentro de la app están activados. Este navegador o su versión no admite Web Push. Actualízalo; en iPhone o iPad necesitas iOS o iPadOS 16.4 o posterior.",
     "PUSH_DENIED": "Los avisos en la aplicación están activados. Para recibir avisos push, permite las notificaciones en el navegador.",
@@ -465,6 +481,7 @@
     "PUSH_PERMISSION_ERROR": "Los avisos dentro de la app están activados, pero el navegador no pudo solicitar el permiso push. Revisa los permisos del dispositivo e inténtalo de nuevo.",
     "PUSH_REMOVE_ERROR": "Las notificaciones están desactivadas, pero no se pudo eliminar la suscripción de este dispositivo.",
     "PUSH_RETRY": "Activar avisos push en este dispositivo",
+    "PUSH_ACTIVATING": "Activando avisos push… Si aparece una solicitud de permiso, respóndela en el navegador.",
     "UPDATE_TITLE": "Actualización de la aplicación",
     "UPDATE_CHECKING": "Buscando una nueva versión…",
     "UPDATE_ERROR": "No se pudo comprobar la versión. Inténtalo de nuevo.",

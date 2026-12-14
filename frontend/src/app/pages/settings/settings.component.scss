@@ -14,6 +14,10 @@
 .avatar-choice img { display: block; width: 100%; aspect-ratio: 1; }
 .setting-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .setting-item + .setting-item { border-top: 1px solid #f1f5f9; padding-top: 16px; margin-top: 16px; }
+.push-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
+.push-actions:empty { display: none; }
+.push-actions p { flex-basis: 100%; margin: 0; }
+.push-actions + .setting-item { border-top: 1px solid var(--surface-border, #f1f5f9); padding-top: 16px; margin-top: 16px; }
 .toggle-btn { width: 50px; height: 28px; border: 0; border-radius: 20px; background: #e2e8f0; position: relative; cursor: pointer; }
 .toggle-btn::after { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: white; transition: transform .2s; }
 .toggle-btn.active { background: #3b82f6; }
@@ -23,7 +27,8 @@
 .language-options button.active { border-color: #3b82f6; }
 .language-options img { width: 100%; height: 100%; object-fit: cover; border-radius: 7px; }
 .install-btn { background: #3b82f6; color: white; }
-.check-btn { margin: 12px 0 0 8px; border: 0; border-radius: 20px; padding: 10px 16px; font: inherit; cursor: pointer; }
+.check-btn { margin: 16px 8px 8px 0; border: 0; border-radius: 20px; padding: 10px 16px; font: inherit; cursor: pointer; }
+.update-feedback { display: block; margin: 16px 0; }
 .update-card li { line-height: 1.5; margin-bottom: 6px; }
 .install-card h3 { font-size: 1rem; margin-top: 20px; }
 .install-card li + li { margin-top: 6px; }

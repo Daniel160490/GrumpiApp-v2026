@@ -164,6 +164,12 @@ def push_config():
     private = current_app.config.get('VAPID_PRIVATE_KEY')
     public = current_app.config.get('VAPID_PUBLIC_KEY')
     subject = current_app.config.get('VAPID_SUBJECT')
+    if isinstance(private, str):
+        private = ''.join(private.split())
+    if isinstance(public, str):
+        public = ''.join(public.split())
+    if isinstance(subject, str):
+        subject = subject.strip()
     if not private or not public or not isinstance(subject, str) or not (
         subject.startswith('mailto:') or subject.startswith('https://')
     ):

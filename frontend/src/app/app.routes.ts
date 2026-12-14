@@ -44,12 +44,7 @@ export const routes: Routes = [
     canActivateChild: [studentGuard],
     children: [
       { path: '', loadComponent: () => import('./pages/guia/guia.component').then(m => m.GuideComponent) },
-      { path: 'intro', loadComponent: () => import('./pages/guia/components/intro/intro.component').then(m => m.IntroComponent) },
-      { path: 'grumpis', loadComponent: () => import('./pages/guia/components/grumpis/grumpis-guide.component').then(m => m.GrumpisRulesComponent) },
-      { path: 'obtain-energies', loadComponent: () => import('./pages/guia/components/energies/energies.component').then(m => m.EnergiesComponent) },
-      { path: 'grumpidolares', loadComponent: () => import('./pages/guia/components/grumpidolares/grumpidolares.component').then(m => m.GrumpidolaresComponent) },
-      { path: 'medals', loadComponent: () => import('./pages/guia/components/medals/medals.component').then(m => m.MedalsComponent) },
-      { path: 'grumpi-legend', loadComponent: () => import('./pages/guia/components/grumpi-legend/grumpi-legend.component').then(m => m.GrumpiLegendComponent) }
+      { path: ':section', loadComponent: () => import('./pages/guia/guia.component').then(m => m.GuideComponent) }
     ]
   },
   {

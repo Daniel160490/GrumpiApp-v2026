@@ -421,7 +421,22 @@
     "UNREAD": "{{ count }} new posts"
   },
   "GUIDE": {
-    "TITLE": "Grumpi Guide"
+    "TITLE": "Grumpi Guide",
+    "MENU": "Back to menu",
+    "EYEBROW": "THE WORLD OF GRUMPIS",
+    "INTRO": "Explore the rules and the different parts of the adventure.",
+    "INDEX": "Guide index",
+    "NAVIGATION": "Guide navigation",
+    "CONTENTS": "Contents of this section",
+    "ILLUSTRATIONS": "App illustrations",
+    "CARD_CATALOG": "How to obtain each Grumpi",
+    "CARD_HINT": "Select a card to enlarge it and read its challenge.",
+    "MORE_CARDS": "Show more cards",
+    "ENLARGE": "Enlarge image: {{ name }}",
+    "ORIGINAL_IMAGE": "Open original image",
+    "PREVIOUS": "Previous",
+    "NEXT": "Next",
+    "NOT_FOUND": "This section could not be found. Return to the guide index."
   },
   "HELP": {
     "TITLE": "Help",
@@ -449,6 +464,7 @@
     "DARK_MODE": "Dark mode",
     "NOTIFICATION_LOAD_ERROR": "Could not load your notification preference.",
     "NOTIFICATION_SAVE_ERROR": "Could not save your preference. Please try again.",
+    "NOTIFICATION_SESSION_ERROR": "Your session is no longer available. Sign in again to enable notifications.",
     "PUSH_ENABLED": "Push notifications are enabled on this device.",
     "PUSH_UNSUPPORTED": "In-app notifications are enabled. This browser or its version does not support Web Push. Update it; on iPhone or iPad, iOS or iPadOS 16.4 or later is required.",
     "PUSH_DENIED": "In-app notifications are enabled. Allow notifications in your browser to receive push alerts.",
@@ -465,6 +481,7 @@
     "PUSH_PERMISSION_ERROR": "In-app notifications are enabled, but the browser could not request push permission. Check your device permissions and try again.",
     "PUSH_REMOVE_ERROR": "Notifications are disabled, but this device's push subscription could not be removed.",
     "PUSH_RETRY": "Enable push notifications on this device",
+    "PUSH_ACTIVATING": "Enabling push notifications… If a permission prompt appears, respond in your browser.",
     "UPDATE_TITLE": "App update",
     "UPDATE_CHECKING": "Checking for a new version…",
     "UPDATE_ERROR": "Could not check the version. Please try again.",

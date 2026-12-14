@@ -44,12 +44,15 @@
     </div>
     <app-feedback-modal *ngIf="notifications.error() as error" [message]="error | translate"
                         [retryable]="notifications.enabled() === null" (retry)="notifications.loadPreference()" />
-    <app-feedback-modal *ngIf="notifications.pushMessage() as message" [message]="message | translate"
-                        [type]="message === 'SETTINGS.PUSH_ENABLED' ? 'success' : 'warning'"
-                        (closed)="message === 'SETTINGS.PUSH_ENABLED' && notifications.pushMessage.set(null)" />
-    <button *ngIf="notifications.enabled() && notifications.pushMessage() !== 'SETTINGS.PUSH_ENABLED'"
-            type="button" class="install-btn" [disabled]="notifications.busy()"
-            (click)="notifications.setEnabled(true)">{{ 'SETTINGS.PUSH_RETRY' | translate }}</button>
+    <div class="push-actions">
+      <app-feedback-modal *ngIf="notifications.pushMessage() as message" [message]="message | translate"
+                          [type]="message === 'SETTINGS.PUSH_ENABLED' ? 'success' : 'warning'"
+                          (closed)="message === 'SETTINGS.PUSH_ENABLED' && notifications.pushMessage.set(null)" />
+      <p *ngIf="notifications.pushActivating()" role="status">{{ 'SETTINGS.PUSH_ACTIVATING' | translate }}</p>
+      <button *ngIf="notifications.enabled() && notifications.pushMessage() !== 'SETTINGS.PUSH_ENABLED'"
+              type="button" class="install-btn" [disabled]="notifications.busy()"
+              (click)="notifications.setEnabled(true)">{{ 'SETTINGS.PUSH_RETRY' | translate }}</button>
+    </div>
     <div class="setting-item">
       <h2>🌙 {{ 'SETTINGS.DARK_MODE' | translate }}</h2>
       <button type="button" class="toggle-btn" [class.active]="theme.dark()"
@@ -61,7 +64,7 @@
   <section class="settings-card update-card">
     <h2>{{ 'SETTINGS.UPDATE_TITLE' | translate }}</h2>
     <p *ngIf="updates.checking()" role="status">{{ 'SETTINGS.UPDATE_CHECKING' | translate }}</p>
-    <app-feedback-modal *ngIf="updates.error()" [message]="'SETTINGS.UPDATE_ERROR' | translate"
+    <app-feedback-modal *ngIf="updates.error()" class="update-feedback" [message]="'SETTINGS.UPDATE_ERROR' | translate"
                         [retryable]="true" (retry)="updates.check()" />
     <p *ngIf="updates.checked() && !updates.available() && !updates.error()">{{ 'SETTINGS.UPDATE_CURRENT' | translate }}</p>
     <ng-container *ngIf="updates.available() && updates.notes() as notes">

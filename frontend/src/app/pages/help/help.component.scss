@@ -96,16 +96,16 @@
 
 .icon {
   position: relative;
-  display: inline-block;
-  
-  .notification-dot-guide {
-    position: absolute;
-    top: 0px;
-    right: -10px;
-    width: 14px;
-    height: 14px;
-    background-color: #ef4444;
-    border: 3px solid white;
-    border-radius: 50%;
-  }
+  display: inline-grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 24px;
+  background: #e6f2ff;
+}
+
+.icon img {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
 }
