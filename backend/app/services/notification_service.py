@@ -30,8 +30,8 @@ _EVENTS = {
     'grumpidolares': ('¡Nuevos Grumpidólares!', 'Has recibido Grumpidólares.', '/profile'),
 }
 _PUSH_PAYLOAD = json.dumps({
-    'title': 'Los Grumpis',
-    'body': 'Tienes novedades en la aplicación.',
+    'title': 'Tienes nuevos avisos',
+    'body': 'Abre la aplicación para consultar tus notificaciones.',
     'url': '/menu',
 }, ensure_ascii=False)
 _PUSH_HOSTS = {'fcm.googleapis.com', 'updates.push.services.mozilla.com'}

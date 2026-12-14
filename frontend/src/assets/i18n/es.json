@@ -24,6 +24,7 @@
   "ADMIN_THEME": {
     "SETTINGS": "Ajustes del profesor",
     "DARK": "Modo oscuro",
+    "DARK_HINT": "Personaliza el aspecto del panel del profesor en este dispositivo.",
     "ON": "Activado",
     "OFF": "Desactivado"
   },

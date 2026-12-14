@@ -24,6 +24,7 @@
   "ADMIN_THEME": {
     "SETTINGS": "Teacher settings",
     "DARK": "Dark mode",
+    "DARK_HINT": "Customize the teacher panel appearance on this device.",
     "ON": "On",
     "OFF": "Off"
   },

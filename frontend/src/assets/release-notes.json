@@ -1,5 +1,7 @@
 {
   "es": [
+    "Ajustes del profesorado en una vista propia, con acceso a las actualizaciones.",
+    "Avisos push más claros, sin repetir el nombre de la aplicación.",
     "Código de acceso de GrumpiGame visible y copiable en la gestión del alumnado.",
     "Aviso en el perfil mientras GrumpiGame no esté disponible en Vercel.",
     "Ajustes de accesibilidad con texto ampliable, espaciado y alto contraste.",
@@ -7,6 +9,8 @@
     "Nuevos avisos al recibir energías o Grumpidólares."
   ],
   "en": [
+    "Teacher settings now have their own page, including app updates.",
+    "Clearer push notifications without repeating the app name.",
     "GrumpiGame access codes can now be viewed and copied in student management.",
     "A profile message explains that GrumpiGame is currently unavailable on Vercel.",
     "Accessibility settings for larger text, spacing and high contrast.",

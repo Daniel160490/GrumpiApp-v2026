@@ -163,8 +163,9 @@ Tras confirmar la transacción se intenta entregar push con TTL de 300 segundos.
 El envío se realiza durante la petición que generó el evento, con hasta 16
 envíos simultáneos y un timeout de tres segundos por suscripción.
 El payload cifrado contiene únicamente
-`{"title":"Los Grumpis","body":"Tienes novedades en la aplicación.","url":"/menu"}`:
-no incluye datos personales, contenidos del blog ni detalles de los eventos.
+`{"title":"Tienes nuevos avisos","body":"Abre la aplicación para consultar tus notificaciones.","url":"/menu"}`:
+es el mismo para todos los eventos y no incluye datos personales, contenidos
+del blog ni detalles de los eventos.
 Los fallos de red se registran sin exponer el endpoint y no revierten la
 operación ni el aviso persistido; no hay reintentos automáticos. Las
 suscripciones rechazadas con `404` o `410` se eliminan. La entrega requiere

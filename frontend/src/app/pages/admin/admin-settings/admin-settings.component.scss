@@ -1,0 +1,27 @@
+:host { display: block; width: 100%; max-width: 760px; min-width: 0; }
+.settings-page { color: var(--text-main); }
+.back-link { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 20px;
+  padding: 0 16px; border-radius: 50px; background: var(--surface-card, #fff);
+  color: var(--text-main); font-weight: 700; text-decoration: none; box-shadow: var(--shadow-sm); }
+.settings-header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+.settings-header img { width: 52px; height: 52px; flex: 0 0 52px; }
+.settings-header h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 1.8rem); }
+.settings-card { margin-bottom: 20px; padding: 24px; border-radius: 28px;
+  background: var(--surface-card, #fff); box-shadow: var(--shadow-sm); }
+.settings-card h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.settings-card p { margin: 0 0 12px; color: var(--text-muted); line-height: 1.5; }
+.theme-card { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+.theme-card .toggle-btn { flex: 0 0 50px; }
+.theme-state { color: var(--text-muted); font-weight: 700; font-size: .9rem; }
+.update-card ul { padding-left: 24px; line-height: 1.5; }
+.update-card li + li { margin-top: 6px; }
+.update-card button { min-height: 44px; margin: 12px 10px 0 0; padding: 10px 16px;
+  border: 0; border-radius: 24px; font: inherit; font-weight: 700; cursor: pointer; }
+.update-now { background: #1d4ed8; color: #fff; }
+.check-update { background: var(--surface-muted, #e6f2ff); color: var(--text-main); }
+.update-card button:disabled { opacity: .6; cursor: wait; }
+button:focus-visible, .back-link:focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+@media (max-width: 480px) {
+  .settings-card { padding: 20px; }
+  .settings-header img { width: 44px; height: 44px; flex-basis: 44px; }
+}

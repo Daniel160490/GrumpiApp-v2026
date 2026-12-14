@@ -1,0 +1,38 @@
+<div class="settings-page">
+  <a class="back-link btn-back" routerLink="/admin/overview">{{ 'BACK' | translate }}</a>
+
+  <header class="settings-header">
+    <img src="assets/menu/settings.svg" alt="" aria-hidden="true">
+    <h1>{{ 'ADMIN_THEME.SETTINGS' | translate }}</h1>
+  </header>
+
+  <section class="settings-card theme-card">
+    <div>
+      <h2>{{ 'ADMIN_THEME.DARK' | translate }}</h2>
+      <p>{{ 'ADMIN_THEME.DARK_HINT' | translate }}</p>
+      <span class="theme-state">{{ (theme.adminDark() ? 'ADMIN_THEME.ON' : 'ADMIN_THEME.OFF') | translate }}</span>
+    </div>
+    <button type="button" class="toggle-btn" role="switch" [class.active]="theme.adminDark()"
+            [attr.aria-label]="'ADMIN_THEME.DARK' | translate" [attr.aria-checked]="theme.adminDark()"
+            (click)="theme.toggleAdmin()"></button>
+  </section>
+
+  <section class="settings-card">
+    <app-accessibility-settings />
+  </section>
+
+  <section class="settings-card update-card">
+    <h2>{{ 'SETTINGS.UPDATE_TITLE' | translate }}</h2>
+    <p *ngIf="updates.checking()" role="status">{{ 'SETTINGS.UPDATE_CHECKING' | translate }}</p>
+    <app-feedback-modal *ngIf="updates.error()" [message]="'SETTINGS.UPDATE_ERROR' | translate"
+                        [retryable]="true" (retry)="updates.check()" />
+    <p *ngIf="updates.checked() && !updates.available() && !updates.error()">{{ 'SETTINGS.UPDATE_CURRENT' | translate }}</p>
+    <ng-container *ngIf="updates.available() && updates.notes() as notes">
+      <p>{{ 'SETTINGS.UPDATE_AVAILABLE' | translate }}</p>
+      <ul><li *ngFor="let note of notes[translate.currentLang === 'en' ? 'en' : 'es']">{{ note }}</li></ul>
+      <button type="button" class="update-now" (click)="updates.reload()">{{ 'SETTINGS.UPDATE_NOW' | translate }}</button>
+    </ng-container>
+    <button type="button" class="check-update" [disabled]="updates.checking()"
+            (click)="updates.check()">{{ 'SETTINGS.UPDATE_CHECK' | translate }}</button>
+  </section>
+</div>

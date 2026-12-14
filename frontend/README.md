@@ -51,6 +51,11 @@ servidor. Para recibir push, el backend debe tener configuradas las claves VAPID
 el navegador necesita HTTPS (o localhost), permiso del usuario y soporte Web Push.
 En iPhone/iPad puede ser necesario instalar la app en la pantalla de inicio.
 El service worker gestiona avisos, pero no proporciona funcionamiento sin conexión.
+Los avisos push usan el título y el cuerpo recibidos del servidor; si faltan o
+contienen el nombre genérico anterior, se muestran textos descriptivos sin
+repetir el nombre que añade el dispositivo. Al abrir la app se comprueba si hay
+una actualización del worker ya registrado, sin solicitar permisos nuevos ni
+crear otra suscripción. El manifest conserva la identidad y los iconos de la app.
 En iOS/iPadOS 16.4 o posterior, añade la web a la pantalla de inicio desde
 Safari y ábrela desde su icono antes de solicitar permiso push. Ajustes indica
 si falta la configuración VAPID, el navegador no admite push, falla el service
@@ -72,6 +77,8 @@ En Ajustes y en el panel del profesor se puede ampliar el texto, aumentar el
 espaciado y activar el alto contraste. Estas opciones se guardan en el
 navegador del dispositivo y se aplican en toda la aplicación; no cambian los
 ajustes independientes del modo oscuro ni se sincronizan entre dispositivos.
+El menú del profesor da acceso a `/admin/settings`, donde están el modo oscuro,
+la accesibilidad y la comprobación de actualizaciones del panel.
 
 ## 👤 Creador
 El proyecto es una iniciativa de **Daniel García Díaz**, Full-stack Developer apasionado por la intersección entre la tecnología y la educación. 

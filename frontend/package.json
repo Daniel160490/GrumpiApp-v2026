@@ -7,7 +7,8 @@
     "build": "node scripts/generate-production-env.mjs && ng build",
     "build:development": "ng build --configuration development",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:push-worker": "node --test scripts/push-worker.test.mjs"
   },
   "private": true,
   "dependencies": {

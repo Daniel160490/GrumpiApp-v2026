@@ -1,17 +1,39 @@
+self.addEventListener('install', event => {
+  event.waitUntil(self.skipWaiting());
+});
+
 self.addEventListener('push', event => {
+  const defaultTitle = 'Tienes nuevos avisos';
+  const defaultBody = 'Abre la aplicación para consultar tus notificaciones.';
   let payload = {};
   try {
-    payload = event.data ? event.data.json() : {};
-  } catch (error) {
-    console.error('Invalid push payload', error);
+    if (event.data) {
+      const data = event.data.json();
+      if (data && typeof data === 'object' && !Array.isArray(data)) payload = data;
+      else console.error('Invalid push payload');
+    }
+  } catch {
+    console.error('Invalid push payload');
   }
-  const url = new URL(typeof payload.url === 'string' ? payload.url : '/menu', self.location.origin);
+  const title = typeof payload.title === 'string' ? payload.title.trim() : '';
+  const body = typeof payload.body === 'string' ? payload.body.trim() : '';
+  const genericTitle = !title || ['los grumpis', 'grumpis', 'grumpiapp'].includes(title.toLowerCase());
+  let url = new URL('/menu', self.location.origin);
+  if (typeof payload.url === 'string') {
+    try {
+      const requestedUrl = new URL(payload.url, self.location.origin);
+      if (requestedUrl.origin === self.location.origin) url = requestedUrl;
+      else console.error('Invalid push destination');
+    } catch {
+      console.error('Invalid push destination');
+    }
+  }
   event.waitUntil(self.registration.showNotification(
-    typeof payload.title === 'string' ? payload.title : 'Los Grumpis',
+    genericTitle ? defaultTitle : title,
     {
-      body: typeof payload.body === 'string' ? payload.body : 'Tienes novedades en la aplicación.',
+      body: !body || body === 'Tienes novedades en la aplicación.' ? defaultBody : body,
       icon: '/assets/icons/icon-192.png',
-      data: { url: url.origin === self.location.origin ? url.href : new URL('/menu', self.location.origin).href }
+      data: { url: url.href }
     }
   ));
 });

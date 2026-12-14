@@ -628,7 +628,9 @@ class NotificationsTest(unittest.TestCase):
             self.assertEqual(send.call_count, 1)
             payload = json.loads(send.call_args.kwargs['data'])
             self.assertEqual(payload, {
-                'title': 'Los Grumpis', 'body': 'Tienes novedades en la aplicación.', 'url': '/menu',
+                'title': 'Tienes nuevos avisos',
+                'body': 'Abre la aplicación para consultar tus notificaciones.',
+                'url': '/menu',
             })
             self.assertFalse(send.call_args.kwargs['requests_session'].trust_env)
             self.set_preference(False)
@@ -645,6 +647,20 @@ class NotificationsTest(unittest.TestCase):
                     ).status_code, 500)
             self.assertEqual(send.call_count, 1)
         self.assertEqual([n['tipo'] for n in self.notifications()['notifications']], ['grumpi'])
+
+    def test_push_payload_does_not_vary_by_event(self):
+        self.client.put('/api/notifications/push/subscription', json=self.subscription, headers=self.students[0])
+        with patch('app.services.notification_service.webpush') as send:
+            self.assertEqual(self.create_post().status_code, 201)
+            self.assertEqual(self.client.post(
+                '/api/admin/students/{}/grumpis'.format(self.ids[0]),
+                json={'n_grumpidex': '001'}, headers=self.teacher,
+            ).status_code, 201)
+        self.assertEqual(send.call_count, 2)
+        self.assertEqual(
+            json.loads(send.call_args_list[0].kwargs['data']),
+            json.loads(send.call_args_list[1].kwargs['data']),
+        )
 
     def test_expired_push_removed_and_unconfigured_push_returns_error(self):
         path = '/api/notifications/push/subscription'
@@ -680,7 +696,7 @@ class NotificationsTest(unittest.TestCase):
         self.assertEqual(request.call_count, 1)
         self.assertFalse(request.call_args.kwargs['allow_redirects'])
         self.assertEqual(request.call_args.kwargs['timeout'], 3)
-        self.assertNotIn(b'Tienes novedades', request.call_args.kwargs['data'])
+        self.assertNotIn(b'Tienes nuevos avisos', request.call_args.kwargs['data'])
         self.assertIn('Authorization', request.call_args.kwargs['headers'])
 
     def test_delivery_failure_is_logged_without_leaking_subscription(self):

@@ -82,6 +82,10 @@ export const routes: Routes = [
           { 
             path: 'blog', 
             loadComponent: () => import('./pages/admin/blog-editor/blog-editor.component').then(m => m.BlogEditorComponent) 
+          },
+          {
+            path: 'settings',
+            loadComponent: () => import('./pages/admin/admin-settings/admin-settings.component').then(m => m.AdminSettingsComponent)
           }
         ]
       }

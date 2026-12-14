@@ -14,6 +14,9 @@ import { AdminDashboardComponent } from '../admindasboard/admin-dashboard.compon
 import { StudentService } from '../../../services/student.service';
 import { routes } from '../../../app.routes';
 import { expectDarkContrast } from '../../../shared/theme-contrast-testing';
+import { AdminSettingsComponent } from '../admin-settings/admin-settings.component';
+import { UpdateService } from '../../../services/update.service';
+import { signal } from '@angular/core';
 
 describe('AdminLoginComponent', () => {
   let authService: jasmine.SpyObj<AuthService>;
@@ -114,7 +117,11 @@ describe('Admin entry routing', () => {
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideTranslateService(),
         provideRouter(routes),
-        { provide: StudentService, useValue: { getAdminStudents: () => of([]) } }
+        { provide: StudentService, useValue: { getAdminStudents: () => of([]) } },
+        { provide: UpdateService, useValue: {
+          checking: signal(false), available: signal(false), error: signal(false),
+          checked: signal(true), notes: signal(null), check: () => Promise.resolve()
+        } }
       ]
     });
   });
@@ -130,6 +137,8 @@ describe('Admin entry routing', () => {
     expect(harness.routeNativeElement?.querySelector('.setup-form')).not.toBeNull();
     expect(harness.routeNativeElement?.querySelector('.grid-buttons')).toBeNull();
     await harness.navigateByUrl('/admin/students', AdminLoginComponent);
+    expect(TestBed.inject(Router).url).toBe('/admin');
+    await harness.navigateByUrl('/admin/settings', AdminLoginComponent);
     expect(TestBed.inject(Router).url).toBe('/admin');
     await harness.navigateByUrl('/admin/login', AdminLoginComponent);
     expect(TestBed.inject(Router).url).toBe('/admin');
@@ -173,6 +182,9 @@ describe('Admin entry routing', () => {
       expect(TestBed.inject(Router).url).toBe('/admin/overview');
       const dashboard = harness.fixture.debugElement.query(By.directive(AdminDashboardComponent));
       expect(dashboard).not.toBeNull();
+      await harness.navigateByUrl('/admin/settings');
+      expect(TestBed.inject(Router).url).toBe('/admin/settings');
+      expect(harness.fixture.debugElement.query(By.directive(AdminSettingsComponent))).not.toBeNull();
       dashboard.componentInstance.logout();
       await harness.fixture.whenStable();
       harness.detectChanges();

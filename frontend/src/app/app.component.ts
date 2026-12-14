@@ -22,6 +22,16 @@ export class AppComponent {
   title = 'GrumpiApp';
 
   constructor() {
+    if ('serviceWorker' in navigator) {
+      const workerUrl = new URL('push-worker.js', document.baseURI).href;
+      void navigator.serviceWorker.getRegistration(workerUrl).then(registration => {
+        if ([registration?.active, registration?.waiting, registration?.installing]
+          .some(worker => worker?.scriptURL === workerUrl)) {
+          return registration?.update();
+        }
+        return undefined;
+      }).catch(error => console.error('No se pudo actualizar el service worker de avisos.', error));
+    }
     inject(Router).events.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(event => {
       if (event instanceof NavigationStart) this.confirmations.cancelAll();
       if (event instanceof NavigationEnd) {
