@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
-import { provideTranslateService, TranslateLoader, TranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateLoader } from '@ngx-translate/core';
 
 import { ProfileComponent } from './profile.component';
 import { StudentService } from '../../services/student.service';
@@ -79,29 +79,13 @@ describe('ProfileComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('opens and reopens the game availability notice without navigating', () => {
-    const translate = TestBed.inject(TranslateService);
-    translate.setTranslation('es', {
-      PROFILE_COMPONENT: { GAME_UNAVAILABLE: 'GrumpiGame aún no está disponible en Vercel por el momento.' }
-    });
-    translate.use('es');
-    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.btn-game');
-    expect(button.hasAttribute('routerLink')).toBeFalse();
-    button.click();
-    fixture.detectChanges();
-    const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog[open]');
-    expect(dialog.getAttribute('role')).toBe('dialog');
-    expect(dialog.textContent).toContain('GrumpiGame aún no está disponible en Vercel');
-    expectDarkContrast(fixture.nativeElement, ['dialog h2', 'dialog p', 'dialog .primary']);
-    dialog.close();
-    dialog.dispatchEvent(new Event('close'));
-    fixture.detectChanges();
-    expect(component.showGameUnavailable()).toBeFalse();
-    button.click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('dialog[open]')).not.toBeNull();
-    expect(navigate).not.toHaveBeenCalled();
+  it('links directly to GrumpiGame without exposing a referrer', () => {
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a.btn-game');
+    expect(link.getAttribute('href')).toBe('https://grumpis-game-xq1e.vercel.app');
+    expect(link.relList.contains('noreferrer')).toBeTrue();
+    expect(link.hasAttribute('routerLink')).toBeFalse();
+    expect(fixture.nativeElement.querySelector('dialog[open]')).toBeNull();
+    expectDarkContrast(fixture.nativeElement, ['.btn-game']);
   });
 
   it('only logs out the student who confirmed the dialog', () => {
