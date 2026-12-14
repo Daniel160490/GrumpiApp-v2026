@@ -11,6 +11,16 @@
   "BACK": "Back",
   "SELECTION": "Select",
   "CANCEL": "Cancel",
+  "ACCESSIBILITY": {
+    "TITLE": "Accessibility",
+    "DEVICE_HINT": "These settings are saved on this device and apply throughout the app.",
+    "TEXT_SIZE": "Text size",
+    "NORMAL": "Normal",
+    "LARGE": "Large",
+    "EXTRA_LARGE": "Extra large",
+    "SPACING": "More reading space",
+    "CONTRAST": "High contrast"
+  },
   "ADMIN_THEME": {
     "SETTINGS": "Teacher settings",
     "DARK": "Dark mode",
@@ -39,6 +49,7 @@
   "FEEDBACK": {
     "ERROR": "Something went wrong",
     "WARNING": "Attention",
+    "INFO": "Information",
     "SUCCESS": "Done!",
     "SHOW": "View message"
   },
@@ -83,6 +94,7 @@
     "COMBATS_MARKS": "Combat Marks: ",
     "SEE_BAG": "View Bag",
     "GAME": "Game",
+    "GAME_UNAVAILABLE": "GrumpiGame is not available on Vercel at the moment.",
     "AVATAR_SELECTION": "Trainer Avatar Selection",
     "ENERGIES_GET": "Energies You Have Earned",
     "TOTAL_ENERGIES_MINE": "Total My Energies: ",
@@ -240,6 +252,10 @@
     "CARETAKER_FOR": "{{ name }}'s classroom leader role",
     "PIN_PLACEHOLDER": "4-digit PIN",
     "PIN_CURRENT": "Assigned PIN:",
+    "ACCESS_CODE": "GrumpiGame access code:",
+    "ACCESS_CODE_UNAVAILABLE": "Unavailable",
+    "COPY_ACCESS_CODE": "Copy code",
+    "COPY_ACCESS_CODE_FOR": "Copy {{ name }}'s access code",
     "PIN_FOR": "{{ name }}'s PIN",
     "SAVE_PIN": "Save PIN",
     "EDIT_STUDENT": "Edit student details",
@@ -299,6 +315,8 @@
       "PERMISSION": "You do not have permission to perform this action.",
       "PIN": "The PIN must contain exactly 4 digits.",
       "PIN_SAVE": "Could not save the PIN.",
+      "ACCESS_CODE_UNAVAILABLE": "This student's access code is unavailable.",
+      "ACCESS_CODE_COPY": "Could not copy the code. You can select and copy it manually.",
       "PERSONAL_LINK": "Could not copy the personal link.",
       "REMOVE_GRUMPI": "Could not remove the Grumpi.",
       "SAVE": "Could not save the changes.",
@@ -312,6 +330,7 @@
       "DELETED": "Deleted student {{ name }}.",
       "OBJECTS": "Saved {{ name }}'s items.",
       "PIN": "Saved {{ name }}'s PIN.",
+      "ACCESS_CODE": "Access code copied for {{ name }}.",
       "PERSONAL_LINK": "Personal link copied for {{ name }}.",
       "SAVED": "Saved changes for {{ name }}."
     }

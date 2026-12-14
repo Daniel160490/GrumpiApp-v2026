@@ -1,6 +1,41 @@
 # Perfil, avatar y mochila
 
 Los endpoints requieren `Authorization: Bearer <access_token>`.
+
+## Datos de acceso para el profesorado
+
+Las respuestas de alumnos de las rutas administrativas
+`GET/POST /api/admin/students`, `GET/PUT/PATCH /api/admin/students/<id>` y
+las operaciones administrativas que devuelven `student` incluyen:
+
+```json
+{
+  "id": 12,
+  "center_id": 1,
+  "teacher_id": 5,
+  "access_code": "<código personal>",
+  "access_token": "<token del enlace personal>",
+  "pin": "0421",
+  "pin_configured": true
+}
+```
+
+Estos campos acompañan al resto de datos del alumno; no se envían en el
+payload de edición. `pin` es `null` si no existe un PIN recuperable: por
+ejemplo, una credencial antigua puede tener `pin_configured: true` pero
+carecer de PIN cifrado. `PUT /api/admin/students/<id>/pin` recibe
+`{"pin":"0421"}` y devuelve el alumno actualizado. El PIN se guarda cifrado
+para su consulta administrativa y se verifica mediante un hash separado.
+
+Las rutas compatibles `GET/POST /api/students`, `GET /api/students/<id>`
+y `PUT/PATCH /api/students/<id>` también incluyen estos campos cuando las
+usa un profesor o administrador. El profesor solo accede a sus alumnos del
+centro; el administrador global puede consultar todos. El mismo `GET` usado
+por un alumno, las respuestas de autenticación del alumno y el directorio
+público `GET /api/auth/students` no incluyen estos datos de acceso.
+
+## Avatar
+
 `GET /api/students/<id>` devuelve `avatar_id`, que es `null` si el alumno
 no ha elegido avatar, o un entero del 1 al 5. La migración al iniciar añade la
 columna sin alterar los alumnos anteriores; no asigna ningún avatar por defecto.

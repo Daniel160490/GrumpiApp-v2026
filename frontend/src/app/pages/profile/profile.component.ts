@@ -34,6 +34,7 @@ interface EnergyDisplay {
 })
 export class ProfileComponent implements OnInit {
   showLogoutConfirmation = false;
+  readonly showGameUnavailable = signal(false);
   private logoutSession: string | null = null;
   readonly student = signal<Student | null>(null);
   readonly studentGrumpis = signal<StudentGrumpi[]>([]);

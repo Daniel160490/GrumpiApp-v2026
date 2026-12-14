@@ -1,12 +1,16 @@
 {
   "es": [
-    "Modo oscuro para la aplicación.",
-    "Avisos de novedades del aula y notificaciones push compatibles.",
-    "Detección de nuevas versiones y consulta de sus mejoras desde Ajustes."
+    "Código de acceso de GrumpiGame visible y copiable en la gestión del alumnado.",
+    "Aviso en el perfil mientras GrumpiGame no esté disponible en Vercel.",
+    "Ajustes de accesibilidad con texto ampliable, espaciado y alto contraste.",
+    "Controles de accesibilidad renovados y mejoras visuales en la Guía Grumpi.",
+    "Nuevos avisos al recibir energías o Grumpidólares."
   ],
   "en": [
-    "Dark mode for the app.",
-    "Classroom updates and supported push notifications.",
-    "New version detection and release notes in Settings."
+    "GrumpiGame access codes can now be viewed and copied in student management.",
+    "A profile message explains that GrumpiGame is currently unavailable on Vercel.",
+    "Accessibility settings for larger text, spacing and high contrast.",
+    "Refreshed accessibility controls and visual improvements to the Grumpi Guide.",
+    "New notifications when receiving energy or Grumpidollars."
   ]
 }

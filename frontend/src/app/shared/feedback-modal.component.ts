@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, Output, ViewChild } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 
-export type FeedbackType = 'error' | 'warning' | 'success';
+export type FeedbackType = 'error' | 'warning' | 'success' | 'info';
 
 @Component({
   selector: 'app-feedback-modal',
@@ -12,7 +12,7 @@ export type FeedbackType = 'error' | 'warning' | 'success';
     <button *ngIf="dismissed && !confirmation && type !== 'success'" type="button" class="reopen" (click)="open()">
       {{ 'FEEDBACK.SHOW' | translate }}
     </button>
-    <dialog #dialog [attr.role]="type === 'success' ? 'dialog' : 'alertdialog'"
+    <dialog #dialog [attr.role]="type === 'success' || type === 'info' ? 'dialog' : 'alertdialog'"
             [attr.aria-labelledby]="titleId" [attr.aria-describedby]="messageId"
             (close)="onClose()" (cancel)="onCancel($event)">
       <div class="feedback" [class]="type">
@@ -41,6 +41,7 @@ export type FeedbackType = 'error' | 'warning' | 'success';
     .feedback { padding: 28px; border-top: 6px solid #ef4444; }
     .feedback.warning { border-color: #f59e0b; }
     .feedback.success { border-color: #22c55e; }
+    .feedback.info { border-color: #3b82f6; }
     h2 { margin: 0 0 14px; color: var(--text-main); font-size: 1.3rem; font-weight: 700; }
     p { margin: 0; color: var(--text-main); line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
     .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }

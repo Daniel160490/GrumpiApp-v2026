@@ -12,11 +12,12 @@ import { UpdateService } from '../../services/update.service';
 import { AVATARS } from '../../shared/avatar-assets';
 import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
 import { FeedbackModalComponent } from '../../shared/feedback-modal.component';
+import { AccessibilitySettingsComponent } from '../../shared/accessibility-settings.component';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective, FeedbackModalComponent],
+  imports: [CommonModule, RouterModule, TranslateModule, ImageFallbackDirective, FeedbackModalComponent, AccessibilitySettingsComponent],
   templateUrl: './settings.component.html',
   styleUrls: ['./settings.component.scss']
 })

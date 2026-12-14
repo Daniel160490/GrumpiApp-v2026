@@ -247,6 +247,82 @@ describe('StudentManagementComponent', () => {
     expect(url.searchParams.has('access_token')).toBeFalse();
   });
 
+  it('shows the access code beside the PIN and copies it', fakeAsync(() => {
+    studentService.getAdminStudents.and.returnValue(of([{ ...savedStudent, pin: '1234' }]));
+    component.loadStudents();
+    component.selectedCycle.set(3);
+    fixture.detectChanges();
+
+    const credentials: HTMLElement = fixture.nativeElement.querySelector('.access-credentials');
+    expect(credentials.textContent).toContain('1234');
+    expect(credentials.textContent).toContain('student-code');
+    expectDarkContrast(fixture.nativeElement, ['.access-code', '.access-code strong', '.access-code button']);
+    const write = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+    credentials.querySelector<HTMLButtonElement>('.access-code button')!.click();
+    expect(write).toHaveBeenCalledOnceWith('student-code');
+    tick();
+    expect(component.copyMessage()).toBe('ADMIN_STUDENTS.SUCCESS.ACCESS_CODE');
+    expect(component.successStudentName()).toBe('Noa');
+    tick(3500);
+  }));
+
+  it('shows an unavailable code without a copy button', () => {
+    studentService.getAdminStudents.and.returnValue(of([{ ...savedStudent, access_code: null }]));
+    component.loadStudents();
+    component.selectedCycle.set(3);
+    fixture.detectChanges();
+    const code: HTMLElement = fixture.nativeElement.querySelector('.access-code');
+    expect(code.textContent).toContain('ADMIN_STUDENTS.ACCESS_CODE_UNAVAILABLE');
+    expect(code.querySelector('button')).toBeNull();
+  });
+
+  it('reports clipboard rejection and does not report success', fakeAsync(() => {
+    studentService.getAdminStudents.and.returnValue(of([savedStudent]));
+    component.loadStudents();
+    spyOn(navigator.clipboard, 'writeText').and.rejectWith(new Error('denied'));
+    component.copyAccessCode(component.students()[0]);
+    tick();
+    expect(component.errorMessage()).toBe('ADMIN_STUDENTS.ERROR.ACCESS_CODE_COPY');
+    expect(component.copyMessage()).toBeNull();
+  }));
+
+  it('reports a synchronous clipboard failure', () => {
+    studentService.getAdminStudents.and.returnValue(of([savedStudent]));
+    component.loadStudents();
+    spyOn(navigator.clipboard, 'writeText').and.throwError('clipboard unavailable');
+    component.copyAccessCode(component.students()[0]);
+    expect(component.errorMessage()).toBe('ADMIN_STUDENTS.ERROR.ACCESS_CODE_COPY');
+    expect(component.copyMessage()).toBeNull();
+  });
+
+  it('reports when the clipboard is unavailable', () => {
+    studentService.getAdminStudents.and.returnValue(of([savedStudent]));
+    component.loadStudents();
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    try {
+      component.copyAccessCode(component.students()[0]);
+      expect(component.errorMessage()).toBe('ADMIN_STUDENTS.ERROR.ACCESS_CODE_COPY');
+      expect(component.copyMessage()).toBeNull();
+    } finally {
+      if (original) Object.defineProperty(navigator, 'clipboard', original);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
+
+  it('ignores a copy result after the staff session changes', fakeAsync(() => {
+    studentService.getAdminStudents.and.returnValue(of([savedStudent]));
+    component.loadStudents();
+    let finish!: () => void;
+    spyOn(navigator.clipboard, 'writeText').and.returnValue(new Promise<void>(resolve => finish = resolve));
+    component.copyAccessCode(component.students()[0]);
+    staffSessionKey.set('profesor:8:8:1');
+    finish();
+    tick();
+    expect(component.copyMessage()).toBeNull();
+    expect(component.errorMessage()).toBeNull();
+  }));
+
   it('assigns, previews and clears a caretaker without discarding other edits', () => {
     studentService.getAdminStudents.and.returnValue(of([savedStudent]));
     component.loadStudents();

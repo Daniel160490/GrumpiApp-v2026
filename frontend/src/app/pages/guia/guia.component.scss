@@ -60,7 +60,7 @@ th { background: var(--surface-muted, #eef5ff); }
 .visual-dialog h2 { margin: 0 0 14px; font-size: 1.1rem; line-height: 1.4; }
 .dialog-close { flex: 0 0 40px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--surface-muted, #eef5ff); color: var(--text-main); font-size: 1.6rem; cursor: pointer; }
 .visual-dialog img { display: block; box-sizing: border-box; max-width: 100%; max-height: 68dvh; margin: 0 auto 16px; padding: 6px; border-radius: 12px; background: #fff; object-fit: contain; }
-.visual-dialog img.full-size { width: 100%; max-height: none; }
+.visual-dialog img.full-size { width: auto; max-width: min(100%, 440px); max-height: 65dvh; }
 .visual-dialog a { display: inline-block; color: var(--text-main); font-weight: 700; text-decoration: underline; }
 .card-catalog p { line-height: 1.6; }
 .card-catalog .visual-button { height: 240px; }

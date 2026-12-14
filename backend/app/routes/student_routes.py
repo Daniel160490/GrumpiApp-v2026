@@ -155,7 +155,7 @@ def get_students():
             return jsonify({'error': 'curso debe ser un número entero entre 1 y 6'}), 400
         query = query.filter_by(curso=curso)
     students = query.order_by(StudentModel.id).all()
-    return jsonify([student.to_dict() for student in students]), 200
+    return jsonify([student.to_admin_dict() for student in students]), 200
 
 
 @student_bp.route('/<int:student_id>', methods=['GET'])
@@ -176,7 +176,10 @@ def get_student(student_id):
         student = db.session.get(StudentModel, student_id)
     if student is None:
         return jsonify({'error': 'Alumno no encontrado'}), 404
-    return jsonify(student.to_dict()), 200
+    return jsonify(
+        student.to_admin_dict() if principal['role'] in ('profesor', 'admin')
+        else student.to_dict()
+    ), 200
 
 
 @student_bp.route('/<int:student_id>/grumpis', methods=['GET'])
@@ -309,7 +312,7 @@ def update_student(student_id):
     if result:
         return result
     deliver_push_notifications(notifications)
-    return jsonify({'message': 'Alumno actualizado con éxito', 'student': student.to_dict()}), 200
+    return jsonify({'message': 'Alumno actualizado con éxito', 'student': student.to_admin_dict()}), 200
 
 
 @student_bp.route('/<int:student_id>', methods=['DELETE'])

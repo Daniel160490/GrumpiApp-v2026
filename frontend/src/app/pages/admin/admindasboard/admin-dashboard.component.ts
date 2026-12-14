@@ -5,10 +5,11 @@ import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { ThemeService } from '../../../services/theme.service';
 import { TranslateModule } from '@ngx-translate/core';
+import { AccessibilitySettingsComponent } from '../../../shared/accessibility-settings.component';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [CommonModule, RouterModule, TranslateModule, AccessibilitySettingsComponent],
   templateUrl: './admin-dashboard.component.html',
   styleUrls: ['./admin-dashboard.component.scss']
 })

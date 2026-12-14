@@ -1,6 +1,6 @@
 <main class="premium-layout">
   <nav class="top-bar">
-    <button class="pill-btn btn-back" routerLink="/menu">◀ {{ 'BACK' | translate }}</button>
+    <button class="pill-btn btn-back" routerLink="/menu">{{ 'BACK' | translate }}</button>
     <h1 class="page-title">{{ 'SETTINGS.TITLE' | translate }}</h1>
     <div class="spacer"></div>
   </nav>
@@ -59,6 +59,10 @@
               [attr.aria-label]="'SETTINGS.DARK_MODE' | translate" [attr.aria-pressed]="theme.dark()"
               (click)="theme.toggle()"></button>
     </div>
+  </section>
+
+  <section class="settings-card">
+    <app-accessibility-settings />
   </section>
 
   <section class="settings-card update-card">

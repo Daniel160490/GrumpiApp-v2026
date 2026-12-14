@@ -95,8 +95,8 @@
                       [retryable]="canRetry()" (retry)="loadStudents()" />
   <app-feedback-modal *ngIf="successMessage() as message" type="success"
                       [message]="message | translate: { name: successStudentName() }" (closed)="successMessage.set(null)" />
-  <app-feedback-modal *ngIf="personalLinkMessage() as message" type="success"
-                      [message]="message | translate: { name: successStudentName() }" (closed)="personalLinkMessage.set(null)" />
+  <app-feedback-modal *ngIf="copyMessage() as message" type="success"
+                      [message]="message | translate: { name: successStudentName() }" (closed)="copyMessage.set(null)" />
   <app-feedback-modal *ngIf="encargadosError() as error" [message]="error"
                       [retryable]="true" (retry)="loadEncargados()" />
 
@@ -277,10 +277,19 @@
       </details>
 
       <div class="pin-editor">
-        <label class="pin-current">
-          {{ 'ADMIN_STUDENTS.PIN_CURRENT' | translate }}
-          <strong>{{ student.pin || '-' }}</strong>
-        </label>
+        <div class="access-credentials">
+          <div class="pin-current">
+            {{ 'ADMIN_STUDENTS.PIN_CURRENT' | translate }}
+            <strong>{{ student.pin || '-' }}</strong>
+          </div>
+          <div class="pin-current access-code">
+            {{ 'ADMIN_STUDENTS.ACCESS_CODE' | translate }}
+            <strong>{{ student.access_code || ('ADMIN_STUDENTS.ACCESS_CODE_UNAVAILABLE' | translate) }}</strong>
+            <button *ngIf="student.access_code" class="btn-secondary" type="button"
+                    [attr.aria-label]="'ADMIN_STUDENTS.COPY_ACCESS_CODE_FOR' | translate: { name: student.nombre }"
+                    (click)="copyAccessCode(student)">{{ 'ADMIN_STUDENTS.COPY_ACCESS_CODE' | translate }}</button>
+          </div>
+        </div>
         <input
           type="text"
           inputmode="numeric"

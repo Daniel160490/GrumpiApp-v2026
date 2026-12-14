@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { InstallService } from './services/install.service';
 import { ThemeService } from './services/theme.service';
+import { AccessibilityService } from './services/accessibility.service';
 import { FeedbackModalComponent } from './shared/feedback-modal.component';
 import { ConfirmationService } from './shared/confirmation.service';
 
@@ -16,6 +17,7 @@ import { ConfirmationService } from './shared/confirmation.service';
 export class AppComponent {
   private readonly installService = inject(InstallService);
   private readonly themeService = inject(ThemeService);
+  private readonly accessibility = inject(AccessibilityService);
   readonly confirmations = inject(ConfirmationService);
   title = 'GrumpiApp';
 

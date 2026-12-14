@@ -68,6 +68,11 @@ El profesorado puede añadir varias energías en una sola operación desde la
 tabla de ajustes de cada alumno. El modo oscuro del panel del profesor se
 guarda por separado del modo oscuro del alumno en ese navegador.
 
+En Ajustes y en el panel del profesor se puede ampliar el texto, aumentar el
+espaciado y activar el alto contraste. Estas opciones se guardan en el
+navegador del dispositivo y se aplican en toda la aplicación; no cambian los
+ajustes independientes del modo oscuro ni se sincronizan entre dispositivos.
+
 ## 👤 Creador
 El proyecto es una iniciativa de **Daniel García Díaz**, Full-stack Developer apasionado por la intersección entre la tecnología y la educación. 
 

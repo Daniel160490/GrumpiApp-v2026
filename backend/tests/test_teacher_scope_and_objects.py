@@ -2,7 +2,7 @@ import unittest
 
 from app import create_app, db
 from app.models.center import CenterModel
-from app.models.student import StudentModel
+from app.models.student import ENERGY_TYPES, StudentModel
 from app.services.auth_service import create_access_token, create_professor
 
 
@@ -221,6 +221,105 @@ class TeacherScopeAndObjectsTest(unittest.TestCase):
             persisted = db.session.get(StudentModel, student['id'])
             self.assertEqual(persisted.access_code, student['access_code'])
             self.assertEqual(persisted.access_token, student['access_token'])
+
+    def test_teacher_student_routes_return_consistent_access_data_without_exposing_it_to_students(self):
+        created = self.create_student(self.teacher_one_headers, 'Alumno acceso', self.center_one_id)
+        student_id = created['id']
+        admin_path = '/api/admin/students/{}'.format(student_id)
+        compatible_path = '/api/students/{}'.format(student_id)
+        fields = ('access_code', 'access_token', 'pin', 'pin_configured', 'teacher_id', 'center_id')
+
+        def assert_access_data(student, expected):
+            self.assertEqual({field: student[field] for field in fields}, expected)
+
+        expected = {field: created[field] for field in fields}
+        self.assertTrue(expected['access_code'])
+        self.assertTrue(expected['access_token'])
+        self.assertIsNone(expected['pin'])
+        self.assertFalse(expected['pin_configured'])
+        for path, key in (
+            ('/api/admin/students', 'students'),
+            ('/api/students', None),
+        ):
+            response = self.client.get(path, headers=self.teacher_one_headers)
+            self.assertEqual(response.status_code, 200)
+            students = response.json[key] if key else response.json
+            assert_access_data(students[0], expected)
+        self.assertEqual(self.client.get(
+            '/api/students', headers=self.teacher_two_headers,
+        ).json, [])
+        self.assertEqual(self.client.get(
+            compatible_path, headers=self.teacher_two_headers,
+        ).status_code, 404)
+
+        response = self.client.put(
+            admin_path + '/pin', json={'pin': '0421'}, headers=self.teacher_one_headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        expected.update(pin='0421', pin_configured=True)
+        assert_access_data(response.json['student'], expected)
+        for path, key in ((admin_path, 'student'), (compatible_path, None)):
+            response = self.client.get(path, headers=self.teacher_one_headers)
+            self.assertEqual(response.status_code, 200)
+            assert_access_data(response.json[key] if key else response.json, expected)
+        assert_access_data(self.client.get(
+            '/api/admin/students', headers=self.teacher_one_headers,
+        ).json['students'][0], expected)
+        assert_access_data(self.client.get(
+            '/api/students', headers=self.teacher_one_headers,
+        ).json[0], expected)
+
+        for path in (admin_path, compatible_path):
+            response = self.client.patch(path, json={'nombre': 'Alumno actualizado'}, headers=self.teacher_one_headers)
+            self.assertEqual(response.status_code, 200)
+            assert_access_data(response.json['student'], expected)
+        payload = {
+            'nombre': 'Alumno actualizado', 'curso': 3, 'grumpidolares': 0,
+            'energias': {energy: 0 for energy in ENERGY_TYPES},
+            'medallas': [], 'objetos': [], 'rol_encargado': False,
+        }
+        for path in (admin_path, compatible_path):
+            response = self.client.put(path, json=payload, headers=self.teacher_one_headers)
+            self.assertEqual(response.status_code, 200)
+            assert_access_data(response.json['student'], expected)
+
+        with self.app.app_context():
+            student_headers = {
+                'Authorization': 'Bearer ' + create_access_token('student', student_id, 'student')
+            }
+        self.assertEqual(self.client.get('/api/students', headers=student_headers).status_code, 403)
+        self.assertEqual(self.client.get(admin_path, headers=student_headers).status_code, 403)
+        self.assertEqual(self.client.patch(
+            compatible_path, json={'nombre': 'Otro'}, headers=student_headers,
+        ).status_code, 403)
+        profile = self.client.get(compatible_path, headers=student_headers)
+        self.assertEqual(profile.status_code, 200)
+        self.assertTrue(set(fields[:-1]).isdisjoint(profile.json))
+        login = self.client.post('/api/auth/students/quick-login', json={'student_id': student_id, 'pin': '0421'})
+        self.assertEqual(login.status_code, 200)
+        self.assertTrue(set(fields[:-1]).isdisjoint(login.json['student']))
+        roster = self.client.get('/api/auth/students').json['students']
+        self.assertTrue(all(set(fields[:-1]).isdisjoint(student) for student in roster))
+
+        with self.app.app_context():
+            db.session.get(StudentModel, student_id).credential.pin_encrypted = None
+            db.session.commit()
+        expected['pin'] = None
+        assert_access_data(self.client.get(
+            compatible_path, headers=self.teacher_one_headers,
+        ).json, expected)
+        assert_access_data(self.client.get(
+            admin_path, headers=self.teacher_one_headers,
+        ).json['student'], expected)
+
+        legacy_created = self.client.post('/api/students', json={
+            'nombre': 'Alta compatible', 'curso': 3,
+        }, headers=self.teacher_one_headers)
+        self.assertEqual(legacy_created.status_code, 201)
+        self.assertTrue(legacy_created.json['student']['access_code'])
+        self.assertTrue(legacy_created.json['student']['access_token'])
+        self.assertIsNone(legacy_created.json['student']['pin'])
+        self.assertFalse(legacy_created.json['student']['pin_configured'])
 
     def test_objects_catalog_and_assignment_are_persistent(self):
         catalog = self.client.get('/api/objects')

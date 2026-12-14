@@ -27,6 +27,12 @@ de entradas sin leer del blog es independiente de esta preferencia.
 
 Se crea un aviso por publicación nueva visible en el blog del alumno, Grumpi
 asignado o evolucionado, recepción de objetos y asignación o cambio de encargo.
+También se crea un aviso por operación del profesor que aumente alguna energía
+y otro si aumenta los Grumpidólares, tanto en ajustes como al editar el alumno.
+Un lote con varias energías produce un solo aviso de energía; si aumenta una
+energía y disminuye otra, se notifica igualmente. Las reducciones, cantidades
+sin cambios y operaciones rechazadas no generan avisos. Si una operación genera
+varios avisos para un mismo alumno, se intenta un solo push por dispositivo.
 Una edición sin cambio de curso no genera un nuevo aviso de blog. Si la entrada
 cambia de curso, se retiran sus avisos anteriores y se crean otros para los
 alumnos destinatarios del nuevo curso. El acceso a los avisos de blog se filtra
@@ -55,7 +61,8 @@ y `before_id` solicita la página anterior. La respuesta tiene esta forma:
 }
 ```
 
-`tipo` es `blog`, `grumpi`, `objeto` o `encargado`; `blog_post_id` es `null`
+`tipo` es `blog`, `grumpi`, `objeto`, `encargado`, `energia` o
+`grumpidolares`; `blog_post_id` es `null`
 para los demás tipos. `unread_count` cuenta todos los avisos visibles sin leer,
 no solo la página. Si hay más resultados, `next_before_id` contiene el cursor.
 `POST /api/notifications/<id>/read` devuelve `{"notification":{...}}` y es

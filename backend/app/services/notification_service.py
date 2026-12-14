@@ -26,6 +26,8 @@ _EVENTS = {
     'grumpi': ('¡Un nuevo Grumpi!', 'Has conseguido un nuevo Grumpi.', '/profile'),
     'objeto': ('¡Un nuevo objeto!', 'Has recibido objetos para tu mochila.', '/profile'),
     'encargado': ('Tu encargo del aula', 'Tu profesor te ha asignado un encargo.', '/profile'),
+    'energia': ('¡Nuevas energías!', 'Has recibido nuevas energías.', '/profile'),
+    'grumpidolares': ('¡Nuevos Grumpidólares!', 'Has recibido Grumpidólares.', '/profile'),
 }
 _PUSH_PAYLOAD = json.dumps({
     'title': 'Los Grumpis',
@@ -62,11 +64,14 @@ def _inventory_counts(inventory):
 
 
 def snapshot_student(student):
-    return student.rol_encargado, student.encargado_tipo, _inventory_counts(student.objetos)
+    return (
+        student.rol_encargado, student.encargado_tipo, _inventory_counts(student.objetos),
+        dict(student.energias or {}), student.grumpidolares,
+    )
 
 
 def queue_student_changes(student, previous):
-    old_role, old_type, old_items = previous
+    old_role, old_type, old_items, old_energies, old_balance = previous
     notifications = []
     if student.rol_encargado and (
         not old_role or (student.encargado_tipo is not None and student.encargado_tipo != old_type)
@@ -75,6 +80,10 @@ def queue_student_changes(student, previous):
     new_items = _inventory_counts(student.objetos)
     if any(quantity > old_items.get(key, 0) for key, quantity in new_items.items()):
         notifications.append(queue_notification(student, 'objeto'))
+    if any(quantity > old_energies.get(key, 0) for key, quantity in (student.energias or {}).items()):
+        notifications.append(queue_notification(student, 'energia'))
+    if student.grumpidolares > old_balance:
+        notifications.append(queue_notification(student, 'grumpidolares'))
     return notifications
 
 

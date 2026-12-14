@@ -18,6 +18,7 @@
                 (click)="theme.toggleAdmin()">
                 {{ 'ADMIN_THEME.DARK' | translate }}: {{ (theme.adminDark() ? 'ADMIN_THEME.ON' : 'ADMIN_THEME.OFF') | translate }}
             </button>
+            <app-accessibility-settings />
         </section>
     </nav>
 

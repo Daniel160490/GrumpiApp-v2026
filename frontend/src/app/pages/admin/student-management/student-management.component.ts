@@ -90,7 +90,7 @@ export class StudentManagementComponent implements OnDestroy {
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
   readonly successStudentName = signal('');
-  readonly personalLinkMessage = signal<string | null>(null);
+  readonly copyMessage = signal<string | null>(null);
   readonly objectCatalog = signal<ItemTienda[]>([]);
   readonly objectCatalogLoading = signal(false);
   readonly objectCatalogError = signal<string | null>(null);
@@ -124,7 +124,8 @@ export class StudentManagementComponent implements OnDestroy {
   private lastStaffSessionKey: string | null = null;
   private studentLoadGeneration = 0;
   private successTimer?: ReturnType<typeof setTimeout>;
-  private personalLinkTimer?: ReturnType<typeof setTimeout>;
+  private copyTimer?: ReturnType<typeof setTimeout>;
+  private copyGeneration = 0;
   private destroyed = false;
   private confirmingDelete = false;
   private confirmingRemoval = false;
@@ -939,15 +940,45 @@ export class StudentManagementComponent implements OnDestroy {
     const url = new URL(`/acceso/${encodeURIComponent(student.access_token)}`, window.location.origin);
     url.searchParams.set('center_id', String(centerId));
     url.searchParams.set('student_id', String(student.id));
-    void navigator.clipboard.writeText(url.toString()).then(
-      () => {
-        this.showPersonalLinkSuccess();
-        this.successStudentName.set(student.nombre);
-      },
-      () => {
-        this.errorMessage.set('ADMIN_STUDENTS.ERROR.PERSONAL_LINK');
+    void this.copyText(url.toString(), student, 'ADMIN_STUDENTS.SUCCESS.PERSONAL_LINK', 'ADMIN_STUDENTS.ERROR.PERSONAL_LINK');
+  }
+
+  copyAccessCode(student: StudentDraft): void {
+    if (!student.access_code) {
+      this.copyGeneration++;
+      this.copyMessage.set(null);
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.ACCESS_CODE_UNAVAILABLE');
+      this.canRetry.set(false);
+      return;
+    }
+    void this.copyText(student.access_code, student, 'ADMIN_STUDENTS.SUCCESS.ACCESS_CODE', 'ADMIN_STUDENTS.ERROR.ACCESS_CODE_COPY');
+  }
+
+  private async copyText(text: string, student: StudentDraft, success: string, error: string): Promise<void> {
+    const session = this.authService.staffSessionKey();
+    const generation = ++this.copyGeneration;
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
+    this.copyMessage.set(null);
+    if (!session) {
+      this.errorMessage.set('ADMIN_STUDENTS.ERROR.PERMISSION');
+      return;
+    }
+    if (!navigator.clipboard?.writeText) {
+      this.errorMessage.set(error);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      if (!this.destroyed && session === this.authService.staffSessionKey() && generation === this.copyGeneration) {
+        this.errorMessage.set(error);
       }
-    );
+      return;
+    }
+    if (this.destroyed || session !== this.authService.staffSessionKey() || generation !== this.copyGeneration) return;
+    this.successStudentName.set(student.nombre);
+    this.showCopySuccess(success);
   }
 
   private loadGrumpiCatalog(): void {
@@ -1006,7 +1037,8 @@ export class StudentManagementComponent implements OnDestroy {
     this.errorMessage.set(null);
     this.successMessage.set(null);
     this.successStudentName.set('');
-    this.personalLinkMessage.set(null);
+    this.copyGeneration++;
+    this.copyMessage.set(null);
     this.catalogGrumpis.set([]);
     this.catalogLoading.set(false);
     this.catalogError.set(null);
@@ -1041,14 +1073,14 @@ export class StudentManagementComponent implements OnDestroy {
     }, 3500);
   }
 
-  private showPersonalLinkSuccess(): void {
-    if (this.personalLinkTimer) {
-      clearTimeout(this.personalLinkTimer);
+  private showCopySuccess(message: string): void {
+    if (this.copyTimer) {
+      clearTimeout(this.copyTimer);
     }
-    this.personalLinkMessage.set('ADMIN_STUDENTS.SUCCESS.PERSONAL_LINK');
-    this.personalLinkTimer = setTimeout(() => {
-      this.personalLinkMessage.set(null);
-      this.personalLinkTimer = undefined;
+    this.copyMessage.set(message);
+    this.copyTimer = setTimeout(() => {
+      this.copyMessage.set(null);
+      this.copyTimer = undefined;
     }, 3500);
   }
 
@@ -1057,9 +1089,9 @@ export class StudentManagementComponent implements OnDestroy {
       clearTimeout(this.successTimer);
       this.successTimer = undefined;
     }
-    if (this.personalLinkTimer) {
-      clearTimeout(this.personalLinkTimer);
-      this.personalLinkTimer = undefined;
+    if (this.copyTimer) {
+      clearTimeout(this.copyTimer);
+      this.copyTimer = undefined;
     }
   }
 

@@ -11,6 +11,16 @@
   "BACK": "Atrás",
   "SELECTION": "Seleccionar",
   "CANCEL": "Cancelar",
+  "ACCESSIBILITY": {
+    "TITLE": "Accesibilidad",
+    "DEVICE_HINT": "Estos ajustes se guardan en este dispositivo y se aplican en toda la aplicación.",
+    "TEXT_SIZE": "Tamaño del texto",
+    "NORMAL": "Normal",
+    "LARGE": "Grande",
+    "EXTRA_LARGE": "Muy grande",
+    "SPACING": "Más espacio para leer",
+    "CONTRAST": "Alto contraste"
+  },
   "ADMIN_THEME": {
     "SETTINGS": "Ajustes del profesor",
     "DARK": "Modo oscuro",
@@ -39,6 +49,7 @@
   "FEEDBACK": {
     "ERROR": "Ha ocurrido un error",
     "WARNING": "Atención",
+    "INFO": "Información",
     "SUCCESS": "¡Listo!",
     "SHOW": "Ver aviso"
   },
@@ -83,6 +94,7 @@
     "COMBATS_MARKS": "Marcas de combate: ",
     "SEE_BAG": "Ver mochila",
     "GAME": "Juego",
+    "GAME_UNAVAILABLE": "GrumpiGame aún no está disponible en Vercel por el momento.",
     "AVATAR_SELECTION": "Selección del avatar del entrenador",
     "ENERGIES_GET": "Energías que has conseguido",
     "TOTAL_ENERGIES_MINE": "Total de mis energías: ",
@@ -240,6 +252,10 @@
     "CARETAKER_FOR": "Rol de encargado de {{ name }}",
     "PIN_PLACEHOLDER": "PIN de 4 dígitos",
     "PIN_CURRENT": "PIN asignado:",
+    "ACCESS_CODE": "Código de acceso para GrumpiGame:",
+    "ACCESS_CODE_UNAVAILABLE": "No disponible",
+    "COPY_ACCESS_CODE": "Copiar código",
+    "COPY_ACCESS_CODE_FOR": "Copiar el código de acceso de {{ name }}",
     "PIN_FOR": "PIN de {{ name }}",
     "SAVE_PIN": "Guardar PIN",
     "EDIT_STUDENT": "Editar datos del alumno",
@@ -299,6 +315,8 @@
       "PERMISSION": "No tienes permiso para realizar esta acción.",
       "PIN": "El PIN debe contener exactamente 4 dígitos.",
       "PIN_SAVE": "No se pudo guardar el PIN.",
+      "ACCESS_CODE_UNAVAILABLE": "El código de acceso de este alumno no está disponible.",
+      "ACCESS_CODE_COPY": "No se pudo copiar el código. Puedes seleccionarlo y copiarlo manualmente.",
       "PERSONAL_LINK": "No se pudo copiar el enlace personal.",
       "REMOVE_GRUMPI": "No se pudo quitar el Grumpi.",
       "SAVE": "No se pudieron guardar los cambios.",
@@ -312,6 +330,7 @@
       "DELETED": "Se eliminó el alumno {{ name }}.",
       "OBJECTS": "Se guardaron los objetos de {{ name }}.",
       "PIN": "Se guardó el PIN de {{ name }}.",
+      "ACCESS_CODE": "Código de acceso copiado para {{ name }}.",
       "PERSONAL_LINK": "Enlace personal copiado para {{ name }}.",
       "SAVED": "Se guardaron los cambios de {{ name }}."
     }

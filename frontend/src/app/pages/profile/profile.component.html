@@ -1,7 +1,7 @@
 <main class="premium-layout">
   <nav class="top-bar">
     <button class="pill-btn btn-back" routerLink="/menu">
-      ◀ {{ "BACK" | translate }}
+      {{ "BACK" | translate }}
     </button>
     <button class="pill-btn btn-logout" type="button" (click)="confirmLogout()">
       {{ "LOGOUT" | translate }} ➔
@@ -104,11 +104,14 @@
       <button class="action-btn btn-bag" routerLink="/profile/bag">
         🎒 {{ "PROFILE_COMPONENT.SEE_BAG" | translate }}
       </button>
-      <button class="action-btn btn-game" routerLink="/game">
+      <button class="action-btn btn-game" type="button" (click)="showGameUnavailable.set(true)">
         🎮 {{ "PROFILE_COMPONENT.GAME" | translate }}
       </button>
     </section>
   </ng-container>
+  <app-feedback-modal *ngIf="showGameUnavailable()" type="info"
+                      [message]="'PROFILE_COMPONENT.GAME_UNAVAILABLE' | translate"
+                      (closed)="showGameUnavailable.set(false)" />
 </main>
 
 <div *ngIf="student()" class="modal fade" id="modalEnergias" tabindex="-1" aria-hidden="true">

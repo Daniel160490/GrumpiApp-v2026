@@ -18,7 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app import create_app, db
 from app.models.center import CenterModel
 from app.models.notification import NotificationModel, PushSubscriptionModel
-from app.models.student import StudentModel
+from app.models.student import ENERGY_TYPES, StudentModel
 from app.services.auth_service import create_access_token, create_professor
 
 
@@ -202,7 +202,144 @@ class NotificationsTest(unittest.TestCase):
         self.client.post(base + '/objects', json={'item_ids': ['2']}, headers=self.teacher)
         self.client.put(base + '/encargado', json={'tipo': 'erudito'}, headers=self.teacher)
         self.set_preference(True)
-        self.assertEqual([n['tipo'] for n in self.notifications()['notifications']], ['objeto'])
+        self.assertEqual(
+            [n['tipo'] for n in self.notifications()['notifications']],
+            ['objeto', 'grumpidolares'],
+        )
+
+    def test_balance_notifications_cover_adjustments_and_both_student_edit_routes(self):
+        base = '/api/admin/students/{}'.format(self.ids[0])
+        legacy = '/api/students/{}'.format(self.ids[0])
+        self.assertEqual(self.client.put(
+            '/api/notifications/push/subscription', json=self.subscription, headers=self.students[0],
+        ).status_code, 200)
+        with patch('app.services.notification_service.webpush') as send:
+            response = self.client.post(base + '/adjustments', json={
+                'energias_delta': {'Agua': 2, 'Fuego': 1}, 'grumpidolares_delta': 5,
+            }, headers=self.teacher)
+            self.assertEqual(response.status_code, 200)
+            self.assertCountEqual(
+                [n['tipo'] for n in self.notifications()['notifications']],
+                ['energia', 'grumpidolares'],
+            )
+            self.assertEqual(send.call_count, 1)
+
+            for path, data in (
+                (base, {'energias': {'Agua': 1, 'Fuego': 2}, 'grumpidolares': 6}),
+                (legacy, {'energias': {'Agua': 2}, 'grumpidolares': 7}),
+            ):
+                self.assertEqual(self.client.patch(path, json=data, headers=self.teacher).status_code, 200)
+            self.assertEqual(send.call_count, 3)
+
+            energies = {energy: 3 if energy == 'Agua' else 0 for energy in ENERGY_TYPES}
+            payload = {
+                'nombre': 'Alumno', 'curso': 3, 'energias': energies,
+                'grumpidolares': 8, 'medallas': [], 'rol_encargado': False,
+            }
+            self.assertEqual(self.client.put(base, json=payload, headers=self.teacher).status_code, 200)
+            payload['energias']['Agua'] = 4
+            payload['grumpidolares'] = 9
+            payload['objetos'] = []
+            self.assertEqual(self.client.put(legacy, json=payload, headers=self.teacher).status_code, 200)
+            self.assertEqual(send.call_count, 5)
+            types = [n['tipo'] for n in self.notifications()['notifications']]
+            self.assertEqual(types.count('energia'), 5)
+            self.assertEqual(types.count('grumpidolares'), 5)
+
+            self.assertEqual(self.client.post(base + '/adjustments', json={
+                'energias_delta': {'Agua': -1, 'Fuego': 0}, 'grumpidolares_delta': -1,
+            }, headers=self.teacher).status_code, 200)
+            self.assertEqual(self.client.patch(base, json={
+                'energias': {'Agua': 3}, 'grumpidolares': 8,
+            }, headers=self.teacher).status_code, 200)
+            self.assertEqual(self.client.post(base + '/adjustments', json={
+                'energias_delta': {'Agua': -100, 'Fuego': 1}, 'grumpidolares_delta': 1,
+            }, headers=self.teacher).status_code, 400)
+            self.assertEqual(self.client.post(
+                base + '/adjustments', json={'grumpidolares_delta': 1}, headers=self.other_teacher,
+            ).status_code, 404)
+            self.assertEqual(send.call_count, 5)
+            self.assertEqual(len(self.notifications()['notifications']), 10)
+
+    def test_balance_notifications_rollback_and_disabled_preference(self):
+        base = '/api/admin/students/{}'.format(self.ids[0])
+        self.assertEqual(self.client.put(
+            '/api/notifications/push/subscription', json=self.subscription, headers=self.students[0],
+        ).status_code, 200)
+        data = {'energias_delta': {'Agua': 2}, 'grumpidolares_delta': 3}
+        with patch('app.services.notification_service.webpush') as send:
+            with patch('app.routes.admin_routes.db.session.commit', side_effect=SQLAlchemyError('error')):
+                with self.assertLogs(self.app.logger, level='ERROR'):
+                    self.assertEqual(self.client.post(
+                        base + '/adjustments', json=data, headers=self.teacher,
+                    ).status_code, 500)
+            self.assertEqual(self.notifications()['notifications'], [])
+            with self.app.app_context():
+                student = db.session.get(StudentModel, self.ids[0])
+                self.assertEqual(student.grumpidolares, 0)
+                self.assertEqual(student.energias['Agua'], 0)
+            self.set_preference(False)
+            self.assertEqual(self.client.post(
+                base + '/adjustments', json=data, headers=self.teacher,
+            ).status_code, 200)
+            self.assertEqual(self.client.patch(base, json={
+                'energias': {'Agua': 3}, 'grumpidolares': 4,
+            }, headers=self.teacher).status_code, 200)
+            self.assertEqual(send.call_count, 0)
+            self.set_preference(True)
+            self.assertEqual(self.notifications()['notifications'], [])
+            self.app.config['VAPID_PRIVATE_KEY'] = None
+            with self.assertLogs(self.app.logger, level='WARNING'):
+                self.assertEqual(self.client.post(
+                    base + '/adjustments', json=data, headers=self.teacher,
+                ).status_code, 200)
+            self.assertCountEqual(
+                [n['tipo'] for n in self.notifications()['notifications']],
+                ['energia', 'grumpidolares'],
+            )
+            self.assertEqual(send.call_count, 0)
+
+    def test_all_requested_events_deliver_push_when_enabled_and_not_when_disabled(self):
+        base = '/api/admin/students/{}'.format(self.ids[0])
+        self.assertEqual(self.client.put(
+            '/api/notifications/push/subscription', json=self.subscription, headers=self.students[0],
+        ).status_code, 200)
+        with patch('app.services.notification_service.webpush') as send:
+            self.assertEqual(self.client.post(base + '/adjustments', json={
+                'energias_delta': {'Agua': 1},
+            }, headers=self.teacher).status_code, 200)
+            self.assertEqual(self.client.post(base + '/adjustments', json={
+                'grumpidolares_delta': 1,
+            }, headers=self.teacher).status_code, 200)
+            grumpi = self.client.post(base + '/grumpis', json={'n_grumpidex': '001'}, headers=self.teacher)
+            self.assertEqual(grumpi.status_code, 201)
+            self.assertEqual(self.client.post(
+                base + '/grumpis/{}/evolve'.format(grumpi.json['grumpi']['id']),
+                json={'target_n_grumpidex': 'E1'}, headers=self.teacher,
+            ).status_code, 200)
+            self.assertEqual(self.create_post().status_code, 201)
+            self.assertEqual(self.client.put(
+                base + '/encargado', json={'tipo': 'erudito'}, headers=self.teacher,
+            ).status_code, 200)
+            self.assertEqual(send.call_count, 6)
+            self.assertCountEqual(
+                [n['tipo'] for n in self.notifications()['notifications']],
+                ['energia', 'grumpidolares', 'grumpi', 'grumpi', 'blog', 'encargado'],
+            )
+            self.set_preference(False)
+            self.assertEqual(self.client.post(base + '/adjustments', json={
+                'energias_delta': {'Agua': 1}, 'grumpidolares_delta': 1,
+            }, headers=self.teacher).status_code, 200)
+            self.assertEqual(self.client.post(
+                base + '/grumpis', json={'n_grumpidex': '002'}, headers=self.teacher,
+            ).status_code, 201)
+            self.assertEqual(self.create_post().status_code, 201)
+            self.assertEqual(self.client.put(
+                base + '/encargado', json={'tipo': 'jugador'}, headers=self.teacher,
+            ).status_code, 200)
+            self.set_preference(True)
+            self.assertEqual(send.call_count, 6)
+            self.assertEqual(len(self.notifications()['notifications']), 6)
 
     def test_pagination_preserves_total_unread_and_rejects_invalid_cursors(self):
         for _ in range(3):

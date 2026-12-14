@@ -80,6 +80,10 @@ describe('GuideComponent', () => {
       expect(dialog.open).toBeTrue();
       expect(dialog.querySelector('img')?.getAttribute('src')).toContain('_001._1.jpg');
       expect(dialog.querySelector('img')?.classList.contains('full-size')).toBeTrue();
+      const enlarged = dialog.querySelector('img')!.getBoundingClientRect();
+      expect(enlarged.width).toBeLessThanOrEqual(440);
+      expect(enlarged.height).toBeLessThanOrEqual(window.innerHeight * .65 + 1);
+      expect(getComputedStyle(dialog.querySelector('img')!).objectFit).toBe('contain');
       (dialog.querySelector('.dialog-close') as HTMLButtonElement).click();
       fixture.detectChanges();
       while (catalog.querySelector('.show-more')) {

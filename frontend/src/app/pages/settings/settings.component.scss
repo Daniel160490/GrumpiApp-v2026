@@ -18,10 +18,6 @@
 .push-actions:empty { display: none; }
 .push-actions p { flex-basis: 100%; margin: 0; }
 .push-actions + .setting-item { border-top: 1px solid var(--surface-border, #f1f5f9); padding-top: 16px; margin-top: 16px; }
-.toggle-btn { width: 50px; height: 28px; border: 0; border-radius: 20px; background: #e2e8f0; position: relative; cursor: pointer; }
-.toggle-btn::after { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: white; transition: transform .2s; }
-.toggle-btn.active { background: #3b82f6; }
-.toggle-btn.active::after { transform: translateX(22px); }
 .language-options { display: flex; gap: 10px; }
 .language-options button { width: 48px; height: 36px; padding: 4px; border: 2px solid transparent; border-radius: 12px; background: #f1f5f9; cursor: pointer; }
 .language-options button.active { border-color: #3b82f6; }

@@ -407,16 +407,19 @@ def adjust_student(student_id):
         )
 
     get_managed_student(student_id)
-    lock_student(student_id)
+    student = lock_student(student_id)
     get_managed_student(student_id)
+    previous = snapshot_student(student)
     student = adjust_student_balances(
         student_id,
         grumpidolares_delta=data.get('grumpidolares_delta'),
         energias_delta=data.get('energias_delta'),
     )
+    notifications = queue_student_changes(student, previous)
     error = _commit_or_error('No se pudieron ajustar los valores del alumno.')
     if error:
         return error.to_response()
+    deliver_push_notifications(notifications)
     return jsonify({'student': student.to_admin_dict()}), 200
 
 
